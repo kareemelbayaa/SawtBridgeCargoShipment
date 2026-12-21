@@ -1,0 +1,216 @@
+package com.tajalhowah.myapplication.data.remote.datasource
+
+import com.tajalhowah.myapplication.data.remote.dto.BidDto
+import com.tajalhowah.myapplication.data.remote.dto.DriverLocationDto
+import com.tajalhowah.myapplication.data.remote.dto.ShipmentDto
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * بيانات محلية تحاكي السيرفر — تُستخدم افتراضيًا للتشغيل والتجربة بدون باك إند.
+ * للتبديل للإنتاج: بدّل ربط Hilt في DataModule من هذه الكلاسات إلى Retrofit*.
+ */
+@Singleton
+class InMemoryShipmentDataSource @Inject constructor() : ShipmentRemoteDataSource {
+
+    private val shipments = MutableStateFlow<List<ShipmentDto>>(emptyList())
+    private val bids = MutableStateFlow<List<BidDto>>(emptyList())
+    private var seeded = false
+
+    private fun seedIfNeeded() {
+        if (seeded) return
+        seeded = true
+        shipments.value = emptyList()
+        bids.value = emptyList()
+    }
+
+    override fun observeShipment(shipmentId: String): Flow<ShipmentDto?> {
+        seedIfNeeded()
+        return shipments.map { list -> list.firstOrNull { it.id == shipmentId } }
+    }
+
+    override fun observeShipments(customerId: String?, status: String?): Flow<List<ShipmentDto>> {
+        seedIfNeeded()
+        return shipments.map { list ->
+            list.filter { shipment ->
+                (customerId == null || shipment.customerId == customerId) &&
+                    (status == null || shipment.status.equals(status, ignoreCase = true))
+            }
+        }
+    }
+
+    // --- للسائق: كل الشحنات (مفلترة لاحقًا في الـ Repository حسب الدور) ---
+    override fun observeAllShipments(): Flow<List<ShipmentDto>> {
+        seedIfNeeded()
+        return shipments
+    }
+
+    override fun observeDriverBids(driverId: String): Flow<List<BidDto>> {
+        seedIfNeeded()
+        return bids.map { list -> list.filter { it.driverId == driverId } }
+    }
+
+    override suspend fun getShipment(shipmentId: String): ShipmentDto {
+        seedIfNeeded()
+        delay(SIMULATED_LATENCY_MS)
+        return shipments.value.firstOrNull { it.id == shipmentId }
+            ?: throw NoSuchElementException("Shipment not found: $shipmentId")
+    }
+
+    override suspend fun createShipment(shipment: ShipmentDto): ShipmentDto {
+        seedIfNeeded()
+        delay(SIMULATED_LATENCY_MS)
+        val toStore = if (shipment.id.isBlank()) shipment.copy(id = UUID.randomUUID().toString()) else shipment
+        shipments.update { it + toStore }
+        return toStore
+    }
+
+    override suspend fun updateShipmentStatus(shipmentId: String, status: String): ShipmentDto {
+        seedIfNeeded()
+        delay(SIMULATED_LATENCY_MS)
+        val now = System.currentTimeMillis()
+        var updated: ShipmentDto? = null
+        shipments.update { list ->
+            list.map { s ->
+                if (s.id == shipmentId) {
+                    s.copy(
+                        status = status.uppercase(),
+                        updatedAtEpochMs = now,
+                        pickedUpAtEpochMs = if (status.equals("IN_TRANSIT", true) && s.pickedUpAtEpochMs == null) now else s.pickedUpAtEpochMs,
+                        deliveredAtEpochMs = if (status.equals("DELIVERED", true)) now else s.deliveredAtEpochMs,
+                        completedAtEpochMs = if (status.equals("COMPLETED", true)) now else s.completedAtEpochMs,
+                    ).also { updated = it }
+                } else s
+            }
+        }
+        return updated ?: throw NoSuchElementException("Shipment not found: $shipmentId")
+    }
+
+    override suspend fun cancelShipment(shipmentId: String, reason: String?): ShipmentDto {
+        seedIfNeeded()
+        delay(SIMULATED_LATENCY_MS)
+        val now = System.currentTimeMillis()
+        var updated: ShipmentDto? = null
+        shipments.update { list ->
+            list.map { s ->
+                if (s.id == shipmentId) {
+                    s.copy(
+                        status = "CANCELLED",
+                        updatedAtEpochMs = now,
+                        cancelledAtEpochMs = now,
+                        cancellationReason = reason,
+                    ).also { updated = it }
+                } else s
+            }
+        }
+        return updated ?: throw NoSuchElementException("Shipment not found: $shipmentId")
+    }
+
+    override suspend fun acceptBid(shipmentId: String, bidId: String): ShipmentDto {
+        seedIfNeeded()
+        delay(SIMULATED_LATENCY_MS)
+        val bid = bids.value.firstOrNull { it.id == bidId && it.shipmentId == shipmentId }
+            ?: throw NoSuchElementException("Bid not found for shipment: $bidId")
+        bids.update { list -> list.map { if (it.id == bidId) it.copy(status = "ACCEPTED", updatedAtEpochMs = System.currentTimeMillis()) else it } }
+        val now = System.currentTimeMillis()
+        var updated: ShipmentDto? = null
+        shipments.update { list ->
+            list.map { s ->
+                if (s.id == shipmentId) {
+                    s.copy(
+                        status = "ACCEPTED",
+                        acceptedBidId = bidId,
+                        finalPrice = bid.amount,
+                        assignedDriverId = bid.driverId,
+                        assignedVehicleId = bid.vehicleId,
+                        updatedAtEpochMs = now,
+                        acceptedAtEpochMs = now,
+                    ).also { updated = it }
+                } else s
+            }
+        }
+        return updated ?: throw NoSuchElementException("Shipment not found: $shipmentId")
+    }
+
+    override suspend fun updateDriverLocation(shipmentId: String, dto: DriverLocationDto): ShipmentDto {
+        seedIfNeeded()
+        var updated: ShipmentDto? = null
+        shipments.update { list ->
+            list.map { s ->
+                if (s.id == shipmentId) s.copy(driverCurrentLocation = dto, updatedAtEpochMs = System.currentTimeMillis()).also { updated = it } else s
+            }
+        }
+        return updated ?: throw NoSuchElementException("Shipment not found: $shipmentId")
+    }
+
+    override suspend fun completeShipment(shipmentId: String): ShipmentDto = updateShipmentStatus(shipmentId, "COMPLETED")
+
+    // --- bids (داخلي لهذا المصدر) ---
+    fun observeBids(shipmentId: String): Flow<List<BidDto>> {
+        seedIfNeeded()
+        return bids.map { list -> list.filter { it.shipmentId == shipmentId } }
+    }
+
+    fun observeBidById(bidId: String): Flow<BidDto?> {
+        seedIfNeeded()
+        return bids.map { list -> list.firstOrNull { it.id == bidId } }
+    }
+
+    suspend fun getBidById(bidId: String): BidDto {
+        seedIfNeeded()
+        delay(SIMULATED_LATENCY_MS)
+        return bids.value.firstOrNull { it.id == bidId } ?: throw NoSuchElementException("Bid not found: $bidId")
+    }
+
+    suspend fun placeBid(bid: BidDto): BidDto {
+        seedIfNeeded()
+        delay(SIMULATED_LATENCY_MS)
+        val toStore = if (bid.id.isBlank()) bid.copy(id = UUID.randomUUID().toString()) else bid
+        bids.update { it + toStore }
+        // تحديث عدّاد الشحنة وأقل سعر
+        shipments.update { list ->
+            list.map { s ->
+                if (s.id == toStore.shipmentId) {
+                    val currentBids = bids.value.filter { it.shipmentId == s.id && it.status == "PENDING" }
+                    val lowest = currentBids.minByOrNull { it.amount.minorUnits }?.amount
+                    s.copy(bidCount = currentBids.size, lowestBidAmount = lowest, updatedAtEpochMs = System.currentTimeMillis())
+                } else s
+            }
+        }
+        return toStore
+    }
+
+    suspend fun withdrawBidById(bidId: String): BidDto = changeBidStatus(bidId, "WITHDRAWN")
+    suspend fun rejectBidById(bidId: String): BidDto = changeBidStatus(bidId, "REJECTED")
+
+    private suspend fun changeBidStatus(bidId: String, status: String): BidDto {
+        seedIfNeeded()
+        delay(SIMULATED_LATENCY_MS)
+        var updated: BidDto? = null
+        bids.update { list ->
+            list.map { b -> if (b.id == bidId) b.copy(status = status, updatedAtEpochMs = System.currentTimeMillis()).also { updated = it } else b }
+        }
+        return updated ?: throw NoSuchElementException("Bid not found: $bidId")
+    }
+
+    companion object { const val SIMULATED_LATENCY_MS = 120L }
+}
+
+@Singleton
+class InMemoryBidDataSource @Inject constructor(
+    private val store: InMemoryShipmentDataSource,
+) : BidRemoteDataSource {
+
+    override fun observeBidsForShipment(shipmentId: String): Flow<List<BidDto>> = store.observeBids(shipmentId)
+    override fun observeBid(bidId: String): Flow<BidDto?> = store.observeBidById(bidId)
+    override suspend fun getBid(bidId: String): BidDto = store.getBidById(bidId)
+    override suspend fun placeBid(bid: BidDto): BidDto = store.placeBid(bid)
+    override suspend fun withdrawBid(bidId: String): BidDto = store.withdrawBidById(bidId)
+    override suspend fun rejectBid(bidId: String): BidDto = store.rejectBidById(bidId)
+}

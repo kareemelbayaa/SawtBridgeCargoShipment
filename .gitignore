@@ -1,0 +1,27 @@
+# IntelliJ / Android Studio module files
+*.iml
+
+# Gradle
+.gradle
+/build/
+
+# Local SDK / signing / secrets
+/local.properties
+*.jks
+*.keystore
+.env*
+google-services.json
+
+# Kotlin build cache
+.kotlin/
+
+# User-specific IDE settings
+/.idea/
+
+# Android / NDK
+/captures
+.externalNativeBuild
+.cxx
+
+# macOS
+.DS_Store
