@@ -13,7 +13,7 @@ object Formatters {
     private val defaultLocale = Locale.getDefault()
     private val arabicEgypt = Locale.forLanguageTag("ar-EG")
 
-    private fun isAr(): Boolean = defaultLocale.language == "ar"
+    private fun isAr(): Boolean = com.tajalhowah.myapplication.ui.components.LocaleHelper.isArabicLocale()
 
     fun money(money: Money?): String {
         if (money == null) return "—"

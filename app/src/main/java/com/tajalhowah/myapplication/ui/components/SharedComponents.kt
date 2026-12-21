@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
+import java.util.Locale
 import com.tajalhowah.myapplication.R
 import com.tajalhowah.myapplication.domain.model.ShipmentStatus
 import com.tajalhowah.myapplication.domain.model.label
@@ -60,6 +61,7 @@ fun LanguageMenu() {
                 onClick = {
                     expanded = false
                     AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("en"))
+                    Locale.setDefault(Locale.ENGLISH)
                 }
             )
             DropdownMenuItem(
@@ -67,6 +69,7 @@ fun LanguageMenu() {
                 onClick = {
                     expanded = false
                     AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("ar"))
+                    Locale.setDefault(Locale.forLanguageTag("ar"))
                 }
             )
         }

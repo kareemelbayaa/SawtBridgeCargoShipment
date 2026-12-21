@@ -36,7 +36,7 @@ enum class ShipmentStatus(val labelAr: String, val labelEn: String) {
 }
 
 val ShipmentStatus.label: String
-    get() = if (java.util.Locale.getDefault().language.equals("ar", ignoreCase = true)) labelAr else labelEn
+    get() = if (com.tajalhowah.myapplication.ui.components.LocaleHelper.isArabicLocale()) labelAr else labelEn
 
 enum class CargoType(val labelAr: String, val labelEn: String) {
     GENERAL("بضائع عامة", "General cargo"),
