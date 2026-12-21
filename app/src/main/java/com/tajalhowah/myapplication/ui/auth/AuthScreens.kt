@@ -1,5 +1,6 @@
 package com.tajalhowah.myapplication.ui.auth
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -87,7 +89,12 @@ fun LoginScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    Text("SB", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
+                    Image(
+                        painter = painterResource(R.drawable.ic_sawt_logo_mark),
+                        contentDescription = stringResource(R.string.app_name),
+                        modifier = Modifier.size(64.dp),
+                    )
+                    Text("Sawt Bridge", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
                 }
             }
             Text("Sawt Bridge", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)

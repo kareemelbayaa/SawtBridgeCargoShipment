@@ -38,8 +38,10 @@ data class CreateShipmentUiState(
     val requiresLoadingHelp: Boolean = false,
     val requiresUnloadingHelp: Boolean = false,
     val isFragile: Boolean = false,
-    val contactName: String = "",
-    val contactPhone: String = "",
+    val pickupContactName: String = "",
+    val pickupContactPhone: String = "",
+    val dropoffContactName: String = "",
+    val dropoffContactPhone: String = "",
     val isSubmitting: Boolean = false,
     val errorMessage: String? = null,
     val fieldErrors: Map<String, String> = emptyMap(),
@@ -88,8 +90,10 @@ class CreateShipmentViewModel @Inject constructor(
             dropoffAddress = point.addressLabel ?: it.dropoffAddress,
         )
     }
-    fun onContactNameChange(value: String) = _state.update { it.copy(contactName = value) }
-    fun onContactPhoneChange(value: String) = _state.update { it.copy(contactPhone = value.filter { c -> c.isDigit() || c == '+' }) }
+    fun onPickupContactNameChange(value: String) = _state.update { it.copy(pickupContactName = value) }
+    fun onPickupContactPhoneChange(value: String) = _state.update { it.copy(pickupContactPhone = value.filter { c -> c.isDigit() || c == '+' }) }
+    fun onDropoffContactNameChange(value: String) = _state.update { it.copy(dropoffContactName = value) }
+    fun onDropoffContactPhoneChange(value: String) = _state.update { it.copy(dropoffContactPhone = value.filter { c -> c.isDigit() || c == '+' }) }
     fun onMaxBudgetChange(value: String) = _state.update { it.copy(maxBudgetMajor = value.filter { c -> c.isDigit() || c == '.' }) }
     fun onUrgencyChange(value: Urgency) = _state.update { it.copy(urgency = value) }
     fun onLoadingHelpChange(value: Boolean) = _state.update { it.copy(requiresLoadingHelp = value) }
@@ -137,14 +141,14 @@ class CreateShipmentViewModel @Inject constructor(
                 pickupLocation = ShipmentLocation(
                     id = "pickup-${UUID.randomUUID()}",
                     point = current.pickupPoint.copy(addressLabel = current.pickupAddress.trim()),
-                    contactName = current.contactName.trim().ifBlank { null },
-                    contactPhone = current.contactPhone.trim().ifBlank { null },
+                    contactName = current.pickupContactName.trim().ifBlank { null },
+                    contactPhone = current.pickupContactPhone.trim().ifBlank { null },
                 ),
                 dropoffLocation = ShipmentLocation(
                     id = "drop-${UUID.randomUUID()}",
                     point = current.dropoffPoint.copy(addressLabel = current.dropoffAddress.trim()),
-                    contactName = current.contactName.trim().ifBlank { null },
-                    contactPhone = current.contactPhone.trim().ifBlank { null },
+                    contactName = current.dropoffContactName.trim().ifBlank { null },
+                    contactPhone = current.dropoffContactPhone.trim().ifBlank { null },
                 ),
                 estimatedDistanceKm = current.estimatedDistanceKm,
                 estimatedDurationMinutes = current.estimatedDurationMinutes,

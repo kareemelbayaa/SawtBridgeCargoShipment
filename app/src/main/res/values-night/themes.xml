@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.SawtBridge" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:statusBarColor">@color/bridge_background_dark</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="Theme.SawtBridge.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/bridge_background_dark</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/avd_sawt_splash</item>
+        <item name="windowSplashScreenAnimationDuration">1000</item>
+        <item name="postSplashScreenTheme">@style/Theme.SawtBridge</item>
+    </style>
+</resources>

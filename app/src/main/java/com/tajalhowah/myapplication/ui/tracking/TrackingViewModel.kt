@@ -24,7 +24,7 @@ data class TrackingUiState(
 @HiltViewModel
 class TrackingViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
-    trackShipment: TrackShipmentUseCase,
+    private val trackShipment: TrackShipmentUseCase,
 ) : ViewModel() {
 
     private val shipmentId: String = checkNotNull(savedStateHandle["shipmentId"])
@@ -33,17 +33,22 @@ class TrackingViewModel @Inject constructor(
     val state: StateFlow<TrackingUiState> = _state.asStateFlow()
 
     init {
+        loadShipment()
+    }
+
+    private fun loadShipment() {
         viewModelScope.launch {
-            trackShipment(shipmentId).collect { shipment ->
-                _state.update {
-                    TrackingUiState(
-                        isLoading = false,
-                        shipment = shipment,
-                        errorMessage = if (shipment == null) "الشحنة غير موجودة" else null,
-                    )
+            _state.update { it.copy(isLoading = true, errorMessage = null) }
+            trackShipment(shipmentId)
+                .catch { e -> _state.update { it.copy(isLoading = false, errorMessage = e.message) } }
+                .collect { shipment ->
+                    _state.update { TrackingUiState(isLoading = false, shipment = shipment) }
                 }
-            }
         }
+    }
+
+    fun retry() {
+        loadShipment()
     }
 }
 

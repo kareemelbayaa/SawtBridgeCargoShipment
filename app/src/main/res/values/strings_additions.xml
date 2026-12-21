@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Merge into app/src/main/res/values/strings.xml (zero conflicts with existing 127 keys) -->
+<resources>
+    <!-- Brand Slogan -->
+    <string name="app_slogan">Ship smarter. Arrive faster.</string>
+
+    <!-- Status Transitions & Cancel Reason Dialog -->
+    <string name="status_transition_confirm_fmt">Change status from %1$s to %2$s?</string>
+    <string name="cancel_reason_title">Reason for cancelling</string>
+    <string name="cancel_reason_schedule">Changed schedule</string>
+    <string name="cancel_reason_driver">Found another driver</string>
+    <string name="cancel_reason_price">Price mismatch</string>
+    <string name="cancel_confirm_btn">Cancel Shipment</string>
+    <string name="shipment_failed_msg">Shipment delivery failed</string>
+    <string name="shipment_disputed_msg">Shipment is under dispute</string>
+
+    <!-- Tracking & Driver Actions -->
+    <string name="track_live">Track Live</string>
+    <string name="call_driver">Call Driver</string>
+    <string name="driver_eta_fmt">ETA %1$s</string>
+    <string name="place_bid_cta">View &amp; bid</string>
+    <string name="add_shipment_cd">Create shipment</string>
+
+    <!-- Map Markers & Location Picker -->
+    <string name="marker_pickup">Pickup</string>
+    <string name="marker_dropoff">Dropoff</string>
+    <string name="marker_driver">Driver now</string>
+    <string name="marker_selected">Selected location</string>
+    <string name="no_search_results">No matching places found</string>
+    <string name="confirm_location">Confirm Location</string>
+
+    <!-- Create Shipment Wizard & Split Contacts -->
+    <string name="step_cargo">Cargo</string>
+    <string name="step_route">Route</string>
+    <string name="step_vehicle">Vehicle</string>
+    <string name="pickup_contact_name">Pickup contact name</string>
+    <string name="pickup_contact_phone">Pickup contact phone</string>
+    <string name="dropoff_contact_name">Receiver name</string>
+    <string name="dropoff_contact_phone">Receiver phone</string>
+
+    <!-- My Shipments Grouped Filters -->
+    <string name="filter_active">Active</string>
+    <string name="filter_done">Done</string>
+    <string name="filter_cancelled">Closed</string>
+    <string name="no_shipments_in_filter">No shipments in %1$s</string>
+
+    <!-- Error Fallbacks & Validation -->
+    <string name="error_generic">Something went wrong</string>
+    <string name="error_not_signed_in">Please sign in to continue</string>
+    <string name="error_review_fields">Please review the highlighted fields</string>
+    <string name="error_create_shipment">Could not create shipment</string>
+    <string name="error_load_shipments">Could not load shipments</string>
+    <string name="error_load_available">Could not load available shipments</string>
+    <string name="error_update_status">Could not update shipment status</string>
+    <string name="error_invalid_weight">Weight must be greater than zero</string>
+    <string name="error_invalid_budget">Budget must be greater than zero</string>
+</resources>

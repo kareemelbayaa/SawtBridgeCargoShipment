@@ -1,5 +1,8 @@
 package com.tajalhowah.myapplication.ui.components
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.tajalhowah.myapplication.R
 import com.tajalhowah.myapplication.domain.model.Money
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
@@ -7,73 +10,106 @@ import java.util.Date
 import java.util.Locale
 
 object Formatters {
+    private val defaultLocale = Locale.getDefault()
     private val arabicEgypt = Locale.forLanguageTag("ar-EG")
+
+    private fun isAr(): Boolean = defaultLocale.language == "ar"
 
     fun money(money: Money?): String {
         if (money == null) return "—"
         val major = money.minorUnits.toDouble() / 100.0
-        val number = if (major % 1.0 == 0.0) {
-            NumberFormat.getNumberInstance(arabicEgypt).format(major.toLong())
+        val numberFormat = if (isAr()) {
+            NumberFormat.getNumberInstance(arabicEgypt)
         } else {
-            NumberFormat.getNumberInstance(arabicEgypt).apply {
+            NumberFormat.getNumberInstance(Locale.US)
+        }
+        val formattedNumber = if (major % 1.0 == 0.0) {
+            numberFormat.format(major.toLong())
+        } else {
+            numberFormat.apply {
                 minimumFractionDigits = 2
                 maximumFractionDigits = 2
             }.format(major)
         }
-        return "$number ${money.currencyCode}"
+        return "$formattedNumber ${money.currencyCode}"
     }
 
     fun dateTime(epochMs: Long?): String {
         if (epochMs == null) return "—"
-        return SimpleDateFormat("d MMMM yyyy • hh:mm a", arabicEgypt).format(Date(epochMs))
+        val format = if (isAr()) {
+            SimpleDateFormat("d MMMM yyyy • hh:mm a", arabicEgypt)
+        } else {
+            SimpleDateFormat("d MMM yyyy • hh:mm a", Locale.US)
+        }
+        return format.format(Date(epochMs))
     }
 
     fun date(epochMs: Long?): String {
         if (epochMs == null) return "—"
-        return SimpleDateFormat("d MMM yyyy", arabicEgypt).format(Date(epochMs))
+        val format = if (isAr()) {
+            SimpleDateFormat("d MMM yyyy", arabicEgypt)
+        } else {
+            SimpleDateFormat("d MMM yyyy", Locale.US)
+        }
+        return format.format(Date(epochMs))
     }
 
+    @Composable
     fun timeAgo(epochMs: Long, now: Long = System.currentTimeMillis()): String {
         val diff = (now - epochMs).coerceAtLeast(0L)
         val minutes = diff / 60_000L
         return when {
-            minutes < 1 -> "الآن"
-            minutes < 60 -> "منذ $minutes دقيقة"
-            minutes < 60 * 24 -> "منذ ${minutes / 60} ساعة"
-            else -> "منذ ${minutes / (60 * 24)} يوم"
+            minutes < 1 -> {
+                val arKey = R.string.now_ar
+                val enKey = R.string.now_en
+                if (isAr()) stringResource(arKey) else stringResource(enKey)
+            }
+            minutes < 60 -> {
+                val arKey = R.string.since_minutes_ar
+                val enKey = R.string.since_minutes_en
+                if (isAr()) stringResource(arKey, minutes) else stringResource(enKey, minutes)
+            }
+            minutes < 60 * 24 -> {
+                val arKey = R.string.since_hours_ar
+                val enKey = R.string.since_hours_en
+                if (isAr()) stringResource(arKey, minutes / 60) else stringResource(enKey, minutes / 60)
+            }
+            else -> {
+                val arKey = R.string.since_days_ar
+                val enKey = R.string.since_days_en
+                if (isAr()) stringResource(arKey, minutes / (60 * 24)) else stringResource(enKey, minutes / (60 * 24))
+            }
         }
     }
 
-    fun weightKg(kg: Double?): String = kg?.let { "${formatDecimal(it)} كجم" } ?: "—"
+    fun weightKg(kg: Double?): String = kg?.let { "${formatDecimal(it)} ${if (isAr()) "كجم" else "kg"}" } ?: "—"
 
     fun distanceKm(km: Double?): String {
         if (km == null) return "—"
-        val unit = if (Locale.getDefault().language.equals("ar", ignoreCase = true)) "كم" else "km"
+        val unit = if (isAr()) "كم" else "km"
         return "${formatDecimal(km)} $unit"
     }
 
+    @Composable
     fun durationMinutes(minutes: Int?): String = minutes?.let {
         when {
-            it < 60 -> "$it دقيقة"
-            it % 60 == 0 -> "${it / 60} ساعة"
-            else -> "${it / 60} ساعة و${it % 60} دقيقة"
+            it < 60 -> {
+                val arKey = R.string.minute_ar
+                val enKey = R.string.minute_en
+                if (isAr()) stringResource(arKey, it) else stringResource(enKey, it)
+            }
+            it % 60 == 0 -> {
+                val arKey = R.string.hour_ar
+                val enKey = R.string.hour_en
+                if (isAr()) stringResource(arKey, it / 60) else stringResource(enKey, it / 60)
+            }
+            else -> {
+                val arKey = R.string.hours_minutes_ar
+                val enKey = R.string.hours_minutes_en
+                if (isAr()) stringResource(arKey, it / 60, it % 60) else stringResource(enKey, it / 60, it % 60)
+            }
         }
     } ?: "—"
-
-    fun countdown(deadlineEpochMs: Long?, now: Long = System.currentTimeMillis()): String {
-        if (deadlineEpochMs == null) return "بدون موعد نهائي"
-        val remaining = deadlineEpochMs - now
-        if (remaining <= 0) return "انتهى الوقت"
-        val totalMinutes = remaining / 60_000L
-        val days = totalMinutes / (24 * 60)
-        val hours = (totalMinutes % (24 * 60)) / 60
-        val minutes = totalMinutes % 60
-        return when {
-            days > 0 -> "تبقّى $days يوم و${hours} ساعة"
-            hours > 0 -> "تبقّى $hours ساعة و$minutes دقيقة"
-            else -> "تبقّى $minutes دقيقة"
-        }
-    }
 
     fun rating(value: Float?): String = value?.let { String.format(Locale.US, "%.1f", it) } ?: "—"
 

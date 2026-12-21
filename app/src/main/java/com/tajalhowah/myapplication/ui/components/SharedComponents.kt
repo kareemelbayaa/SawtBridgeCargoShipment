@@ -1,6 +1,7 @@
 package com.tajalhowah.myapplication.ui.components
 
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,8 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -40,6 +43,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
+import com.tajalhowah.myapplication.R
 import com.tajalhowah.myapplication.domain.model.ShipmentStatus
 import com.tajalhowah.myapplication.domain.model.label
 
@@ -111,12 +115,12 @@ fun RoutePreview(
     dropoffLabel: String,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        RouteRow(icon = Icons.Filled.Place, label = "الاستلام", value = pickupLabel)
+        RouteRow(icon = Icons.Filled.Place, label = stringResource(R.string.pickup), value = pickupLabel)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Spacer(Modifier.width(30.dp))
             Text("⋮", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        RouteRow(icon = Icons.Filled.Home, label = "التسليم", value = dropoffLabel)
+        RouteRow(icon = Icons.Filled.Home, label = stringResource(R.string.dropoff), value = dropoffLabel)
     }
 }
 
@@ -204,7 +208,11 @@ fun EmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(56.dp))
+        Image(
+            painter = painterResource(R.drawable.ic_empty_cargo),
+            contentDescription = null,
+            modifier = Modifier.size(56.dp),
+        )
         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -219,10 +227,9 @@ fun ErrorState(message: String, onRetry: (() -> Unit)? = null) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(
-            Icons.Filled.DateRange,
+        Image(
+            painter = painterResource(R.drawable.ic_error_route),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.error,
             modifier = Modifier.size(52.dp),
         )
         Text("حدث خطأ", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)

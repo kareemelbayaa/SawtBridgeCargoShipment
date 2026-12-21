@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -35,6 +37,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tajalhowah.myapplication.R
 import com.tajalhowah.myapplication.domain.model.ShipmentStatus
+import com.tajalhowah.myapplication.domain.model.label
 import com.tajalhowah.myapplication.ui.components.DetailRow
 import com.tajalhowah.myapplication.ui.components.ErrorState
 import com.tajalhowah.myapplication.ui.components.Formatters
@@ -42,6 +45,8 @@ import com.tajalhowah.myapplication.ui.components.InfoCard
 import com.tajalhowah.myapplication.ui.components.LoadingState
 import com.tajalhowah.myapplication.ui.components.RoutePreview
 import com.tajalhowah.myapplication.ui.components.StatusChip
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.ui.graphics.Color
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,13 +66,13 @@ fun TrackingScreen(
                     }
                 },
             )
-        },
+        }
     ) { padding ->
         val shipment = state.shipment
         when {
             state.isLoading -> LoadingState(stringResource(R.string.loading))
-            state.errorMessage != null && shipment == null -> ErrorState(state.errorMessage!!)
-            shipment == null -> ErrorState(stringResource(R.string.error))
+            state.errorMessage != null && shipment == null -> ErrorState(state.errorMessage!!, onRetry = viewModel::retry)
+            shipment == null -> ErrorState(stringResource(R.string.error), onRetry = viewModel::retry)
             else -> Column(
                 Modifier
                     .fillMaxSize()
@@ -151,14 +156,29 @@ fun TrackingScreen(
                 }
 
                 InfoCard(title = stringResource(R.string.shipment_progress)) {
-                    TrackingSteps.ordered.forEach { step ->
+                    TrackingSteps.ordered.forEachIndexed { index, step ->
                         val reached = TrackingSteps.isReached(
-                            stepIndex = TrackingSteps.ordered.indexOf(step),
+                            stepIndex = index,
                             current = shipment.status,
                         )
                         val isCurrent = step == shipment.status ||
                             (shipment.status == ShipmentStatus.OUT_FOR_DELIVERY && step == ShipmentStatus.IN_TRANSIT)
-                        TimelineStep(label = step.labelEn, reached = reached, isCurrent = isCurrent)
+
+                        // Connected vertical timeline rail
+                        Row(verticalAlignment = Alignment.Top) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Box(
+                                    modifier = Modifier.size(if (isCurrent) 22.dp else 18.dp)
+                                        .background(if (reached) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant, CircleShape),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (reached && !isCurrent) Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(12.dp))
+                                }
+                                if (index < TrackingSteps.ordered.lastIndex) Box(Modifier.width(2.dp).height(28.dp).background(if (reached) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant))
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Text(step.label, fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal)
+                        }
                     }
                     if (shipment.status == ShipmentStatus.CANCELLED) {
                         Text(

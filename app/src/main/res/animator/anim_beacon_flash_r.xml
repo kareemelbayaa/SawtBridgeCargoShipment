@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<objectAnimator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:propertyName="fillAlpha"
+    android:duration="180"
+    android:repeatCount="6"
+    android:repeatMode="reverse"
+    android:valueFrom="1.0"
+    android:valueTo="0.2" />

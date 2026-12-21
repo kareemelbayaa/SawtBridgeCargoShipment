@@ -197,17 +197,34 @@ fun CreateShipmentScreen(
                 }
                 Spacer(Modifier.height(14.dp))
                 OutlinedTextField(
-                    value = state.contactName,
-                    onValueChange = viewModel::onContactNameChange,
-                    label = { Text(stringResource(R.string.contact_name_label)) },
+                    value = state.pickupContactName,
+                    onValueChange = viewModel::onPickupContactNameChange,
+                    label = { Text(stringResource(R.string.pickup_contact_name)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                 )
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
-                    value = state.contactPhone,
-                    onValueChange = viewModel::onContactPhoneChange,
-                    label = { Text(stringResource(R.string.contact_phone_label)) },
+                    value = state.pickupContactPhone,
+                    onValueChange = viewModel::onPickupContactPhoneChange,
+                    label = { Text(stringResource(R.string.pickup_contact_phone)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = state.dropoffContactName,
+                    onValueChange = viewModel::onDropoffContactNameChange,
+                    label = { Text(stringResource(R.string.dropoff_contact_name)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = state.dropoffContactPhone,
+                    onValueChange = viewModel::onDropoffContactPhoneChange,
+                    label = { Text(stringResource(R.string.dropoff_contact_phone)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
