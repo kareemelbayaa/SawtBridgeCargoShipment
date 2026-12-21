@@ -3,6 +3,7 @@ package com.tajalhowah.myapplication
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,11 +21,13 @@ import com.tajalhowah.myapplication.ui.auth.AuthDestination
 import com.tajalhowah.myapplication.ui.auth.AuthViewModel
 import com.tajalhowah.myapplication.ui.auth.LoginScreen
 import com.tajalhowah.myapplication.ui.auth.RegisterScreen
+import com.tajalhowah.myapplication.ui.create.CreateShipmentViewModel
 import com.tajalhowah.myapplication.ui.theme.MyApplicationTheme
 import dagger.hilt.android.AndroidEntryPoint
+import androidx.hilt.navigation.compose.hiltViewModel
 
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
 
     private val authViewModel: AuthViewModel by viewModels()
 
@@ -38,6 +41,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                     val state by authViewModel.state.collectAsStateWithLifecycle()
                     val navController = rememberNavController()
+                    val createViewModel: CreateShipmentViewModel = hiltViewModel<CreateShipmentViewModel>()
 
                     if (state.isLoadingSession) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -66,7 +70,13 @@ class MainActivity : ComponentActivity() {
                             }
                             is AuthDestination.CustomerHome -> {
                                 CustomerNavHost(
-                                    onLogout = { authViewModel.logoutNow() }
+                                    onLogout = { authViewModel.logoutNow() },
+                                    onPickupPointSelected = { point ->
+                                        createViewModel.onPickupPointSelected(point)
+                                    },
+                                    onDropoffPointSelected = { point ->
+                                        createViewModel.onDropoffPointSelected(point)
+                                    },
                                 )
                             }
                             is AuthDestination.DriverHome -> {

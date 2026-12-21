@@ -1,5 +1,6 @@
 package com.tajalhowah.myapplication.ui.create
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tajalhowah.myapplication.domain.model.CargoType
@@ -10,6 +11,7 @@ import com.tajalhowah.myapplication.domain.model.ShipmentLocation
 import com.tajalhowah.myapplication.domain.model.ShipmentStatus
 import com.tajalhowah.myapplication.domain.model.Urgency
 import com.tajalhowah.myapplication.domain.model.VehicleType
+import com.tajalhowah.myapplication.domain.repository.AuthRepository
 import com.tajalhowah.myapplication.domain.usecase.CreateShipmentUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
@@ -58,6 +60,8 @@ sealed interface CreateShipmentEvent {
 @HiltViewModel
 class CreateShipmentViewModel @Inject constructor(
     private val createShipment: CreateShipmentUseCase,
+    private val authRepository: AuthRepository,
+    savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(CreateShipmentUiState())
@@ -102,44 +106,55 @@ class CreateShipmentViewModel @Inject constructor(
             return
         }
 
-        val now = System.currentTimeMillis()
-        val weight = current.weightKg.toDoubleOrNull()
-        val budget = current.maxBudgetMajor.toDoubleOrNull()?.let { Money.ofMajor(it) }
-
-        val shipment = Shipment(
-            id = UUID.randomUUID().toString(),
-            customerId = "cust-demo",
-            status = ShipmentStatus.PENDING_BIDS,
-            cargoType = current.cargoType,
-            cargoDescription = current.cargoDescription.trim(),
-            weightKg = weight,
-            requiredVehicleTypes = listOfNotNull(current.requiredVehicleType),
-            isFragile = current.isFragile,
-            requiresLoadingHelp = current.requiresLoadingHelp,
-            requiresUnloadingHelp = current.requiresUnloadingHelp,
-            pickupLocation = ShipmentLocation(
-                id = "pickup-${UUID.randomUUID()}",
-                point = current.pickupPoint.copy(addressLabel = current.pickupAddress.trim()),
-                contactName = current.contactName.trim().ifBlank { null },
-                contactPhone = current.contactPhone.trim().ifBlank { null },
-            ),
-            dropoffLocation = ShipmentLocation(
-                id = "drop-${UUID.randomUUID()}",
-                point = current.dropoffPoint.copy(addressLabel = current.dropoffAddress.trim()),
-                contactName = current.contactName.trim().ifBlank { null },
-                contactPhone = current.contactPhone.trim().ifBlank { null },
-            ),
-            estimatedDistanceKm = current.estimatedDistanceKm,
-            estimatedDurationMinutes = current.estimatedDurationMinutes,
-            urgency = current.urgency,
-            maxBudget = budget,
-            bidsDeadlineAtEpochMs = now + 24 * 60 * 60 * 1000L,
-            createdAtEpochMs = now,
-            updatedAtEpochMs = now,
-        )
-
         _state.update { it.copy(isSubmitting = true, errorMessage = null, fieldErrors = emptyMap()) }
         viewModelScope.launch {
+            val customerId = authRepository.currentUser()?.id
+            if (customerId == null) {
+                _state.update {
+                    it.copy(
+                        isSubmitting = false,
+                        errorMessage = "يرجى تسجيل الدخول أولاً",
+                    )
+                }
+                return@launch
+            }
+
+            val now = System.currentTimeMillis()
+            val weight = current.weightKg.toDoubleOrNull()
+            val budget = current.maxBudgetMajor.toDoubleOrNull()?.let { Money.ofMajor(it) }
+
+            val shipment = Shipment(
+                id = UUID.randomUUID().toString(),
+                customerId = customerId,
+                status = ShipmentStatus.PENDING_BIDS,
+                cargoType = current.cargoType,
+                cargoDescription = current.cargoDescription.trim(),
+                weightKg = weight,
+                requiredVehicleTypes = listOfNotNull(current.requiredVehicleType),
+                isFragile = current.isFragile,
+                requiresLoadingHelp = current.requiresLoadingHelp,
+                requiresUnloadingHelp = current.requiresUnloadingHelp,
+                pickupLocation = ShipmentLocation(
+                    id = "pickup-${UUID.randomUUID()}",
+                    point = current.pickupPoint.copy(addressLabel = current.pickupAddress.trim()),
+                    contactName = current.contactName.trim().ifBlank { null },
+                    contactPhone = current.contactPhone.trim().ifBlank { null },
+                ),
+                dropoffLocation = ShipmentLocation(
+                    id = "drop-${UUID.randomUUID()}",
+                    point = current.dropoffPoint.copy(addressLabel = current.dropoffAddress.trim()),
+                    contactName = current.contactName.trim().ifBlank { null },
+                    contactPhone = current.contactPhone.trim().ifBlank { null },
+                ),
+                estimatedDistanceKm = current.estimatedDistanceKm,
+                estimatedDurationMinutes = current.estimatedDurationMinutes,
+                urgency = current.urgency,
+                maxBudget = budget,
+                bidsDeadlineAtEpochMs = now + 24 * 60 * 60 * 1000L,
+                createdAtEpochMs = now,
+                updatedAtEpochMs = now,
+            )
+
             createShipment(shipment)
                 .onSuccess { created ->
                     _state.update { it.copy(isSubmitting = false) }

@@ -15,9 +15,12 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.tajalhowah.myapplication.domain.model.GeoPoint
 import com.tajalhowah.myapplication.ui.create.CreateShipmentScreen
 import com.tajalhowah.myapplication.ui.details.ShipmentDetailsScreen
 import com.tajalhowah.myapplication.ui.home.CustomerHomeScreen
+import com.tajalhowah.myapplication.ui.map.LocationPickerScreen
 import com.tajalhowah.myapplication.ui.shipments.ShipmentsScreen
 import com.tajalhowah.myapplication.ui.tracking.TrackingScreen
 
@@ -25,6 +28,8 @@ import com.tajalhowah.myapplication.ui.tracking.TrackingScreen
 @Composable
 fun CustomerNavHost(
     onLogout: () -> Unit = {},
+    onPickupPointSelected: (GeoPoint) -> Unit = {},
+    onDropoffPointSelected: (GeoPoint) -> Unit = {},
     navController: NavHostController = rememberNavController(),
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -90,7 +95,39 @@ fun CustomerNavHost(
             composable("shipments/create") {
                 CreateShipmentScreen(
                     onBack = { navController.popBackStack() },
-                    onCreated = { id -> navController.navigate("shipments/$id") { popUpTo("customer/shipments") } },
+                    onPickPickupLocation = { point ->
+                        navController.navigate("location-picker/pickup") {
+                            popUpTo("shipments/create") { inclusive = true }
+                        }
+                    },
+                    onPickDropoffLocation = { point ->
+                        navController.navigate("location-picker/dropoff") {
+                            popUpTo("shipments/create") { inclusive = true }
+                        }
+                    },
+                    onCreated = { id ->
+                        navController.navigate("shipments/$id") { popUpTo("shipments/create") { inclusive = true } }
+                    },
+                )
+            }
+            composable("location-picker/pickup") {
+                LocationPickerScreen(
+                    initialPoint = null,
+                    onPointSelected = { selected ->
+                        navController.popBackStack()
+                        onPickupPointSelected(selected)
+                    },
+                    onBack = { navController.popBackStack() },
+                )
+            }
+            composable("location-picker/dropoff") {
+                LocationPickerScreen(
+                    initialPoint = null,
+                    onPointSelected = { selected ->
+                        navController.popBackStack()
+                        onDropoffPointSelected(selected)
+                    },
+                    onBack = { navController.popBackStack() },
                 )
             }
             composable("shipments/{shipmentId}") {

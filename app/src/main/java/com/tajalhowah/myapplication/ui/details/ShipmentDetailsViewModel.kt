@@ -22,7 +22,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -57,8 +59,8 @@ sealed interface ShipmentDetailsEvent {
 @HiltViewModel
 class ShipmentDetailsViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
-    observeShipment: ObserveShipmentUseCase,
-    observeBids: ObserveBidsUseCase,
+    private val observeShipment: ObserveShipmentUseCase,
+    private val observeBids: ObserveBidsUseCase,
     private val acceptBid: AcceptBidUseCase,
     private val cancelShipment: CancelShipmentUseCase,
     private val placeBidUseCase: PlaceBidUseCase,
@@ -74,35 +76,46 @@ class ShipmentDetailsViewModel @Inject constructor(
     private val _events = Channel<ShipmentDetailsEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
 
-    private var authSession: AuthSession? = null
+    private var loadJob: kotlinx.coroutines.Job? = null
 
     init {
-        viewModelScope.launch {
-            authSession = authRepository.session.first()
-            val isDriver = authSession?.isDriver == true
-            val userId = authSession?.userId ?: ""
+        load()
+    }
 
-            _state.update { it.copy(isDriver = isDriver, currentUserId = userId) }
+    fun retry() = load()
 
-            combine(
-                observeShipment(shipmentId).catch { e ->
-                    _state.update { it.copy(errorMessage = e.message ?: "تعذر تحميل الشحنة") }
-                },
-                observeBids(shipmentId).catch { },
-            ) { shipment, bids ->
-                ShipmentDetailsUiState(
-                    isLoading = false,
-                    shipment = shipment,
-                    bids = bids,
-                    errorMessage = if (shipment == null) "الشحنة غير موجودة" else null,
-                    isDriver = isDriver,
-                    currentUserId = userId,
-                )
-            }.collect { combined ->
-                _state.update { current ->
-                    combined.copy(isMutating = current.isMutating)
+    private fun load() {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            authRepository.session
+                .flatMapLatest { session ->
+                    val isDriver = session?.isDriver == true
+                    val userId = session?.userId ?: ""
+
+                    _state.update { it.copy(isDriver = isDriver, currentUserId = userId, isLoading = true) }
+
+                    combine(
+                        observeShipment(shipmentId).catch { e ->
+                            _state.update { it.copy(errorMessage = e.message ?: "تعذر تحميل الشحنة") }
+                            null as Shipment?
+                        },
+                        observeBids(shipmentId).catch { emptyList<Bid>() },
+                    ) { shipment, bids ->
+                        ShipmentDetailsUiState(
+                            isLoading = false,
+                            shipment = shipment,
+                            bids = bids,
+                            errorMessage = if (shipment == null) "الشحنة غير موجودة" else null,
+                            isDriver = isDriver,
+                            currentUserId = userId,
+                        )
+                    }
                 }
-            }
+                .collect { combined ->
+                    _state.update { current ->
+                        combined.copy(isMutating = current.isMutating)
+                    }
+                }
         }
     }
 
@@ -124,28 +137,31 @@ class ShipmentDetailsViewModel @Inject constructor(
 
     fun placeBid(amountMajor: Double, message: String?) {
         val shipment = _state.value.shipment ?: return
-        val session = authSession ?: return
         if (_state.value.isMutating) return
-        val minor = (amountMajor * 100.0).toLong()
-        if (minor <= 0) {
-            viewModelScope.launch { _events.send(ShipmentDetailsEvent.ShowMessage("قيمة العرض غير صحيحة")) }
-            return
-        }
-        val bid = Bid(
-            id = UUID.randomUUID().toString(),
-            shipmentId = shipment.id,
-            driverId = session.userId,
-            amount = Money(minor, "EGP"),
-            driverMessage = message?.trim()?.ifBlank { null },
-            driverName = session.user.name,
-            driverRating = session.driverProfile?.rating ?: 4.8f,
-            driverCompletedShipments = session.driverProfile?.completedShipments ?: 0,
-            driverVehiclePlate = session.driverProfile?.vehiclePlate,
-            createdAtEpochMs = System.currentTimeMillis(),
-            updatedAtEpochMs = System.currentTimeMillis(),
-        )
         viewModelScope.launch {
+            val session = authRepository.session.firstOrNull() ?: run {
+                _events.send(ShipmentDetailsEvent.ShowMessage("يرجى تسجيل الدخول أولاً"))
+                return@launch
+            }
+            val minor = Money.ofMajor(amountMajor).minorUnits
+            if (minor <= 0) {
+                _events.send(ShipmentDetailsEvent.ShowMessage("قيمة العرض غير صحيحة"))
+                return@launch
+            }
             _state.update { it.copy(isMutating = true) }
+            val bid = Bid(
+                id = UUID.randomUUID().toString(),
+                shipmentId = shipment.id,
+                driverId = session.userId,
+                amount = Money(minor, "EGP"),
+                driverMessage = message?.trim()?.ifBlank { null },
+                driverName = session.user.name,
+                driverRating = session.driverProfile?.rating ?: 4.8f,
+                driverCompletedShipments = session.driverProfile?.completedShipments ?: 0,
+                driverVehiclePlate = session.driverProfile?.vehiclePlate,
+                createdAtEpochMs = System.currentTimeMillis(),
+                updatedAtEpochMs = System.currentTimeMillis(),
+            )
             placeBidUseCase(bid)
                 .onSuccess {
                     _state.update { it.copy(isMutating = false) }
@@ -189,9 +205,5 @@ class ShipmentDetailsViewModel @Inject constructor(
                     _events.send(ShipmentDetailsEvent.ShowMessage(e.message ?: "تعذر إلغاء الشحنة"))
                 }
         }
-    }
-
-    fun retry() {
-        _state.update { it.copy(isLoading = true, errorMessage = null) }
     }
 }

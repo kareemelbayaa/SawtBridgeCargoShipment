@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -37,23 +39,33 @@ class DriverMyShipmentsViewModel @Inject constructor(
 
     private fun load() {
         viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, errorMessage = null) }
-            authRepository.session.collect { session ->
-                val driverId = session?.userId ?: "driver-demo-1"
-                shipmentRepository.observeDriverShipments(driverId)
-                    .catch { e ->
-                        _state.update { it.copy(isLoading = false, errorMessage = e.message ?: "Failed to load shipments") }
+            authRepository.session
+                .flatMapLatest { session ->
+                    val driverId = session?.userId
+                    if (driverId == null) {
+                        return@flatMapLatest flowOf(emptyList<Shipment>())
                     }
-                    .collect { shipments ->
-                        _state.update {
-                            it.copy(
-                                isLoading = false,
-                                shipments = shipments.sortedByDescending { s -> s.createdAtEpochMs },
-                                errorMessage = null,
-                            )
+
+                    shipmentRepository.observeDriverShipments(driverId)
+                        .catch { e ->
+                            _state.update {
+                                it.copy(
+                                    isLoading = false,
+                                    errorMessage = e.message ?: "Failed to load shipments",
+                                )
+                            }
+                            flowOf(emptyList<Shipment>())
                         }
+                }
+                .collect { shipments ->
+                    _state.update {
+                        it.copy(
+                            isLoading = false,
+                            shipments = shipments.sortedByDescending { s -> s.createdAtEpochMs },
+                            errorMessage = null,
+                        )
                     }
-            }
+                }
         }
     }
 }

@@ -1,5 +1,7 @@
 package com.tajalhowah.myapplication.data.auth
 
+import android.content.Context
+import android.content.SharedPreferences
 import com.tajalhowah.myapplication.domain.model.AuthSession
 import com.tajalhowah.myapplication.domain.model.DriverProfile
 import com.tajalhowah.myapplication.domain.model.User
@@ -7,8 +9,11 @@ import com.tajalhowah.myapplication.domain.model.UserRole
 import com.tajalhowah.myapplication.domain.model.VehicleType
 import com.tajalhowah.myapplication.domain.repository.AuthRepository
 import com.tajalhowah.myapplication.domain.repository.SessionStore
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import org.json.JSONArray
+import org.json.JSONObject
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -18,10 +23,11 @@ import javax.inject.Singleton
  * الحسابات التجريبية المزروعة:
  * - عميل: 01000000001 / 123456  (cust-demo — الشحنات التجريبية الحالية)
  * - سائق: 01000000002 / 123456  (driver-demo)
- * أي رقم هاتف مسجل عند التسجيل يُحفظ محليًا ويمكن الدخول به لاحقًا.
+ * أي رقم هاتف مسجل عند التسجيل يُحفظ محليًا ويمكن الدخول به لاحقًا عبر إعادة تشغيل التطبيق.
  */
 @Singleton
 class InMemoryAuthRepository @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val sessionStore: SessionStore,
 ) : AuthRepository {
 
@@ -33,10 +39,97 @@ class InMemoryAuthRepository @Inject constructor(
         val driverProfile: DriverProfile? = null,
     )
 
+    private val prefs: SharedPreferences = context.getSharedPreferences("auth_accounts", Context.MODE_PRIVATE)
     private val accounts: MutableMap<String, StoredAccount> = mutableMapOf()
 
     init {
+        loadAccounts()
         seedDemoAccounts()
+    }
+
+    private fun JSONObject.optStringNullable(key: String): String? {
+        return if (!has(key) || isNull(key)) null else optString(key, "").takeIf { it.isNotBlank() }
+    }
+
+    private fun JSONObject.optDoubleNullable(key: String): Double? {
+        return if (!has(key) || isNull(key)) null else optDouble(key, Double.NaN).takeIf { !it.isNaN() }
+    }
+
+    private fun loadAccounts() {
+        val json = prefs.getString("accounts", null) ?: return
+        try {
+            val root = JSONObject(json)
+            val keys = root.keys()
+            while (keys.hasNext()) {
+                val phone = keys.next()
+                val accountJson = root.getJSONObject(phone)
+                val userJson = accountJson.getJSONObject("user")
+                val phoneOpt = userJson.optString("phone")
+                val user = User(
+                    id = userJson.getString("id"),
+                    name = userJson.getString("name"),
+                    phone = phoneOpt.takeIf { it.isNotBlank() },
+                    role = UserRole.fromWire(userJson.optString("role")) ?: UserRole.CUSTOMER,
+                    isVerified = userJson.optBoolean("is_verified", false),
+                    rating = userJson.optDoubleNullable("rating")?.toFloat(),
+                    completedShipments = userJson.optInt("completed_shipments", 0),
+                    createdAtEpochMs = userJson.optLong("created_at", System.currentTimeMillis()),
+                )
+                val password = accountJson.getString("password")
+                val profileJson = accountJson.optJSONObject("driver_profile")
+                val profile = if (profileJson != null) {
+                    DriverProfile(
+                        userId = profileJson.getString("user_id"),
+                        vehicleType = VehicleType.entries.firstOrNull {
+                            it.name.equals(profileJson.optString("vehicle_type"), ignoreCase = true)
+                        } ?: VehicleType.OTHER,
+                        vehiclePlate = profileJson.optStringNullable("vehicle_plate"),
+                        isAvailable = profileJson.optBoolean("is_available", true),
+                        rating = profileJson.optDoubleNullable("rating")?.toFloat(),
+                        completedShipments = profileJson.optInt("completed_shipments", 0),
+                    )
+                } else null
+                accounts[phone] = StoredAccount(user, password, profile)
+            }
+        } catch (e: Exception) {
+            // Corrupted accounts file — start fresh
+        }
+    }
+
+    private fun saveAccount(phone: String, account: StoredAccount) {
+        prefs.edit().putString("accounts", accountsToJson()).apply()
+    }
+
+    private fun accountsToJson(): String {
+        val root = JSONObject()
+        accounts.forEach { (phone, account) ->
+            val userJson = JSONObject().apply {
+                put("id", account.user.id)
+                put("name", account.user.name)
+                put("phone", account.user.phone ?: JSONObject.NULL)
+                put("role", account.user.role.name)
+                put("is_verified", account.user.isVerified)
+                put("rating", account.user.rating ?: JSONObject.NULL)
+                put("completed_shipments", account.user.completedShipments)
+                put("created_at", account.user.createdAtEpochMs)
+            }
+            val accountJson = JSONObject().apply {
+                put("user", userJson)
+                put("password", account.password)
+                account.driverProfile?.let { profile ->
+                    put("driver_profile", JSONObject().apply {
+                        put("user_id", profile.userId)
+                        put("vehicle_type", profile.vehicleType.name)
+                        put("vehicle_plate", profile.vehiclePlate ?: JSONObject.NULL)
+                        put("is_available", profile.isAvailable)
+                        put("rating", profile.rating ?: JSONObject.NULL)
+                        put("completed_shipments", profile.completedShipments)
+                    })
+                }
+            }
+            root.put(phone, accountJson)
+        }
+        return root.toString()
     }
 
     private fun seedDemoAccounts() {
@@ -117,8 +210,10 @@ class InMemoryAuthRepository @Inject constructor(
                 isAvailable = true,
             )
         } else null
-        accounts[phone] = StoredAccount(user, password, profile)
-        val session = StoredAccount(user, password, profile).toSession()
+        val storedAccount = StoredAccount(user, password, profile)
+        accounts[phone] = storedAccount
+        saveAccount(phone, storedAccount)
+        val session = storedAccount.toSession()
         sessionStore.save(session)
         return Result.success(session)
     }
