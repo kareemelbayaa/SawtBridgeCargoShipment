@@ -7,6 +7,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -16,8 +17,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tajalhowah.myapplication.domain.model.GeoPoint
 import com.tajalhowah.myapplication.ui.create.CreateShipmentScreen
+import com.tajalhowah.myapplication.ui.create.CreateShipmentViewModel
 import com.tajalhowah.myapplication.ui.details.ShipmentDetailsScreen
 import com.tajalhowah.myapplication.ui.home.CustomerHomeScreen
 import com.tajalhowah.myapplication.ui.map.LocationPickerScreen
@@ -28,8 +31,6 @@ import com.tajalhowah.myapplication.ui.tracking.TrackingScreen
 @Composable
 fun CustomerNavHost(
     onLogout: () -> Unit = {},
-    onPickupPointSelected: (GeoPoint) -> Unit = {},
-    onDropoffPointSelected: (GeoPoint) -> Unit = {},
     navController: NavHostController = rememberNavController(),
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -46,7 +47,7 @@ fun CustomerNavHost(
                         onClick = {
                             if (currentRoute != "customer/home") {
                                 navController.navigate("customer/home") {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                    popUpTo("customer/home") { saveState = true }
                                     launchSingleTop = true
                                     restoreState = true
                                 }
@@ -60,7 +61,7 @@ fun CustomerNavHost(
                         onClick = {
                             if (currentRoute != "customer/shipments") {
                                 navController.navigate("customer/shipments") {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                    popUpTo("customer/home") { saveState = true }
                                     launchSingleTop = true
                                     restoreState = true
                                 }
@@ -92,40 +93,51 @@ fun CustomerNavHost(
                     onLogout = onLogout,
                 )
             }
-            composable("shipments/create") {
+            composable("shipments/create") { backStackEntry ->
+                val parentEntry = remember(backStackEntry) {
+                    navController.getBackStackEntry("shipments/create")
+                }
+                val createViewModel = hiltViewModel<CreateShipmentViewModel>(parentEntry)
                 CreateShipmentScreen(
+                    viewModel = createViewModel,
                     onBack = { navController.popBackStack() },
                     onPickPickupLocation = { point ->
-                        navController.navigate("location-picker/pickup") {
-                            popUpTo("shipments/create") { inclusive = true }
-                        }
+                        navController.navigate("location-picker/pickup")
                     },
                     onPickDropoffLocation = { point ->
-                        navController.navigate("location-picker/dropoff") {
-                            popUpTo("shipments/create") { inclusive = true }
-                        }
+                        navController.navigate("location-picker/dropoff")
                     },
                     onCreated = { id ->
                         navController.navigate("shipments/$id") { popUpTo("shipments/create") { inclusive = true } }
                     },
                 )
             }
-            composable("location-picker/pickup") {
+            composable("location-picker/pickup") { backStackEntry ->
+                val parentEntry = remember(backStackEntry) {
+                    navController.getBackStackEntry("shipments/create")
+                }
+                val createViewModel = hiltViewModel<CreateShipmentViewModel>(parentEntry)
+                val currentState by createViewModel.state.collectAsStateWithLifecycle()
                 LocationPickerScreen(
-                    initialPoint = null,
+                    initialPoint = currentState.pickupPoint,
                     onPointSelected = { selected ->
+                        createViewModel.onPickupPointSelected(selected)
                         navController.popBackStack()
-                        onPickupPointSelected(selected)
                     },
                     onBack = { navController.popBackStack() },
                 )
             }
-            composable("location-picker/dropoff") {
+            composable("location-picker/dropoff") { backStackEntry ->
+                val parentEntry = remember(backStackEntry) {
+                    navController.getBackStackEntry("shipments/create")
+                }
+                val createViewModel = hiltViewModel<CreateShipmentViewModel>(parentEntry)
+                val currentState by createViewModel.state.collectAsStateWithLifecycle()
                 LocationPickerScreen(
-                    initialPoint = null,
+                    initialPoint = currentState.dropoffPoint,
                     onPointSelected = { selected ->
+                        createViewModel.onDropoffPointSelected(selected)
                         navController.popBackStack()
-                        onDropoffPointSelected(selected)
                     },
                     onBack = { navController.popBackStack() },
                 )

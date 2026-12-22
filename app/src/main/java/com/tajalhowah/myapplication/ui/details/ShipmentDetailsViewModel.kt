@@ -14,6 +14,7 @@ import com.tajalhowah.myapplication.domain.usecase.CancelShipmentUseCase
 import com.tajalhowah.myapplication.domain.usecase.ObserveBidsUseCase
 import com.tajalhowah.myapplication.domain.usecase.ObserveShipmentUseCase
 import com.tajalhowah.myapplication.domain.usecase.PlaceBidUseCase
+import com.tajalhowah.myapplication.domain.usecase.RejectBidUseCase
 import com.tajalhowah.myapplication.domain.usecase.UpdateShipmentStatusUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
@@ -62,6 +63,7 @@ class ShipmentDetailsViewModel @Inject constructor(
     private val observeShipment: ObserveShipmentUseCase,
     private val observeBids: ObserveBidsUseCase,
     private val acceptBid: AcceptBidUseCase,
+    private val rejectBidUseCase: RejectBidUseCase,
     private val cancelShipment: CancelShipmentUseCase,
     private val placeBidUseCase: PlaceBidUseCase,
     private val updateShipmentStatusUseCase: UpdateShipmentStatusUseCase,
@@ -131,6 +133,22 @@ class ShipmentDetailsViewModel @Inject constructor(
                 .onFailure { e ->
                     _state.update { it.copy(isMutating = false) }
                     _events.send(ShipmentDetailsEvent.ShowMessage(e.message ?: "تعذر قبول العرض"))
+                }
+        }
+    }
+
+    fun rejectBid(bidId: String) {
+        if (_state.value.isMutating) return
+        viewModelScope.launch {
+            _state.update { it.copy(isMutating = true) }
+            rejectBidUseCase(bidId)
+                .onSuccess {
+                    _state.update { it.copy(isMutating = false) }
+                    _events.send(ShipmentDetailsEvent.ShowMessage("تم رفض العرض"))
+                }
+                .onFailure { e ->
+                    _state.update { it.copy(isMutating = false) }
+                    _events.send(ShipmentDetailsEvent.ShowMessage(e.message ?: "تعذر رفض العرض"))
                 }
         }
     }

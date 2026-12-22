@@ -55,7 +55,12 @@ fun DriverMyShipmentsScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         items(state.shipments, key = { it.id }) { shipment ->
-                            DriverShipmentCard(shipment = shipment, onClick = { onOpenDetails(shipment.id) })
+                            DriverShipmentCard(
+                                shipment = shipment,
+                                onClick = { onOpenDetails(shipment.id) },
+                                isAvailable = false,
+                                onTrackClick = null,
+                            )
                         }
                     }
                 }

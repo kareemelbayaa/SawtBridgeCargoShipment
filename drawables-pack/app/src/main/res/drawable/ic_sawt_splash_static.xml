@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="160dp"
+    android:height="160dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Upright bridge perspective receding into the center horizon -->
+    <path
+        android:name="bridge_deck"
+        android:pathData="M10,92 L54,64 L98,92 M22,96 L54,68 L86,96"
+        android:strokeColor="#739AD1D9"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:strokeAlpha="0" />
+    <!-- Approaching upright truck scaling from distance toward viewer -->
+    <group
+        android:name="truck_approach"
+        android:pivotX="54"
+        android:pivotY="56"
+        android:scaleX="0.24"
+        android:scaleY="0.24"
+        android:translateY="-18">
+        <!-- Flashing headlight beams -->
+        <path
+            android:name="headlight_beams"
+            android:fillColor="#40FFFFFF"
+            android:fillAlpha="0"
+            android:pathData="M36,68 L16,92 L43,84 Z M72,68 L92,92 L65,84 Z" />
+        <!-- Roof amber hazard beacons -->
+        <path
+            android:name="beacon_left"
+            android:fillColor="#FFFFB77A"
+            android:fillAlpha="0.2"
+            android:pathData="M44,34 L50,34 A2,2 0 0,1 52,36 L52,37 A2,2 0 0,1 50,39 L44,39 A2,2 0 0,1 42,37 L42,36 A2,2 0 0,1 44,34 Z" />
+        <path
+            android:name="beacon_right"
+            android:fillColor="#FFFFB77A"
+            android:fillAlpha="1"
+            android:pathData="M58,34 L64,34 A2,2 0 0,1 66,36 L66,37 A2,2 0 0,1 64,39 L58,39 A2,2 0 0,1 56,37 L56,36 A2,2 0 0,1 58,34 Z" />
+        <!-- Front truck cab -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M40,40 L68,40 A7,7 0 0,1 75,47 L75,67 A7,7 0 0,1 68,74 L40,74 A7,7 0 0,1 33,67 L33,47 A7,7 0 0,1 40,40 Z" />
+        <!-- Windshield -->
+        <path
+            android:fillColor="#FF0F5E68"
+            android:pathData="M41,45 L67,45 A3,3 0 0,1 70,48 L70,56 A3,3 0 0,1 67,59 L41,59 A3,3 0 0,1 38,56 L38,48 A3,3 0 0,1 41,45 Z" />
+        <!-- Grille -->
+        <path
+            android:fillColor="#38081414"
+            android:pathData="M48,63 L60,63 A2,2 0 0,1 62,65 L62,67 A2,2 0 0,1 60,69 L48,69 A2,2 0 0,1 46,67 L46,65 A2,2 0 0,1 48,63 Z" />
+        <!-- Headlights -->
+        <path
+            android:fillColor="#FFFFB77A"
+            android:pathData="M40,62 A4,4 0 1,1 39.99,62 M68,62 A4,4 0 1,1 67.99,62" />
+        <!-- Tires -->
+        <path
+            android:fillColor="#FF081414"
+            android:pathData="M39,74 L42,74 A3,3 0 0,1 45,77 L45,79 A3,3 0 0,1 42,82 L39,82 A3,3 0 0,1 36,79 L36,77 A3,3 0 0,1 39,74 Z M66,74 L69,74 A3,3 0 0,1 72,77 L72,79 A3,3 0 0,1 69,82 L66,82 A3,3 0 0,1 63,79 L63,77 A3,3 0 0,1 66,74 Z" />
+    </group>
+</vector>

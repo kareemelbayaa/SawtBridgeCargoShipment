@@ -53,7 +53,7 @@ fun LanguageMenu() {
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }) {
-            Icon(Icons.Filled.MoreVert, contentDescription = "Language")
+            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.language))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(
@@ -235,10 +235,10 @@ fun ErrorState(message: String, onRetry: (() -> Unit)? = null) {
             contentDescription = null,
             modifier = Modifier.size(52.dp),
         )
-        Text("حدث خطأ", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.error), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (onRetry != null) {
-            OutlinedButton(onClick = onRetry) { Text("إعادة المحاولة") }
+            OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
         }
     }
 }

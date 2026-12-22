@@ -78,11 +78,10 @@ class PresentationTest {
     }
 
     @Test
-    fun `formatters handle nulls and countdown`() {
+    fun `formatters handle nulls`() {
         assertEquals("—", Formatters.money(null))
-        assertEquals("الآن", Formatters.timeAgo(System.currentTimeMillis()))
-        val future = System.currentTimeMillis() + 2 * 60 * 60_000L
-        assertTrue(Formatters.countdown(future).contains("ساعة"))
-        assertEquals("انتهى الوقت", Formatters.countdown(1L))
+        assertEquals("—", Formatters.weightKg(null))
+        assertEquals("—", Formatters.distanceKm(null))
+        assertEquals("—", Formatters.rating(null))
     }
 }

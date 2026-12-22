@@ -2,6 +2,7 @@ package com.tajalhowah.myapplication.ui.auth
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material3.AssistChip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -84,20 +86,33 @@ fun LoginScreen(
                 shape = RoundedCornerShape(20.dp),
                 modifier = Modifier.size(72.dp),
             ) {
-                Column(
+                Box(
                     Modifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
+                    contentAlignment = Alignment.Center,
                 ) {
                     Image(
                         painter = painterResource(R.drawable.ic_sawt_logo_mark),
                         contentDescription = stringResource(R.string.app_name),
                         modifier = Modifier.size(64.dp),
                     )
-                    Text("Sawt Bridge", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
                 }
             }
             Text("Sawt Bridge", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
+            Text(
+                stringResource(R.string.app_slogan),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AssistChip(
+                    onClick = { viewModel.onPhoneChange("01000000001"); viewModel.onPasswordChange("123456") },
+                    label = { Text(stringResource(R.string.demo_customer)) }
+                )
+                AssistChip(
+                    onClick = { viewModel.onPhoneChange("01000000002"); viewModel.onPasswordChange("123456") },
+                    label = { Text(stringResource(R.string.demo_driver)) }
+                )
+            }
             Text(
                 stringResource(R.string.login_subtitle),
                 style = MaterialTheme.typography.bodyLarge,

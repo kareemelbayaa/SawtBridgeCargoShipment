@@ -6,6 +6,7 @@ import com.tajalhowah.myapplication.domain.model.ShipmentStatus
 import com.tajalhowah.myapplication.domain.repository.BidRepository
 import com.tajalhowah.myapplication.domain.repository.ShipmentRepository
 import kotlinx.coroutines.flow.Flow
+import javax.inject.Inject
 
 class ObserveShipmentUseCase(
     private val shipmentRepository: ShipmentRepository,
@@ -49,7 +50,6 @@ class PlaceBidUseCase(
         if (!bid.isStillValid()) {
             return Result.failure(IllegalStateException("Bid is no longer valid"))
         }
-        // Driver can send any bid amount regardless of customer max budget
         return bidRepository.placeBid(bid)
     }
 }
@@ -68,6 +68,13 @@ class AcceptBidUseCase(
         }
         return shipmentRepository.acceptBid(shipmentId, bidId)
     }
+}
+
+class RejectBidUseCase @Inject constructor(
+    private val bidRepository: BidRepository,
+) {
+    suspend operator fun invoke(bidId: String): Result<Bid> =
+        bidRepository.rejectBid(bidId)
 }
 
 class CancelShipmentUseCase(

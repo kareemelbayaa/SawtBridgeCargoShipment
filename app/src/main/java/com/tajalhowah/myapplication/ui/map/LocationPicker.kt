@@ -1,6 +1,5 @@
 package com.tajalhowah.myapplication.ui.map
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -82,9 +82,10 @@ fun LocationPickerScreen(
                     TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
                 },
                 actions = {
-                    TextButton(
-                        onClick = { selectedPoint?.let { onPointSelected(it); onBack() } },
+                    Button(
+                        onClick = { selectedPoint?.let { onPointSelected(it) } },
                         enabled = selectedPoint != null,
+                        modifier = Modifier.padding(end = 8.dp),
                     ) {
                         Text(stringResource(R.string.confirm))
                     }
@@ -92,69 +93,81 @@ fun LocationPickerScreen(
             )
         },
     ) { padding ->
-        Column(
-            Modifier
+        Box(
+            modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                label = { Text(stringResource(R.string.search_place_placeholder)) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+            // Map fills the entire background
+            LocationPickerMap(
+                selectedPoint = selectedPoint,
+                onPointSelected = { point ->
+                    selectedPoint = point
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+
+            // Search bar and suggestions float at the top as an overlay card
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(16.dp),
-                singleLine = true,
-            )
-
-            if (suggestions.isNotEmpty()) {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(0.4f),
-                    contentPadding = PaddingValues(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Card(
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    items(suggestions) { item ->
-                        Surface(
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        label = { Text(stringResource(R.string.search_place_placeholder)) },
+                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        singleLine = true,
+                    )
+                }
+
+                if (suggestions.isNotEmpty()) {
+                    Card(
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        LazyColumn(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable {
-                                    val point = GeoPoint(item.point.latitude, item.point.longitude, item.label)
-                                    selectedPoint = point
-                                    query = item.label
-                                    suggestions = emptyList()
-                                },
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            shape = RoundedCornerShape(8.dp),
+                                .heightIn(max = 220.dp)
+                                .padding(vertical = 8.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp),
                         ) {
-                            Column(Modifier.padding(12.dp)) {
-                                Text(item.label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                            items(suggestions) { item ->
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            val point = GeoPoint(item.point.latitude, item.point.longitude, item.label)
+                                            selectedPoint = point
+                                            query = item.label
+                                            suggestions = emptyList()
+                                        },
+                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                    shape = RoundedCornerShape(8.dp),
+                                ) {
+                                    Column(Modifier.padding(12.dp)) {
+                                        Text(item.label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                                Spacer(Modifier.height(6.dp))
                             }
                         }
-                        Spacer(Modifier.height(6.dp))
                     }
                 }
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-            ) {
-                LocationPickerMap(
-                    selectedPoint = selectedPoint,
-                    onPointSelected = { point ->
-                        selectedPoint = point
-                    },
-                    modifier = Modifier.fillMaxSize(),
-                )
-                // طبقة شفافة لمنع سحب الخريطة داخل الشاشة القابلة للتمرير (الشاشة نفسها غير قابلة للتمرير)
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0f)),
-                )
             }
         }
     }

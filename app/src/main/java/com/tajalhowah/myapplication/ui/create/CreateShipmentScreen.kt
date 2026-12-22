@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -38,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -50,6 +52,7 @@ import com.tajalhowah.myapplication.domain.model.Urgency
 import com.tajalhowah.myapplication.domain.model.VehicleType
 import com.tajalhowah.myapplication.domain.model.label
 import com.tajalhowah.myapplication.ui.components.InfoCard
+import com.tajalhowah.myapplication.ui.components.iconRes
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -280,7 +283,13 @@ fun CreateShipmentScreen(
                     .height(54.dp),
             ) {
                 if (state.isSubmitting) {
-                    CircularProgressIndicator(modifier = Modifier.padding(end = 8.dp))
+                    CircularProgressIndicator(
+                        modifier = Modifier
+                            .size(18.dp)
+                            .padding(end = 8.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                    )
                     Text(stringResource(R.string.publishing))
                 } else {
                     Text(stringResource(R.string.publish_shipment_btn), style = MaterialTheme.typography.titleMedium)
@@ -307,6 +316,9 @@ private fun VehicleTypeDropdown(
             onValueChange = {},
             readOnly = true,
             label = { Text(stringResource(R.string.required_vehicle_type)) },
+            leadingIcon = selected?.let {
+                { Icon(painterResource(it.iconRes()), contentDescription = null, modifier = Modifier.size(24.dp)) }
+            },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier
                 .fillMaxWidth()
@@ -325,6 +337,9 @@ private fun VehicleTypeDropdown(
             )
             VehicleType.entries.forEach { type ->
                 androidx.compose.material3.DropdownMenuItem(
+                    leadingIcon = {
+                        Icon(painterResource(type.iconRes()), contentDescription = null, modifier = Modifier.size(24.dp))
+                    },
                     text = { Text(type.label) },
                     onClick = {
                         onSelect(type)

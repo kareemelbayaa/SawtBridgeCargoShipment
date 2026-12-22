@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_sawt_splash_static">
+    <target
+        android:name="truck_approach"
+        android:animation="@animator/anim_truck_zoom" />
+    <target
+        android:name="headlight_beams"
+        android:animation="@animator/anim_headlights_flash" />
+    <target
+        android:name="beacon_left"
+        android:animation="@animator/anim_beacon_flash_l" />
+    <target
+        android:name="beacon_right"
+        android:animation="@animator/anim_beacon_flash_r" />
+    <target
+        android:name="bridge_deck"
+        android:animation="@animator/anim_bridge_reveal" />
+</animated-vector>

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -34,6 +35,7 @@ fun ShipmentsScreen(
     onShipmentClick: (String) -> Unit,
     onCreateClick: () -> Unit,
     onLogout: () -> Unit = {},
+    onBack: (() -> Unit)? = null,
     viewModel: ShipmentsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -42,6 +44,13 @@ fun ShipmentsScreen(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.shipments_title), fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    if (onBack != null) {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                        }
+                    }
+                },
                 actions = {
                     TextButton(onClick = onLogout) { Text(stringResource(R.string.logout)) }
                     LanguageMenu()

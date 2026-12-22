@@ -2,7 +2,10 @@ package com.tajalhowah.myapplication.data.remote.datasource
 
 import com.tajalhowah.myapplication.data.remote.dto.BidDto
 import com.tajalhowah.myapplication.data.remote.dto.DriverLocationDto
+import com.tajalhowah.myapplication.data.remote.dto.GeoPointDto
+import com.tajalhowah.myapplication.data.remote.dto.MoneyDto
 import com.tajalhowah.myapplication.data.remote.dto.ShipmentDto
+import com.tajalhowah.myapplication.data.remote.dto.ShipmentLocationDto
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,7 +29,36 @@ class InMemoryShipmentDataSource @Inject constructor() : ShipmentRemoteDataSourc
     private fun seedIfNeeded() {
         if (seeded) return
         seeded = true
-        shipments.value = emptyList()
+        val defaultShipment = ShipmentDto(
+            id = "assigned-shipment-1",
+            customerId = "cust-demo",
+            status = "ACCEPTED",
+            cargoType = "HEAVY_MACHINERY",
+            cargoDescription = "معدات بناء ثقيلة — مشروع العاصمة الإدارية",
+            weightKg = 2500.0,
+            estimatedDistanceKm = 145.0,
+            requiredVehicleTypes = listOf("HEAVY_TRUCK"),
+            assignedDriverId = "driver-demo",
+            acceptedBidId = "bid-demo-1",
+            pickupLocation = ShipmentLocationDto(
+                id = "p1",
+                point = GeoPointDto(latitude = 30.0444, longitude = 31.2357, addressLabel = "القاهرة - المقطم"),
+                contactName = "مهندس خالد",
+                contactPhone = "01000000001",
+            ),
+            dropoffLocation = ShipmentLocationDto(
+                id = "d1",
+                point = GeoPointDto(latitude = 29.9792, longitude = 31.3413, addressLabel = "العاصمة الإدارية - الموقع C3"),
+                contactName = "مهندس عادل",
+                contactPhone = "01000000004",
+            ),
+            maxBudget = MoneyDto(minorUnits = 450_000, currencyCode = "EGP"),
+            finalPrice = MoneyDto(minorUnits = 420_000, currencyCode = "EGP"),
+            createdAtEpochMs = System.currentTimeMillis() - 7200_000L,
+            updatedAtEpochMs = System.currentTimeMillis() - 3600_000L,
+            acceptedAtEpochMs = System.currentTimeMillis() - 3600_000L,
+        )
+        shipments.value = listOf(defaultShipment)
         bids.value = emptyList()
     }
 

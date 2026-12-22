@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sawt Bridge Brand Palette -->
+    <color name="bridge_primary">#FF0F5E68</color>
+    <color name="bridge_on_primary">#FFFFFFFF</color>
+    <color name="bridge_primary_container">#FFC7E7EC</color>
+    <color name="bridge_secondary">#FF4F635F</color>
+    <color name="bridge_tertiary">#FFB86A0A</color>
+    <color name="bridge_tertiary_glow">#FFFFB77A</color>
+    <color name="bridge_background">#FFF6FAF9</color>
+    <color name="bridge_background_dark">#FF081414</color>
+    <color name="bridge_surface_dark">#FF0F2122</color>
+    <color name="bridge_surface_variant">#FFDCE7E5</color>
+    <color name="bridge_error">#FFB3261E</color>
+    <color name="ic_launcher_background">#FF0F5E68</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="black">#FF000000</color>
+</resources>

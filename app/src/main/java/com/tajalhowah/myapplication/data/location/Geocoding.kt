@@ -10,6 +10,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONArray
 import java.io.IOException
 import java.util.Locale
 import javax.inject.Inject
@@ -23,7 +26,7 @@ data class PlaceSuggestion(
 )
 
 interface GeocodingService {
-    suspend fun searchPlaces(query: String, limit: Int = 6): List<PlaceSuggestion>
+    suspend fun searchPlaces(query: String, limit: Int = 10): List<PlaceSuggestion>
     suspend fun reverseGeocode(point: GeoPoint): String?
     suspend fun currentLocation(): GeoPoint?
 }
@@ -36,35 +39,82 @@ class AndroidGeocodingService @Inject constructor(
     private val geocoder: Geocoder = Geocoder(context, Locale.forLanguageTag("ar-EG"))
     private val fusedClient: FusedLocationProviderClient =
         LocationServices.getFusedLocationProviderClient(context)
+    private val httpClient = OkHttpClient.Builder().build()
 
     override suspend fun searchPlaces(query: String, limit: Int): List<PlaceSuggestion> {
         val trimmed = query.trim()
         if (trimmed.length < 2) return emptyList()
         return withContext(Dispatchers.IO) {
+            val suggestions = mutableListOf<PlaceSuggestion>()
+
+            // 1. Query OpenStreetMap Nominatim API (covers every street, neighborhood, city, and landmark in Egypt)
             try {
-                @Suppress("DEPRECATION")
-                val results = geocoder.getFromLocationName(trimmed, limit)
-                results.orEmpty().mapNotNull { address ->
-                    // Address.latitude/longitude تكون 0.0 عند غياب الإحداثيات
-                    if (address.latitude != 0.0 || address.longitude != 0.0) {
-                        val line = runCatching { address.getAddressLine(0) }.getOrNull()
-                        PlaceSuggestion(
-                            label = line ?: listOfNotNull(
-                                address.locality, address.subAdminArea, address.adminArea,
-                            ).joinToString("، ").ifBlank { trimmed },
-                            point = GeoPoint(
-                                latitude = address.latitude,
-                                longitude = address.longitude,
-                                addressLabel = line,
-                            ),
-                        )
-                    } else null
+                val encodedQuery = java.net.URLEncoder.encode(trimmed, "UTF-8")
+                val url = "https://nominatim.openstreetmap.org/search?q=$encodedQuery&countrycodes=eg&format=json&addressdetails=1&limit=$limit"
+                val request = Request.Builder()
+                    .url(url)
+                    .header("User-Agent", "SawtBridgeCargoApp/1.0 (contact@sawtbridge.app)")
+                    .build()
+
+                httpClient.newCall(request).execute().use { response ->
+                    if (response.isSuccessful) {
+                        val body = response.body?.string()
+                        if (body != null) {
+                            val jsonArray = JSONArray(body)
+                            for (i in 0 until jsonArray.length()) {
+                                val item = jsonArray.getJSONObject(i)
+                                val lat = item.optDouble("lat", 0.0)
+                                val lon = item.optDouble("lon", 0.0)
+                                val displayName = item.optString("display_name", trimmed)
+                                if (lat != 0.0 || lon != 0.0) {
+                                    suggestions.add(
+                                        PlaceSuggestion(
+                                            label = displayName,
+                                            point = GeoPoint(lat, lon, displayName)
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
-            } catch (e: IOException) {
-                emptyList()
-            } catch (e: IllegalArgumentException) {
-                emptyList()
+            } catch (e: Exception) {
+                // Fallback to Geocoder on network failure
             }
+
+            // 2. Fallback to Android Geocoder if Nominatim is empty
+            if (suggestions.isEmpty()) {
+                try {
+                    @Suppress("DEPRECATION")
+                    var results = geocoder.getFromLocationName(trimmed, limit)
+                    if (results.isNullOrEmpty() && !trimmed.contains("مصر") && !trimmed.contains("Egypt", ignoreCase = true)) {
+                        @Suppress("DEPRECATION")
+                        results = geocoder.getFromLocationName("$trimmed, Egypt", limit)
+                    }
+                    results.orEmpty().mapNotNull { address ->
+                        if (address.latitude != 0.0 || address.longitude != 0.0) {
+                            val line = runCatching { address.getAddressLine(0) }.getOrNull()
+                            val label = line ?: listOfNotNull(
+                                address.locality, address.subAdminArea, address.adminArea,
+                            ).joinToString("، ").ifBlank { trimmed }
+                            suggestions.add(
+                                PlaceSuggestion(
+                                    label = label,
+                                    point = GeoPoint(
+                                        latitude = address.latitude,
+                                        longitude = address.longitude,
+                                        addressLabel = line ?: label,
+                                    ),
+                                )
+                            )
+                        } else null
+                    }
+                } catch (e: Exception) {
+                    // ignore
+                }
+            }
+
+            suggestions.distinctBy { "${it.point.latitude},${it.point.longitude}" }
         }
     }
 
@@ -97,7 +147,6 @@ class AndroidGeocodingService @Inject constructor(
         }.getOrNull()
         if (fromGms != null) return fromGms
 
-        // احتياطي: آخر موقع معروف من أي مزود
         val manager = context.getSystemService(LocationManager::class.java) ?: return null
         val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)
         for (provider in providers) {

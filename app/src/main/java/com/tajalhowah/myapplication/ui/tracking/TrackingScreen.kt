@@ -103,8 +103,7 @@ fun TrackingScreen(
 
                 val isWaitingPickup = shipment.status == ShipmentStatus.ACCEPTED ||
                     shipment.status == ShipmentStatus.ASSIGNED ||
-                    shipment.status == ShipmentStatus.PICKUP_SCHEDULED ||
-                    shipment.status == ShipmentStatus.LOADING
+                    shipment.status == ShipmentStatus.PICKUP_SCHEDULED
 
                 if (isWaitingPickup) {
                     Surface(
@@ -164,7 +163,6 @@ fun TrackingScreen(
                         val isCurrent = step == shipment.status ||
                             (shipment.status == ShipmentStatus.OUT_FOR_DELIVERY && step == ShipmentStatus.IN_TRANSIT)
 
-                        // Connected vertical timeline rail
                         Row(verticalAlignment = Alignment.Top) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Box(
@@ -208,23 +206,4 @@ fun TrackingScreen(
             }
         }
     }
-}
-
-@Composable
-private fun TimelineStep(label: String, reached: Boolean, isCurrent: Boolean) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Surface(
-            color = if (reached) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-            shape = CircleShape,
-            modifier = Modifier.size(if (isCurrent) 18.dp else 14.dp),
-        ) {}
-        Spacer(Modifier.width(12.dp))
-        Text(
-            label,
-            style = if (isCurrent) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
-            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-            color = if (reached) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-    Spacer(Modifier.height(10.dp))
 }

@@ -8,6 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -22,6 +23,7 @@ import com.tajalhowah.myapplication.ui.components.LanguageMenu
 import com.tajalhowah.myapplication.ui.components.LoadingState
 import com.tajalhowah.myapplication.ui.components.RoutePreview
 import com.tajalhowah.myapplication.ui.components.StatusChip
+import com.tajalhowah.myapplication.ui.components.iconRes
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,7 +64,11 @@ fun DriverAvailableScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         items(state.shipments, key = { it.id }) { shipment ->
-                            DriverShipmentCard(shipment = shipment, onClick = { onOpenDetails(shipment.id) })
+                            DriverShipmentCard(
+                                shipment = shipment,
+                                onClick = { onOpenDetails(shipment.id) },
+                                isAvailable = true,
+                            )
                         }
                     }
                 }
@@ -72,7 +78,12 @@ fun DriverAvailableScreen(
 }
 
 @Composable
-fun DriverShipmentCard(shipment: Shipment, onClick: () -> Unit) {
+fun DriverShipmentCard(
+    shipment: Shipment,
+    onClick: () -> Unit,
+    onTrackClick: (() -> Unit)? = null,
+    isAvailable: Boolean = true,
+) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -92,13 +103,26 @@ fun DriverShipmentCard(shipment: Shipment, onClick: () -> Unit) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = shipment.cargoDescription,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f),
-                )
+                ) {
+                    shipment.requiredVehicleTypes.firstOrNull()?.let { type ->
+                        Icon(
+                            painter = painterResource(type.iconRes()),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                    Text(
+                        text = shipment.cargoDescription,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                    )
+                }
                 StatusChip(status = shipment.status)
             }
             RoutePreview(
@@ -108,18 +132,35 @@ fun DriverShipmentCard(shipment: Shipment, onClick: () -> Unit) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = Formatters.money(shipment.maxBudget),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    text = Formatters.timeAgo(shipment.createdAtEpochMs),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Column {
+                    Text(
+                        text = Formatters.money(shipment.maxBudget),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    shipment.weightKg?.let { weight ->
+                        Text(
+                            text = Formatters.weightKg(weight),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                if (isAvailable) {
+                    Text(
+                        text = stringResource(R.string.place_bid_cta),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                } else if (onTrackClick != null) {
+                    OutlinedButton(onClick = onTrackClick) {
+                        Text(stringResource(R.string.track_live))
+                    }
+                }
             }
         }
     }
