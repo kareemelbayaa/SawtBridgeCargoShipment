@@ -39,6 +39,7 @@ import com.tajalhowah.myapplication.R
 import com.tajalhowah.myapplication.domain.model.ShipmentStatus
 import com.tajalhowah.myapplication.domain.model.label
 import com.tajalhowah.myapplication.ui.components.DetailRow
+import com.tajalhowah.myapplication.ui.components.DriverBadgeChip
 import com.tajalhowah.myapplication.ui.components.ErrorState
 import com.tajalhowah.myapplication.ui.components.Formatters
 import com.tajalhowah.myapplication.ui.components.InfoCard
@@ -93,7 +94,7 @@ fun TrackingScreen(
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            "Updated ${Formatters.dateTime(shipment.updatedAtEpochMs)}",
+                            stringResource(R.string.tracking_updated_fmt, Formatters.dateTime(shipment.updatedAtEpochMs)),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -119,7 +120,7 @@ fun TrackingScreen(
                                 color = MaterialTheme.colorScheme.onTertiaryContainer,
                             )
                             Text(
-                                "Tracking starts according to pickup schedule until driver picks up the shipment.",
+                                stringResource(R.string.tracking_waiting_pickup_sub),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onTertiaryContainer,
                             )
@@ -127,7 +128,7 @@ fun TrackingScreen(
                     }
                 }
 
-                InfoCard(title = "Live Map") {
+                InfoCard(title = stringResource(R.string.live_map_title)) {
                     com.tajalhowah.myapplication.ui.map.TrackingMap(
                         pickup = shipment.pickupLocation.point,
                         dropoff = shipment.dropoffLocation.point,

@@ -9,7 +9,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -17,16 +16,14 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tajalhowah.myapplication.R
 import com.tajalhowah.myapplication.domain.model.Shipment
-import com.tajalhowah.myapplication.ui.components.DriverBadgeChip
 import com.tajalhowah.myapplication.ui.components.EmptyState
 import com.tajalhowah.myapplication.ui.components.ErrorState
 import com.tajalhowah.myapplication.ui.components.Formatters
-import com.tajalhowah.myapplication.ui.components.VehicleTypeBadge
 import com.tajalhowah.myapplication.ui.components.LanguageMenu
 import com.tajalhowah.myapplication.ui.components.LoadingState
 import com.tajalhowah.myapplication.ui.components.RoutePreview
 import com.tajalhowah.myapplication.ui.components.StatusChip
-import com.tajalhowah.myapplication.ui.components.iconRes
+import com.tajalhowah.myapplication.ui.components.VehicleTypeBadge
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -112,7 +109,7 @@ fun DriverShipmentCard(
                     modifier = Modifier.weight(1f),
                 ) {
                     shipment.requiredVehicleTypes.firstOrNull()?.let { type ->
-                        VehicleTypeBadge(type = type, modifier = Modifier.size(24.dp))
+                        VehicleTypeBadge(type = type, modifier = Modifier.size(36.dp))
                     }
                     Text(
                         text = shipment.cargoDescription,

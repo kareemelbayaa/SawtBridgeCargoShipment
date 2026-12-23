@@ -5,11 +5,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -18,6 +21,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -68,8 +72,8 @@ fun VehicleTypePicker(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = stringResource(R.string.any_suitable_vehicle),
-                        style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
-                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                 } else {
                     Image(
@@ -81,14 +85,14 @@ fun VehicleTypePicker(
                     Column {
                         Text(
                             text = selected.label,
-                            style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
-                            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
                             text = capacityHint(selected),
-                            style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
-                            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -98,28 +102,65 @@ fun VehicleTypePicker(
         if (expanded) {
             ModalBottomSheet(
                 onDismissRequest = { expanded = false },
-                containerColor = if (isDark) Color(0xFF081414) else Color(0xFFFFFFFF),
+                containerColor = MaterialTheme.colorScheme.surface,
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
+                        .heightIn(max = 460.dp)
+                        .navigationBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(
                         text = stringResource(R.string.select_vehicle_type),
-                        style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
-                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Bold,
                     )
+                    // "Any suitable vehicle" option cleanly once at the top
+                    Surface(
+                        color = if (selected == null) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(12.dp),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            if (selected == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = {
+                                onSelect(null)
+                                expanded = false
+                            }),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Image(
+                                painter = painterResource(R.drawable.ic_vehicle_other),
+                                contentDescription = null,
+                                modifier = Modifier.size(24.dp),
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(
+                                text = stringResource(R.string.any_suitable_vehicle),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = if (selected == null) FontWeight.Bold else FontWeight.Normal,
+                            )
+                        }
+                    }
+
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(2),
                         modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(bottom = 24.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         items(
-                            items = VehicleType.entries,
+                            items = VehicleType.entries.filter { it != VehicleType.OTHER },
                             key = { it.name },
                         ) { type ->
                             VehicleTypeGridItem(
@@ -129,20 +170,6 @@ fun VehicleTypePicker(
                                     onSelect(type)
                                     expanded = false
                                 },
-                            )
-                        }
-                        items(
-                            items = listOf(VehicleType.OTHER),
-                            key = { "any" },
-                        ) { type ->
-                            VehicleTypeGridItem(
-                                type = type,
-                                isSelected = selected == null,
-                                onClick = {
-                                    onSelect(null)
-                                    expanded = false
-                                },
-                                labelOverride = stringResource(R.string.any_suitable_vehicle),
                             )
                         }
                     }
@@ -157,10 +184,9 @@ private fun VehicleTypeGridItem(
     type: VehicleType,
     isSelected: Boolean,
     onClick: () -> Unit,
-    labelOverride: String? = null,
 ) {
-    val borderColor = if (isSelected) Color(0xFF0F5E68) else Color(0xFFDCE7E5)
-    val bgColor = if (isSelected) Color(0xFFC7E7EC).copy(alpha = 0.5f) else Color(0xFFFFFFFF)
+    val borderColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+    val bgColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else MaterialTheme.colorScheme.surface
 
     Surface(
         color = bgColor,
@@ -183,9 +209,9 @@ private fun VehicleTypeGridItem(
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = labelOverride ?: type.label,
-                style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
-                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
+                text = type.label,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                 maxLines = 1,
             )

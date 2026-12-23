@@ -1,6 +1,7 @@
 package com.tajalhowah.myapplication
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.*
@@ -26,6 +27,7 @@ import com.tajalhowah.myapplication.ui.create.CreateShipmentViewModel
 import com.tajalhowah.myapplication.ui.details.ShipmentDetailsScreen
 import com.tajalhowah.myapplication.ui.home.CustomerHomeScreen
 import com.tajalhowah.myapplication.ui.map.LocationPickerScreen
+import com.tajalhowah.myapplication.ui.onboarding.OnboardingViewModel
 import com.tajalhowah.myapplication.ui.shipments.ShipmentsScreen
 import com.tajalhowah.myapplication.ui.tracking.TrackingScreen
 
@@ -39,6 +41,7 @@ fun CustomerNavHost(
     val currentRoute = navBackStackEntry?.destination?.route
 
     val showBottomBar = currentRoute == "customer/home" || currentRoute == "customer/shipments" || currentRoute == "customer/account"
+    val onboardingViewModel = hiltViewModel<OnboardingViewModel>()
 
     Scaffold(
         bottomBar = {
@@ -112,7 +115,7 @@ fun CustomerNavHost(
             composable("customer/account") {
                 AccountScreen(
                     onLogout = onLogout,
-                    onReplayWalkthrough = {},
+                    onReplayWalkthrough = { onboardingViewModel.reset() },
                     onDeleteAccount = {},
                 )
             }

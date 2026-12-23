@@ -269,4 +269,7 @@
 
 <!-- Navigation -->
 <string name="nav_account">الحساب</string>
+<string name="tracking_updated_fmt">تم التحديث %s</string>
+<string name="tracking_waiting_pickup_sub">تبدأ المتابعة وفقاً لجدول الاستلام حتى يلتقط السائق الشحنة.</string>
+<string name="live_map_title">خريطة حية</string>
 </resources>

@@ -14,17 +14,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.navigation.NavGraph
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.tajalhowah.myapplication.ui.account.AccountScreen
 import com.tajalhowah.myapplication.ui.details.ShipmentDetailsScreen
 import com.tajalhowah.myapplication.ui.driver.DriverAvailableScreen
 import com.tajalhowah.myapplication.ui.driver.DriverMyShipmentsScreen
+import com.tajalhowah.myapplication.ui.onboarding.OnboardingViewModel
 import com.tajalhowah.myapplication.ui.tracking.TrackingScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -37,6 +38,7 @@ fun DriverNavHost(
     val currentRoute = navBackStackEntry?.destination?.route
 
     val showBottomBar = currentRoute == "driver/available" || currentRoute == "driver/my-shipments" || currentRoute == "driver/account"
+    val onboardingViewModel = hiltViewModel<OnboardingViewModel>()
 
     Scaffold(
         bottomBar = {
@@ -108,7 +110,7 @@ fun DriverNavHost(
             composable("driver/account") {
                 AccountScreen(
                     onLogout = onLogout,
-                    onReplayWalkthrough = {},
+                    onReplayWalkthrough = { onboardingViewModel.reset() },
                     onDeleteAccount = {},
                 )
             }

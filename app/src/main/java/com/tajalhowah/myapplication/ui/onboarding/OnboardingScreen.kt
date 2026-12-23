@@ -53,13 +53,14 @@ fun OnboardingScreen(
                 .fillMaxWidth()
                 .weight(1f),
         ) { page ->
+            val isActive = pagerState.currentPage == page
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 when (page) {
-                    0 -> OnboardingSceneLoadAndCompareBids(isActive = true)
-                    1 -> OnboardingSceneUrgentWinch(isActive = true)
-                    2 -> OnboardingSceneVerifiedAndCertified(isActive = true)
-                    3 -> OnboardingSceneLiveMapAndTripControl(isActive = true)
-                    4 -> OnboardingSceneSmartAlerts(isActive = true)
+                    0 -> OnboardingSceneLoadAndCompareBids(isActive = isActive)
+                    1 -> OnboardingSceneUrgentWinch(isActive = isActive)
+                    2 -> OnboardingSceneVerifiedAndCertified(isActive = isActive)
+                    3 -> OnboardingSceneLiveMapAndTripControl(isActive = isActive)
+                    4 -> OnboardingSceneSmartAlerts(isActive = isActive)
                 }
             }
         }
@@ -146,7 +147,7 @@ fun OnboardingScreen(
                                 Text(
                                     text = stringResource(R.string.next),
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    color = MaterialTheme.colorScheme.onPrimary,
                                 )
                             }
                         }

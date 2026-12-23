@@ -271,4 +271,7 @@
 
 <!-- Navigation -->
 <string name="nav_account">Account</string>
+<string name="tracking_updated_fmt">Updated %s</string>
+<string name="tracking_waiting_pickup_sub">Tracking starts according to pickup schedule until driver picks up the shipment.</string>
+<string name="live_map_title">Live Map</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.tajalhowah.myapplication.ui.account
 
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -13,23 +14,27 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Logout
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tajalhowah.myapplication.R
+import com.tajalhowah.myapplication.domain.model.DriverBadgeEvaluator
 import com.tajalhowah.myapplication.domain.model.DriverBadgeTier
+import com.tajalhowah.myapplication.domain.model.label
+import com.tajalhowah.myapplication.ui.auth.AuthViewModel
 import com.tajalhowah.myapplication.ui.components.DriverBadgeChip
+import com.tajalhowah.myapplication.ui.components.LanguageMenu
 import com.tajalhowah.myapplication.ui.components.LocaleHelper
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -38,10 +43,35 @@ fun AccountScreen(
     onLogout: () -> Unit,
     onReplayWalkthrough: () -> Unit,
     onDeleteAccount: () -> Unit,
+    authViewModel: AuthViewModel = hiltViewModel(),
 ) {
     val isArabic = LocaleHelper.isArabicLocale()
+    val authState by authViewModel.state.collectAsStateWithLifecycle()
+    val session = authState.session
+    val context = LocalContext.current
 
-    val state by remember { mutableStateOf(AccountUiState()) }
+    val user = session?.user
+    val driverProfile = session?.driverProfile
+
+    val name = user?.name ?: "Demo User"
+    val phone = user?.phone ?: ""
+    val email = user?.email
+    val roleLabel = user?.role?.label ?: "Customer"
+    val isDriver = session?.isDriver == true
+    val completedShipments = user?.completedShipments ?: driverProfile?.completedShipments ?: 0
+    val rating = user?.rating ?: driverProfile?.rating
+    val isVerified = user?.isVerified == true
+    val badgeTier = if (isDriver) {
+        DriverBadgeEvaluator.evaluate(
+            isKycApproved = isVerified,
+            rating = rating,
+            completedShipments = completedShipments,
+            recentCancellationRate = 0f,
+        )
+    } else {
+        DriverBadgeTier.NONE
+    }
+    val kycStatusLabel = if (isVerified) "Approved" else "Pending"
 
     Scaffold(
         topBar = {
@@ -69,50 +99,54 @@ fun AccountScreen(
             )
 
             Text(
-                text = state.name,
+                text = name,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
             )
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Icon(Icons.Default.Phone, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
-                Text(text = state.phone, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (phone.isNotBlank()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Icon(Icons.Default.Phone, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                    Text(text = phone, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
-            state.email?.let { email ->
+            email?.let { em ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Icon(Icons.Default.Email, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
-                    Text(text = email, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(text = em, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 
             Text(
-                text = state.roleLabel,
+                text = roleLabel,
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Bold,
             )
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                shape = RoundedCornerShape(16.dp),
-            ) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(text = stringResource(R.string.account_driver_section), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    DriverBadgeChip(tier = state.badgeTier, rating = state.rating, completedShipments = state.completedShipments, modifier = Modifier.fillMaxWidth())
-                    if (state.badgeTier == DriverBadgeTier.VERIFIED) {
-                        Column(horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(text = stringResource(R.string.account_trips_to_certified, state.completedShipments), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-                            LinearProgressIndicator(progress = { state.completedShipments.coerceAtMost(10) / 10f }, modifier = Modifier.fillMaxWidth())
+            if (isDriver) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    shape = RoundedCornerShape(16.dp),
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(text = stringResource(R.string.account_driver_section), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        DriverBadgeChip(tier = badgeTier, rating = rating, completedShipments = completedShipments)
+                        if (badgeTier == DriverBadgeTier.VERIFIED) {
+                            Column(horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(text = stringResource(R.string.account_trips_to_certified, completedShipments), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                                LinearProgressIndicator(progress = { completedShipments.coerceAtMost(10) / 10f }, modifier = Modifier.fillMaxWidth())
+                            }
                         }
+                        Text(text = stringResource(R.string.account_kyc_status, kycStatusLabel), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Text(text = stringResource(R.string.account_kyc_status, state.kycStatusLabel), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 
@@ -126,9 +160,7 @@ fun AccountScreen(
                     Spacer(Modifier.width(12.dp))
                     Text(text = if (isArabic) stringResource(R.string.arabic) else stringResource(R.string.english), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                     Spacer(Modifier.weight(1f))
-                    IconButton(onClick = {}) {
-                        Icon(Icons.Default.Sync, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    }
+                    LanguageMenu()
                 }
             }
 
@@ -158,7 +190,10 @@ fun AccountScreen(
                         Text(text = stringResource(R.string.account_delete_account), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                         Text(text = stringResource(R.string.account_delete_coming_soon), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    TextButton(onClick = onDeleteAccount) { Text(stringResource(R.string.coming_soon)) }
+                    TextButton(onClick = {
+                        Toast.makeText(context, context.getString(R.string.account_delete_coming_soon), Toast.LENGTH_SHORT).show()
+                        onDeleteAccount()
+                    }) { Text(stringResource(R.string.coming_soon)) }
                 }
             }
 
@@ -170,14 +205,3 @@ fun AccountScreen(
         }
     }
 }
-
-data class AccountUiState(
-    val name: String = "Driver",
-    val phone: String = "",
-    val email: String? = null,
-    val roleLabel: String = "Customer",
-    val badgeTier: DriverBadgeTier = DriverBadgeTier.NONE,
-    val rating: Float? = null,
-    val completedShipments: Int = 0,
-    val kycStatusLabel: String = "Pending",
-)

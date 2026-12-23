@@ -35,9 +35,7 @@ fun DriverBadgeChip(
     if (tier == DriverBadgeTier.NONE) return
 
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 4.dp),
+        modifier = modifier.padding(horizontal = 4.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Surface(
