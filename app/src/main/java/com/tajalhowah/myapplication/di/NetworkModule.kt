@@ -1,5 +1,6 @@
 package com.tajalhowah.myapplication.di
 
+import com.tajalhowah.myapplication.BuildConfig
 import com.tajalhowah.myapplication.data.remote.SawtBridgeApi
 import dagger.Module
 import dagger.Provides
@@ -30,7 +31,7 @@ object NetworkModule {
     @Provides
     @Singleton
     @Named("baseUrl")
-    fun provideBaseUrl(): String = "https://api.sawtbridge.example/v1/"
+    fun provideBaseUrl(): String = BuildConfig.API_BASE_URL
 
     @Provides
     @Singleton
@@ -46,7 +47,7 @@ object NetworkModule {
     @Singleton
     fun provideOkHttpClient(authInterceptor: Interceptor): OkHttpClient {
         val logging = HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BODY
+            level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
         }
         return OkHttpClient.Builder()
             .addInterceptor(authInterceptor)

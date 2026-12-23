@@ -125,12 +125,6 @@ Switch `.label` getters from `java.util.Locale.getDefault()` to `com.tajalhowah.
 
 ---
 
-## Quick Resume Command for Tomorrow
-Tell Claude or Gemini:
-> "Read `ROADMAP.md` and complete **P0** item by item, obeying all Agent Rules at the top. Run `./gradlew :app:testDebugUnitTest :app:compileDebugKotlin :app:assembleDebug --no-daemon` when done and check off each completed box."
-
----
-
 ## Product Decisions (Finalized — Do Not Modify Code, Document Only)
 
 ### 1. Phone-First Unified Auth (Sign Up & Sign In) — Stage 2

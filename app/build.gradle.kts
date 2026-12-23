@@ -20,6 +20,9 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField("boolean", "USE_DEMO_DATA", "true") // flip to false once Stage 4 Spring Boot backend is live
+        buildConfigField("String", "API_BASE_URL", "\"https://api.sawtbridge.example/v1/\"")
     }
 
     buildTypes {

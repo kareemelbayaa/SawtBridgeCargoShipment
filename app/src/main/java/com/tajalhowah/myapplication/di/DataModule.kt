@@ -1,10 +1,13 @@
 package com.tajalhowah.myapplication.di
 
+import com.tajalhowah.myapplication.BuildConfig
 import com.tajalhowah.myapplication.data.auth.InMemoryAuthRepository
 import com.tajalhowah.myapplication.data.local.SessionStoreImpl
 import com.tajalhowah.myapplication.data.remote.datasource.BidRemoteDataSource
 import com.tajalhowah.myapplication.data.remote.datasource.InMemoryBidDataSource
 import com.tajalhowah.myapplication.data.remote.datasource.InMemoryShipmentDataSource
+import com.tajalhowah.myapplication.data.remote.datasource.RetrofitBidDataSource
+import com.tajalhowah.myapplication.data.remote.datasource.RetrofitShipmentDataSource
 import com.tajalhowah.myapplication.data.remote.datasource.ShipmentRemoteDataSource
 import com.tajalhowah.myapplication.data.repository.BidRepositoryImpl
 import com.tajalhowah.myapplication.data.repository.ShipmentRepositoryImpl
@@ -12,7 +15,7 @@ import com.tajalhowah.myapplication.domain.repository.AuthRepository
 import com.tajalhowah.myapplication.domain.repository.BidRepository
 import com.tajalhowah.myapplication.domain.repository.SessionStore
 import com.tajalhowah.myapplication.domain.repository.ShipmentRepository
-import dagger.Binds
+import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -21,29 +24,39 @@ import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
-abstract class DataModule {
+object DataModule {
 
-    @Binds
+    @Provides
     @Singleton
-    abstract fun bindShipmentRemoteDataSource(impl: InMemoryShipmentDataSource): ShipmentRemoteDataSource
+    fun provideShipmentRemoteDataSource(
+        inMemory: Lazy<InMemoryShipmentDataSource>,
+        retrofit: Lazy<RetrofitShipmentDataSource>,
+    ): ShipmentRemoteDataSource {
+        return if (BuildConfig.USE_DEMO_DATA) inMemory.get() else retrofit.get()
+    }
 
-    @Binds
+    @Provides
     @Singleton
-    abstract fun bindBidRemoteDataSource(impl: InMemoryBidDataSource): BidRemoteDataSource
+    fun provideBidRemoteDataSource(
+        inMemory: Lazy<InMemoryBidDataSource>,
+        retrofit: Lazy<RetrofitBidDataSource>,
+    ): BidRemoteDataSource {
+        return if (BuildConfig.USE_DEMO_DATA) inMemory.get() else retrofit.get()
+    }
 
-    @Binds
+    @Provides
     @Singleton
-    abstract fun bindShipmentRepository(impl: ShipmentRepositoryImpl): ShipmentRepository
+    fun provideShipmentRepository(impl: ShipmentRepositoryImpl): ShipmentRepository = impl
 
-    @Binds
+    @Provides
     @Singleton
-    abstract fun bindBidRepository(impl: BidRepositoryImpl): BidRepository
+    fun provideBidRepository(impl: BidRepositoryImpl): BidRepository = impl
 
-    @Binds
+    @Provides
     @Singleton
-    abstract fun bindSessionStore(impl: SessionStoreImpl): SessionStore
+    fun provideSessionStore(impl: SessionStoreImpl): SessionStore = impl
 
-    @Binds
+    @Provides
     @Singleton
-    abstract fun bindAuthRepository(impl: InMemoryAuthRepository): AuthRepository
+    fun provideAuthRepository(impl: InMemoryAuthRepository): AuthRepository = impl
 }
