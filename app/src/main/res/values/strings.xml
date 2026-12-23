@@ -24,6 +24,7 @@
     <string name="logout">Logout</string>
     <string name="language">Language / اللغة</string>
     <string name="arabic">العربية</string>
+<string name="english">English</string>
     <string name="home_title">Sawt Bridge - Home</string>
     <string name="welcome_message">Welcome to Sawt Bridge</string>
     <string name="platform_subtitle">Freight platform with competitive bidding</string>
@@ -202,4 +203,28 @@
     <string name="route_to_dropoff">Route to dropoff</string>
     <string name="open_in_google_maps">Open in Google Maps</string>
     <string name="start_trip">Start Trip</string>
+
+<!-- Units -->
+<string name="unit_weight_kg">kg</string>
+<string name="unit_distance_km">km</string>
+
+<!-- Shipment Details -->
+<string name="shipment_not_found">Shipment not found</string>
+
+<!-- Bid -->
+<string name="bid_placed_msg">Offer placed successfully</string>
+<string name="error_invalid_bid_amount">Invalid bid amount</string>
+
+<!-- Status -->
+<string name="status_updated_msg">Status updated successfully</string>
+
+<!-- Auth -->
+<string name="error_login_failed">Failed to sign in</string>
+<string name="error_name_required">Name is required</string>
+<string name="error_confirm_password_required">Confirm password is required</string>
+<string name="error_passwords_do_not_match">Passwords do not match</string>
+<string name="error_vehicle_type_required">Select vehicle type for driver</string>
+<string name="error_register_failed">Failed to create account</string>
+<string name="cancel_reason_customer">Cancelled by customer</string>
+<string name="driver">Driver</string>
 </resources>

@@ -11,6 +11,7 @@ import com.tajalhowah.myapplication.domain.usecase.LoginWithPhoneUseCase
 import com.tajalhowah.myapplication.domain.usecase.LogoutUseCase
 import com.tajalhowah.myapplication.domain.usecase.ObserveSessionUseCase
 import com.tajalhowah.myapplication.domain.usecase.RegisterUseCase
+import com.tajalhowah.myapplication.ui.components.LocaleHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -133,7 +134,7 @@ class LoginViewModel @Inject constructor(
                     onSuccess()
                 }
                 .onFailure { e ->
-                    _form.update { it.copy(isSubmitting = false, formError = e.message ?: "تعذر تسجيل الدخول") }
+                    _form.update { it.copy(isSubmitting = false, formError = if (LocaleHelper.isArabicLocale()) "تعذر تسجيل الدخول" else "Failed to sign in") }
                 }
         }
     }
@@ -157,17 +158,17 @@ class RegisterViewModel @Inject constructor(
     fun submit(onSuccess: () -> Unit = {}) {
         val current = _form.value
         if (current.isSubmitting) return
-        val nameError = if (current.name.isBlank()) "الاسم مطلوب" else null
+        val nameError = if (current.name.isBlank()) (if (LocaleHelper.isArabicLocale()) "الاسم مطلوب" else "Name is required") else null
         val phoneError = PhoneValidator.errorMessage(current.phone)
         val passwordError = PasswordValidator.errorMessage(current.password)
         val confirmError = when {
-            current.confirmPassword.isEmpty() -> "تأكيد كلمة المرور مطلوب"
-            current.confirmPassword != current.password -> "كلمتا المرور غير متطابقتين"
+            current.confirmPassword.isEmpty() -> if (LocaleHelper.isArabicLocale()) "تأكيد كلمة المرور مطلوب" else "Confirm password is required"
+            current.confirmPassword != current.password -> if (LocaleHelper.isArabicLocale()) "كلمتا المرور غير متطابقتين" else "Passwords do not match"
             else -> null
         }
         var valid = listOf(nameError, phoneError, passwordError, confirmError).all { it == null }
         if (current.isDriver && current.vehicleType == null) {
-            _form.update { it.copy(formError = "اختر نوع المركبة للسائق") }
+            _form.update { it.copy(formError = if (LocaleHelper.isArabicLocale()) "اختر نوع المركبة للسائق" else "Select vehicle type for driver") }
             valid = false
         }
         if (!valid) {
@@ -195,7 +196,7 @@ class RegisterViewModel @Inject constructor(
                 _form.update { it.copy(isSubmitting = false) }
                 onSuccess()
             }.onFailure { e ->
-                _form.update { it.copy(isSubmitting = false, formError = e.message ?: "تعذر إنشاء الحساب") }
+                _form.update { it.copy(isSubmitting = false, formError = if (LocaleHelper.isArabicLocale()) "تعذر إنشاء الحساب" else "Failed to create account") }
             }
         }
     }

@@ -82,12 +82,15 @@ object Formatters {
         }
     }
 
-    fun weightKg(kg: Double?): String = kg?.let { "${formatDecimal(it)} ${if (isAr()) "كجم" else "kg"}" } ?: "—"
+    fun weightKg(kg: Double?, context: android.content.Context? = null): String {
+        val ctx = context ?: try { android.app.Application().applicationContext } catch (_: Throwable) { null }
+        return kg?.let { "${formatDecimal(it)} ${ctx?.getString(R.string.unit_weight_kg) ?: "kg"}" } ?: "—"
+    }
 
-    fun distanceKm(km: Double?): String {
+    fun distanceKm(km: Double?, context: android.content.Context? = null): String {
         if (km == null) return "—"
-        val unit = if (isAr()) "كم" else "km"
-        return "${formatDecimal(km)} $unit"
+        val ctx = context ?: try { android.app.Application().applicationContext } catch (_: Throwable) { null }
+        return "${formatDecimal(km)} ${ctx?.getString(R.string.unit_distance_km) ?: "km"}"
     }
 
     @Composable

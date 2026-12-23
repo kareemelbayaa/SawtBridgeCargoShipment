@@ -1,11 +1,13 @@
 package com.tajalhowah.myapplication
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Home
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.*
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import com.tajalhowah.myapplication.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -47,7 +49,7 @@ fun DriverNavHost(
                                 }
                             }
                         },
-                        icon = { Icon(Icons.Filled.Home, contentDescription = null) },
+                        icon = { Image(painter = painterResource(R.drawable.ic_nav_available), contentDescription = null, modifier = Modifier.size(24.dp)) },
                         label = { Text(stringResource(R.string.nav_available)) },
                     )
                     NavigationBarItem(
@@ -61,7 +63,7 @@ fun DriverNavHost(
                                 }
                             }
                         },
-                        icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
+                        icon = { Image(painter = painterResource(R.drawable.ic_nav_shipments), contentDescription = null, modifier = Modifier.size(24.dp)) },
                         label = { Text(stringResource(R.string.nav_shipments)) },
                     )
                 }

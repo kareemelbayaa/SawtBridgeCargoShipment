@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tajalhowah.myapplication.domain.model.Shipment
 import com.tajalhowah.myapplication.domain.repository.ShipmentRepository
+import com.tajalhowah.myapplication.ui.components.LocaleHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -38,7 +39,7 @@ class DriverAvailableViewModel @Inject constructor(
             _state.update { it.copy(isLoading = true, errorMessage = null) }
             shipmentRepository.observeAllShipments()
                 .catch { e ->
-                    _state.update { it.copy(isLoading = false, errorMessage = e.message ?: "تعذر تحميل الشحنات المتاحة") }
+                    _state.update { it.copy(isLoading = false, errorMessage = e.message ?: (if (LocaleHelper.isArabicLocale()) "تعذر تحميل الشحنات المتاحة" else "Could not load available shipments")) }
                 }
                 .collect { list ->
                     val available = list.filter { it.canAcceptBids() }

@@ -3,6 +3,8 @@ package com.tajalhowah.myapplication.ui.map
 import android.content.Context
 import android.graphics.Color
 import android.view.MotionEvent
+import androidx.core.content.ContextCompat
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -12,10 +14,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import com.tajalhowah.myapplication.R
 import com.tajalhowah.myapplication.domain.model.GeoPoint
 import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
@@ -66,6 +70,7 @@ fun SawtMapView(
     val mapView = remember { createMapView(context) }
     val overlayController = remember { MapOverlayController(mapView) }
     val lifecycleOwner = LocalLifecycleOwner.current
+    val isDark = isSystemInDarkTheme()
 
     DisposableEffect(lifecycleOwner, mapView) {
         val observer = LifecycleEventObserver { _, event ->
@@ -89,6 +94,19 @@ fun SawtMapView(
     AndroidView(
         factory = { mapView },
         modifier = modifier,
+        update = { view ->
+            if (isDark) {
+                val invert = floatArrayOf(
+                    -0.9f, 0f, 0f, 0f, 240f,
+                    0f, -0.9f, 0f, 0f, 240f,
+                    0f, 0f, -0.9f, 0f, 245f,
+                    0f, 0f, 0f, 1f, 0f,
+                )
+                view.overlayManager.tilesOverlay.setColorFilter(android.graphics.ColorMatrixColorFilter(invert))
+            } else {
+                view.overlayManager.tilesOverlay.setColorFilter(null)
+            }
+        },
     )
 }
 
@@ -103,7 +121,7 @@ fun LocationPickerMap(
 ) {
     val center = selectedPoint ?: initialCenter
     val markers = if (selectedPoint != null) {
-        listOf(MapMarker(selectedPoint, "الموقع المحدد", MapMarkerKind.SELECTED))
+        listOf(MapMarker(selectedPoint, stringResource(R.string.marker_selected), MapMarkerKind.SELECTED))
     } else {
         emptyList()
     }
@@ -129,9 +147,9 @@ fun TrackingMap(
         .height(320.dp),
 ) {
     val markers = buildList {
-        add(MapMarker(pickup, "الاستلام", MapMarkerKind.PICKUP))
-        add(MapMarker(dropoff, "التسليم", MapMarkerKind.DROPOFF))
-        driverPoint?.let { add(MapMarker(it, "السائق الآن", MapMarkerKind.DRIVER)) }
+        add(MapMarker(pickup, stringResource(R.string.marker_pickup), MapMarkerKind.PICKUP))
+        add(MapMarker(dropoff, stringResource(R.string.marker_dropoff), MapMarkerKind.DROPOFF))
+        driverPoint?.let { add(MapMarker(it, stringResource(R.string.marker_driver), MapMarkerKind.DRIVER)) }
     }
     // مركز الخريطة: موقع السائق إن وُجد، وإلا منتصف المسار
     val center = driverPoint ?: GeoPoint(
@@ -175,10 +193,11 @@ private fun createMapView(context: Context): MapView {
 }
 
 private class MapOverlayController(private val mapView: MapView) {
-    private val pickupMarker = Marker(mapView).apply { title = "الاستلام" }
-    private val dropoffMarker = Marker(mapView).apply { title = "التسليم" }
-    private val driverMarker = Marker(mapView).apply { title = "السائق الآن" }
-    private val selectedMarker = Marker(mapView).apply { title = "الموقع المحدد" }
+    private val ctx = mapView.context
+    private val pickupMarker = Marker(mapView).apply { title = ctx.getString(R.string.marker_pickup) }
+    private val dropoffMarker = Marker(mapView).apply { title = ctx.getString(R.string.marker_dropoff) }
+    private val driverMarker = Marker(mapView).apply { title = ctx.getString(R.string.marker_driver) }
+    private val selectedMarker = Marker(mapView).apply { title = ctx.getString(R.string.marker_selected) }
     private var routeLine: Polyline? = null
     private var tapOverlay: MapEventsOverlay? = null
     private val managedMarkers = listOf(pickupMarker, dropoffMarker, driverMarker, selectedMarker)
@@ -234,15 +253,12 @@ private class MapOverlayController(private val mapView: MapView) {
             marker.position = OsmGeoPoint(markerState.point.latitude, markerState.point.longitude)
             marker.title = markerState.title
             marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-            marker.icon = createPinIcon(
-                context = mapView.context,
-                fillColor = when (markerState.kind) {
-                    MapMarkerKind.PICKUP -> primaryColor
-                    MapMarkerKind.DROPOFF -> Color.parseColor("#37474F")
-                    MapMarkerKind.DRIVER -> tertiaryColor
-                    MapMarkerKind.SELECTED -> primaryColor
-                },
-            )
+            marker.icon = when (markerState.kind) {
+                MapMarkerKind.PICKUP -> ContextCompat.getDrawable(mapView.context, R.drawable.ic_pin_pickup)
+                MapMarkerKind.DROPOFF -> ContextCompat.getDrawable(mapView.context, R.drawable.ic_pin_dropoff)
+                MapMarkerKind.DRIVER -> ContextCompat.getDrawable(mapView.context, R.drawable.ic_marker_truck)
+                MapMarkerKind.SELECTED -> ContextCompat.getDrawable(mapView.context, R.drawable.ic_pin_pickup)
+            }
             mapView.overlays.add(marker)
         }
 

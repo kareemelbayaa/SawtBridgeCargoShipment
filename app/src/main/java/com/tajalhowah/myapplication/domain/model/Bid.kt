@@ -64,4 +64,4 @@ enum class BidStatus(
 }
 
 val BidStatus.label: String
-    get() = if (java.util.Locale.getDefault().language.equals("ar", ignoreCase = true)) labelAr else labelEn
+    get() = if (com.tajalhowah.myapplication.ui.components.LocaleHelper.isArabicLocale()) labelAr else labelEn

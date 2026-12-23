@@ -1,9 +1,12 @@
 package com.tajalhowah.myapplication.ui.shipments
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -12,6 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -21,7 +26,6 @@ import com.tajalhowah.myapplication.R
 import com.tajalhowah.myapplication.domain.model.Shipment
 import com.tajalhowah.myapplication.domain.model.ShipmentStatus
 import com.tajalhowah.myapplication.domain.model.label
-import com.tajalhowah.myapplication.ui.components.EmptyState
 import com.tajalhowah.myapplication.ui.components.ErrorState
 import com.tajalhowah.myapplication.ui.components.Formatters
 import com.tajalhowah.myapplication.ui.components.LanguageMenu
@@ -59,7 +63,7 @@ fun ShipmentsScreen(
         },
         floatingActionButton = {
             FloatingActionButton(onClick = onCreateClick) {
-                Icon(Icons.Filled.Add, contentDescription = "إضافة شحنة")
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.add_shipment_cd))
             }
         },
     ) { padding ->
@@ -90,7 +94,20 @@ fun ShipmentsScreen(
             when {
                 state.isLoading -> LoadingState()
                 state.errorMessage != null -> ErrorState(message = state.errorMessage!!, onRetry = viewModel::retry)
-                state.filtered.isEmpty() -> EmptyState(title = stringResource(R.string.no_shipments), message = stringResource(R.string.create_first_shipment))
+                state.filtered.isEmpty() -> Column(
+                    modifier = Modifier.fillMaxWidth().padding(32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.illu_empty_shipments),
+                        contentDescription = null,
+                        modifier = Modifier.size(180.dp).clip(RoundedCornerShape(16.dp)),
+                        contentScale = ContentScale.Crop,
+                    )
+                    Text(stringResource(R.string.no_shipments), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.create_first_shipment), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 else -> {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),

@@ -57,7 +57,7 @@ fun LanguageMenu() {
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(
-                text = { Text("English") },
+                text = { Text(stringResource(R.string.english)) },
                 onClick = {
                     expanded = false
                     AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("en"))
@@ -65,7 +65,7 @@ fun LanguageMenu() {
                 }
             )
             DropdownMenuItem(
-                text = { Text("العربية") },
+                text = { Text(stringResource(R.string.arabic)) },
                 onClick = {
                     expanded = false
                     AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("ar"))
@@ -185,7 +185,7 @@ fun DetailRow(label: String, value: String, icon: ImageVector? = null) {
 }
 
 @Composable
-fun LoadingState(message: String = "جارٍ التحميل…") {
+fun LoadingState(message: String = stringResource(R.string.loading)) {
     Column(
         modifier = Modifier
             .fillMaxWidth()

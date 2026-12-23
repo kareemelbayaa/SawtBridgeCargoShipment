@@ -53,7 +53,7 @@ enum class CargoType(val labelAr: String, val labelEn: String) {
 }
 
 val CargoType.label: String
-    get() = if (java.util.Locale.getDefault().language.equals("ar", ignoreCase = true)) labelAr else labelEn
+    get() = if (com.tajalhowah.myapplication.ui.components.LocaleHelper.isArabicLocale()) labelAr else labelEn
 
 enum class VehicleType(val labelAr: String, val labelEn: String) {
     PICKUP("بيك أب", "Pickup"),
@@ -70,7 +70,7 @@ enum class VehicleType(val labelAr: String, val labelEn: String) {
 }
 
 val VehicleType.label: String
-    get() = if (java.util.Locale.getDefault().language.equals("ar", ignoreCase = true)) labelAr else labelEn
+    get() = if (com.tajalhowah.myapplication.ui.components.LocaleHelper.isArabicLocale()) labelAr else labelEn
 
 enum class PaymentMethod(val labelAr: String, val labelEn: String) {
     CASH_ON_DELIVERY("دفع عند الاستلام", "Cash on delivery"),
@@ -81,7 +81,7 @@ enum class PaymentMethod(val labelAr: String, val labelEn: String) {
 }
 
 val PaymentMethod.label: String
-    get() = if (java.util.Locale.getDefault().language.equals("ar", ignoreCase = true)) labelAr else labelEn
+    get() = if (com.tajalhowah.myapplication.ui.components.LocaleHelper.isArabicLocale()) labelAr else labelEn
 
 enum class PaymentStatus(val labelAr: String, val labelEn: String) {
     UNPAID("غير مدفوعة", "Unpaid"),
@@ -94,7 +94,7 @@ enum class PaymentStatus(val labelAr: String, val labelEn: String) {
 }
 
 val PaymentStatus.label: String
-    get() = if (java.util.Locale.getDefault().language.equals("ar", ignoreCase = true)) labelAr else labelEn
+    get() = if (com.tajalhowah.myapplication.ui.components.LocaleHelper.isArabicLocale()) labelAr else labelEn
 
 enum class Urgency(val labelAr: String, val labelEn: String) {
     FLEXIBLE("مرنة", "Flexible"),
@@ -104,4 +104,4 @@ enum class Urgency(val labelAr: String, val labelEn: String) {
 }
 
 val Urgency.label: String
-    get() = if (java.util.Locale.getDefault().language.equals("ar", ignoreCase = true)) labelAr else labelEn
+    get() = if (com.tajalhowah.myapplication.ui.components.LocaleHelper.isArabicLocale()) labelAr else labelEn

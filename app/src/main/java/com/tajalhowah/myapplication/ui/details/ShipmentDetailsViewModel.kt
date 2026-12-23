@@ -10,6 +10,7 @@ import com.tajalhowah.myapplication.domain.model.Shipment
 import com.tajalhowah.myapplication.domain.model.ShipmentStatus
 import com.tajalhowah.myapplication.domain.repository.AuthRepository
 import com.tajalhowah.myapplication.domain.usecase.AcceptBidUseCase
+import com.tajalhowah.myapplication.ui.components.LocaleHelper
 import com.tajalhowah.myapplication.domain.usecase.CancelShipmentUseCase
 import com.tajalhowah.myapplication.domain.usecase.ObserveBidsUseCase
 import com.tajalhowah.myapplication.domain.usecase.ObserveShipmentUseCase
@@ -98,7 +99,7 @@ class ShipmentDetailsViewModel @Inject constructor(
 
                     combine(
                         observeShipment(shipmentId).catch { e ->
-                            _state.update { it.copy(errorMessage = e.message ?: "تعذر تحميل الشحنة") }
+                            _state.update { it.copy(errorMessage = if (LocaleHelper.isArabicLocale()) "تعذر تحميل الشحنة" else "Failed to load shipment") }
                             null as Shipment?
                         },
                         observeBids(shipmentId).catch { emptyList<Bid>() },
@@ -107,7 +108,7 @@ class ShipmentDetailsViewModel @Inject constructor(
                             isLoading = false,
                             shipment = shipment,
                             bids = bids,
-                            errorMessage = if (shipment == null) "الشحنة غير موجودة" else null,
+                            errorMessage = if (shipment == null) (if (LocaleHelper.isArabicLocale()) "الشحنة غير موجودة" else "Shipment not found") else null,
                             isDriver = isDriver,
                             currentUserId = userId,
                         )
@@ -132,7 +133,7 @@ class ShipmentDetailsViewModel @Inject constructor(
                 }
                 .onFailure { e ->
                     _state.update { it.copy(isMutating = false) }
-                    _events.send(ShipmentDetailsEvent.ShowMessage(e.message ?: "تعذر قبول العرض"))
+                    _events.send(ShipmentDetailsEvent.ShowMessage(if (LocaleHelper.isArabicLocale()) "تعذر قبول العرض" else "Failed to accept offer"))
                 }
         }
     }
@@ -144,11 +145,11 @@ class ShipmentDetailsViewModel @Inject constructor(
             rejectBidUseCase(bidId)
                 .onSuccess {
                     _state.update { it.copy(isMutating = false) }
-                    _events.send(ShipmentDetailsEvent.ShowMessage("تم رفض العرض"))
+                    _events.send(ShipmentDetailsEvent.ShowMessage(if (LocaleHelper.isArabicLocale()) "تم رفض العرض" else "Offer rejected"))
                 }
                 .onFailure { e ->
                     _state.update { it.copy(isMutating = false) }
-                    _events.send(ShipmentDetailsEvent.ShowMessage(e.message ?: "تعذر رفض العرض"))
+                    _events.send(ShipmentDetailsEvent.ShowMessage(if (LocaleHelper.isArabicLocale()) "تعذر رفض العرض" else "Failed to reject offer"))
                 }
         }
     }
@@ -158,12 +159,12 @@ class ShipmentDetailsViewModel @Inject constructor(
         if (_state.value.isMutating) return
         viewModelScope.launch {
             val session = authRepository.session.firstOrNull() ?: run {
-                _events.send(ShipmentDetailsEvent.ShowMessage("يرجى تسجيل الدخول أولاً"))
+                _events.send(ShipmentDetailsEvent.ShowMessage(if (LocaleHelper.isArabicLocale()) "يرجى تسجيل الدخول أولاً" else "Please sign in first"))
                 return@launch
             }
             val minor = Money.ofMajor(amountMajor).minorUnits
             if (minor <= 0) {
-                _events.send(ShipmentDetailsEvent.ShowMessage("قيمة العرض غير صحيحة"))
+                _events.send(ShipmentDetailsEvent.ShowMessage(if (LocaleHelper.isArabicLocale()) "قيمة العرض غير صحيحة" else "Invalid bid amount"))
                 return@launch
             }
             _state.update { it.copy(isMutating = true) }
@@ -183,11 +184,11 @@ class ShipmentDetailsViewModel @Inject constructor(
             placeBidUseCase(bid)
                 .onSuccess {
                     _state.update { it.copy(isMutating = false) }
-                    _events.send(ShipmentDetailsEvent.ShowMessage("تم تقديم العرض بنجاح"))
+                    _events.send(ShipmentDetailsEvent.ShowMessage(if (LocaleHelper.isArabicLocale()) "تم تقديم العرض بنجاح" else "Offer placed successfully"))
                 }
                 .onFailure { e ->
                     _state.update { it.copy(isMutating = false) }
-                    _events.send(ShipmentDetailsEvent.ShowMessage(e.message ?: "تعذر تقديم العرض"))
+                    _events.send(ShipmentDetailsEvent.ShowMessage(if (LocaleHelper.isArabicLocale()) "تعذر تقديم العرض" else "Failed to place offer"))
                 }
         }
     }
@@ -200,11 +201,11 @@ class ShipmentDetailsViewModel @Inject constructor(
             updateShipmentStatusUseCase(shipment.id, newStatus)
                 .onSuccess {
                     _state.update { it.copy(isMutating = false) }
-                    _events.send(ShipmentDetailsEvent.ShowMessage("تم تحديث حالة الشحنة بنجاح"))
+                    _events.send(ShipmentDetailsEvent.ShowMessage(if (LocaleHelper.isArabicLocale()) "تم تحديث حالة الشحنة بنجاح" else "Status updated successfully"))
                 }
                 .onFailure { e ->
                     _state.update { it.copy(isMutating = false) }
-                    _events.send(ShipmentDetailsEvent.ShowMessage(e.message ?: "تعذر تحديث الحالة"))
+                    _events.send(ShipmentDetailsEvent.ShowMessage(if (LocaleHelper.isArabicLocale()) "تعذر تحديث الحالة" else "Failed to update status"))
                 }
         }
     }
@@ -216,11 +217,11 @@ class ShipmentDetailsViewModel @Inject constructor(
             cancelShipment(shipmentId, reason)
                 .onSuccess {
                     _state.update { it.copy(isMutating = false) }
-                    _events.send(ShipmentDetailsEvent.ShowMessage("تم إلغاء الشحنة"))
+                    _events.send(ShipmentDetailsEvent.ShowMessage(if (LocaleHelper.isArabicLocale()) "تم إلغاء الشحنة" else "Shipment cancelled"))
                 }
                 .onFailure { e ->
                     _state.update { it.copy(isMutating = false) }
-                    _events.send(ShipmentDetailsEvent.ShowMessage(e.message ?: "تعذر إلغاء الشحنة"))
+                    _events.send(ShipmentDetailsEvent.ShowMessage(if (LocaleHelper.isArabicLocale()) "تعذر إلغاء الشحنة" else "Failed to cancel shipment"))
                 }
         }
     }

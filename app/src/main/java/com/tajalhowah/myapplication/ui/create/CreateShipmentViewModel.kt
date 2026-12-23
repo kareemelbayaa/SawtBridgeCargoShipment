@@ -13,6 +13,7 @@ import com.tajalhowah.myapplication.domain.model.Urgency
 import com.tajalhowah.myapplication.domain.model.VehicleType
 import com.tajalhowah.myapplication.domain.repository.AuthRepository
 import com.tajalhowah.myapplication.domain.usecase.CreateShipmentUseCase
+import com.tajalhowah.myapplication.ui.components.LocaleHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -106,7 +107,7 @@ class CreateShipmentViewModel @Inject constructor(
 
         val errors = validate(current)
         if (errors.isNotEmpty()) {
-            _state.update { it.copy(fieldErrors = errors, errorMessage = "راجع الحقول المطلوبة") }
+            _state.update { it.copy(fieldErrors = errors, errorMessage = if (LocaleHelper.isArabicLocale()) "راجع الحقول المطلوبة" else "Please review the highlighted fields") }
             return
         }
 
@@ -117,7 +118,7 @@ class CreateShipmentViewModel @Inject constructor(
                 _state.update {
                     it.copy(
                         isSubmitting = false,
-                        errorMessage = "يرجى تسجيل الدخول أولاً",
+                        errorMessage = if (LocaleHelper.isArabicLocale()) "يرجى تسجيل الدخول أولاً" else "Please sign in first",
                     )
                 }
                 return@launch
@@ -168,7 +169,7 @@ class CreateShipmentViewModel @Inject constructor(
                     _state.update {
                         it.copy(
                             isSubmitting = false,
-                            errorMessage = e.message ?: "تعذر إنشاء الشحنة",
+                            errorMessage = e.message ?: (if (LocaleHelper.isArabicLocale()) "تعذر إنشاء الشحنة" else "Could not create shipment"),
                         )
                     }
                 }
@@ -177,16 +178,16 @@ class CreateShipmentViewModel @Inject constructor(
 
     private fun validate(state: CreateShipmentUiState): Map<String, String> {
         val errors = mutableMapOf<String, String>()
-        if (state.cargoDescription.isBlank()) errors["cargoDescription"] = "وصف الشحنة مطلوب"
-        if (state.pickupAddress.isBlank()) errors["pickupAddress"] = "عنوان الاستلام مطلوب"
-        if (state.dropoffAddress.isBlank()) errors["dropoffAddress"] = "عنوان التسليم مطلوب"
+        if (state.cargoDescription.isBlank()) errors["cargoDescription"] = if (LocaleHelper.isArabicLocale()) "وصف الشحنة مطلوب" else "Shipment description is required"
+        if (state.pickupAddress.isBlank()) errors["pickupAddress"] = if (LocaleHelper.isArabicLocale()) "عنوان الاستلام مطلوب" else "Pickup address is required"
+        if (state.dropoffAddress.isBlank()) errors["dropoffAddress"] = if (LocaleHelper.isArabicLocale()) "عنوان التسليم مطلوب" else "Dropoff address is required"
         val weight = state.weightKg.toDoubleOrNull()
         if (state.weightKg.isNotBlank() && (weight == null || weight <= 0)) {
-            errors["weightKg"] = "الوزن يجب أن يكون أكبر من صفر"
+            errors["weightKg"] = if (LocaleHelper.isArabicLocale()) "الوزن يجب أن يكون أكبر من صفر" else "Weight must be greater than zero"
         }
         val budget = state.maxBudgetMajor.toDoubleOrNull()
         if (state.maxBudgetMajor.isNotBlank() && (budget == null || budget <= 0)) {
-            errors["maxBudget"] = "الميزانية يجب أن تكون أكبر من صفر"
+            errors["maxBudget"] = if (LocaleHelper.isArabicLocale()) "الميزانية يجب أن تكون أكبر من صفر" else "Budget must be greater than zero"
         }
         return errors
     }

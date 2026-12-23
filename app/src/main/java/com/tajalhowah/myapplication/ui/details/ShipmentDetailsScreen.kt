@@ -3,11 +3,13 @@ package com.tajalhowah.myapplication.ui.details
 import android.content.Intent
 import android.net.Uri
 import android.view.HapticFeedbackConstants
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.LocationOn
@@ -20,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -152,8 +155,9 @@ fun ShipmentDetailsScreen(
                 }
             },
             confirmButton = {
+                val defaultReason = stringResource(R.string.cancel_reason_customer)
                 TextButton(onClick = {
-                    val finalReason = cancelReasonText.ifBlank { "إلغاء من قبل العميل" }
+                    val finalReason = cancelReasonText.ifBlank { defaultReason }
                     showCancelDialog = false
                     viewModel.cancelShipment(finalReason)
                 }) {
@@ -209,17 +213,50 @@ fun ShipmentDetailsScreen(
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold,
                                 )
-                                StatusChip(status = shipment.status)
-                            }
-                            Spacer(Modifier.height(12.dp))
+                                    StatusChip(status = shipment.status)
+                                }
+                                if (shipment.isFragile) {
+                                    Spacer(Modifier.height(8.dp))
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_cargo_fragile),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.error,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            text = stringResource(R.string.fragile_cargo),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.error,
+                                            fontWeight = FontWeight.Bold,
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(12.dp))
                             RoutePreview(
                                 pickupLabel = shipment.pickupLocation.point.addressLabel ?: stringResource(R.string.pickup),
                                 dropoffLabel = shipment.dropoffLocation.point.addressLabel ?: stringResource(R.string.dropoff),
                             )
                             Spacer(Modifier.height(12.dp))
-                            DetailRow(stringResource(R.string.weight), Formatters.weightKg(shipment.weightKg))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_cargo_heavy),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(19.dp),
+                                )
+                                Spacer(Modifier.width(10.dp))
+                                Text(stringResource(R.string.weight), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Spacer(Modifier.weight(1f))
+                                Text(Formatters.weightKg(kg = shipment.weightKg, context = context), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                            }
                             DetailRow(stringResource(R.string.max_budget), Formatters.money(shipment.maxBudget))
-                            DetailRow(stringResource(R.string.estimated_distance), Formatters.distanceKm(shipment.estimatedDistanceKm))
+                            DetailRow(stringResource(R.string.estimated_distance), Formatters.distanceKm(km = shipment.estimatedDistanceKm, context = context))
                         }
 
                         // --- Driver In-App Route Map & Google Maps Navigation ---
@@ -421,7 +458,19 @@ fun ShipmentDetailsScreen(
                         if (!state.isDriver && state.showBiddingSection) {
                             InfoCard(title = stringResource(R.string.bids_received, state.bids.size)) {
                                 if (state.bids.isEmpty()) {
-                                    Text(stringResource(R.string.no_bids_yet), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        Image(
+                                            painter = painterResource(R.drawable.illu_empty_bids),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(160.dp).clip(RoundedCornerShape(16.dp)),
+                                            contentScale = ContentScale.Crop,
+                                        )
+                                        Text(stringResource(R.string.no_bids_yet), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
                                 } else {
                                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         state.sortedBids.forEach { bid ->
@@ -518,7 +567,7 @@ fun CountryColumn(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = bid.driverName ?: "سائق",
+                text = bid.driverName ?: stringResource(R.string.driver),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
             )

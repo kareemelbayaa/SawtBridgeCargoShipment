@@ -31,6 +31,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -129,6 +130,13 @@ fun CreateShipmentScreen(
                             selected = state.cargoType == type,
                             onClick = { viewModel.onCargoTypeChange(type) },
                             label = { Text(type.label) },
+                            leadingIcon = {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_cargo_box),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            },
                         )
                     }
                 }
@@ -141,6 +149,13 @@ fun CreateShipmentScreen(
                     isError = state.fieldErrors.containsKey("weightKg"),
                     supportingText = {
                         state.fieldErrors["weightKg"]?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    },
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_cargo_heavy),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
                     },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
@@ -190,7 +205,7 @@ fun CreateShipmentScreen(
                     Text(
                         stringResource(
                             R.string.estimated_distance_fmt,
-                            com.tajalhowah.myapplication.ui.components.Formatters.distanceKm(distance),
+                            com.tajalhowah.myapplication.ui.components.Formatters.distanceKm(km = distance, context = LocalContext.current),
                             state.estimatedDurationMinutes?.let { com.tajalhowah.myapplication.ui.components.Formatters.durationMinutes(it) } ?: ""
                         ),
                         style = MaterialTheme.typography.bodyMedium,
@@ -270,9 +285,36 @@ fun CreateShipmentScreen(
             }
 
             InfoCard(title = stringResource(R.string.additional_services)) {
-                SwitchRow(stringResource(R.string.loading_help), state.requiresLoadingHelp, viewModel::onLoadingHelpChange)
-                SwitchRow(stringResource(R.string.unloading_help), state.requiresUnloadingHelp, viewModel::onUnloadingHelpChange)
-                SwitchRow(stringResource(R.string.fragile_cargo), state.isFragile, viewModel::onFragileChange)
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.loading_help), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Spacer(Modifier.width(12.dp))
+                    Switch(checked = state.requiresLoadingHelp, onCheckedChange = viewModel::onLoadingHelpChange)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.unloading_help), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Spacer(Modifier.width(12.dp))
+                    Switch(checked = state.requiresUnloadingHelp, onCheckedChange = viewModel::onUnloadingHelpChange)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_cargo_fragile),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.fragile_cargo), style = MaterialTheme.typography.bodyLarge)
+                    Spacer(Modifier.weight(1f))
+                    Switch(checked = state.isFragile, onCheckedChange = viewModel::onFragileChange)
+                }
             }
 
             Button(
@@ -351,16 +393,3 @@ private fun VehicleTypeDropdown(
     }
 }
 
-@Composable
-private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Spacer(Modifier.width(12.dp))
-        Switch(checked = checked, onCheckedChange = onChange)
-    }
-}
