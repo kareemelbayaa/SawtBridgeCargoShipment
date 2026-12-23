@@ -17,9 +17,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tajalhowah.myapplication.R
 import com.tajalhowah.myapplication.domain.model.Shipment
+import com.tajalhowah.myapplication.ui.components.DriverBadgeChip
 import com.tajalhowah.myapplication.ui.components.EmptyState
 import com.tajalhowah.myapplication.ui.components.ErrorState
 import com.tajalhowah.myapplication.ui.components.Formatters
+import com.tajalhowah.myapplication.ui.components.VehicleTypeBadge
 import com.tajalhowah.myapplication.ui.components.LanguageMenu
 import com.tajalhowah.myapplication.ui.components.LoadingState
 import com.tajalhowah.myapplication.ui.components.RoutePreview
@@ -110,12 +112,7 @@ fun DriverShipmentCard(
                     modifier = Modifier.weight(1f),
                 ) {
                     shipment.requiredVehicleTypes.firstOrNull()?.let { type ->
-                        Icon(
-                            painter = painterResource(type.iconRes()),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp),
-                        )
+                        VehicleTypeBadge(type = type, modifier = Modifier.size(24.dp))
                     }
                     Text(
                         text = shipment.cargoDescription,

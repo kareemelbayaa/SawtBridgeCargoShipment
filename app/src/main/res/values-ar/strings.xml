@@ -225,4 +225,48 @@
 <string name="error_register_failed">فشل إنشاء الحساب</string>
 <string name="cancel_reason_customer">إلغاء من قبل العميل</string>
 <string name="driver">سائق</string>
+
+<!-- Onboarding -->
+<string name="onboarding_scene_1_title">نشر الشحنة ومقارنة العروض</string>
+<string name="onboarding_scene_2_title">الإنقاذ بالعنب في 3 خطوات</string>
+<string name="onboarding_scene_3_title">الثقة الموثقة والمعتمدة</string>
+<string name="onboarding_scene_4_title">الخريطة المباشرة والتحكم في الرحلة</string>
+<string name="onboarding_scene_5_title">شاشة واحدة وتنبيهات ذكية</string>
+<string name="skip">تخطي</string>
+<string name="next">التالي</string>
+<string name="get_started">ابدأ الآن</string>
+<string name="replay_walkthrough">إعادة عرض جولة التطبيق</string>
+<string name="replay">إعادة</string>
+
+<!-- Badges -->
+<string name="badge_verified">موثق</string>
+<string name="badge_certified">معتمد</string>
+<string name="trips">رحلة</string>
+
+<!-- Account -->
+<string name="account_title">الحساب</string>
+<string name="account_avatar">صورة الحساب</string>
+<string name="account_driver_section">ثقة السائق</string>
+<string name="account_trips_to_certified">%1$d / 10 رحلات للوصول إلى معتمد</string>
+<string name="account_kyc_status">التحقق من الهوية: %1$s</string>
+<string name="account_delete_account">حذف الحساب</string>
+<string name="account_delete_coming_soon">سيتم توفير حذف الحساب في المرحلة 4/5</string>
+<string name="coming_soon">قريباً</string>
+
+<!-- Vehicle picker -->
+<string name="select_vehicle_type">اختر نوع المركبة</string>
+<string name="capacity_pickup">حتى 1 طن</string>
+<string name="capacity_van">حتى 1.5 طن</string>
+<string name="capacity_box_truck">حتى 4 أطنان</string>
+<string name="capacity_flatbed">ثقيل / كبير الحجم</string>
+<string name="capacity_heavy_truck">حتى 10 أطنان</string>
+<string name="capacity_trailer">نقل سائب</string>
+<string name="capacity_lowbed">معدات ثقيلة</string>
+<string name="capacity_tanker">سوائل</string>
+<string name="capacity_container_truck">حاويات</string>
+<string name="capacity_crane_truck">رافعات</string>
+<string name="capacity_other">أخرى</string>
+
+<!-- Navigation -->
+<string name="nav_account">الحساب</string>
 </resources>

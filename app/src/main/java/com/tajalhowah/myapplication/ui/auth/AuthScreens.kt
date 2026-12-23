@@ -26,7 +26,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -51,6 +50,7 @@ import com.tajalhowah.myapplication.R
 import com.tajalhowah.myapplication.domain.model.VehicleType
 import com.tajalhowah.myapplication.domain.model.label
 import com.tajalhowah.myapplication.ui.components.LanguageMenu
+import com.tajalhowah.myapplication.ui.components.VehicleTypePicker
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -293,18 +293,10 @@ fun RegisterScreen(
                     }
                     if (form.isDriver) {
                         Text(stringResource(R.string.vehicle_type_label), style = MaterialTheme.typography.labelLarge)
-                        androidx.compose.foundation.layout.FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            VehicleType.entries.forEach { type ->
-                                FilterChip(
-                                    selected = form.vehicleType == type,
-                                    onClick = { viewModel.onVehicleTypeChange(type) },
-                                    label = { Text(type.label) },
-                                )
-                            }
-                        }
+                        VehicleTypePicker(
+                            selected = form.vehicleType,
+                            onSelect = viewModel::onVehicleTypeChange,
+                        )
                         OutlinedTextField(
                             value = form.vehiclePlate,
                             onValueChange = viewModel::onVehiclePlateChange,

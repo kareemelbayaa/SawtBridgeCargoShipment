@@ -241,7 +241,11 @@ data class BidDto(
     /** Driver's display name */
     @SerialName("driver_name") val driverName: String? = null,
     /** Driver's vehicle license plate */
-    @SerialName("driver_vehicle_plate") val driverVehiclePlate: String? = null
+    @SerialName("driver_vehicle_plate") val driverVehiclePlate: String? = null,
+    /** Whether the driver's KYC is approved (verified tier prerequisite) */
+    @SerialName("driver_is_verified") val driverIsVerified: Boolean = false,
+    /** Driver's recent cancellation rate (0..1) for Certified tier */
+    @SerialName("driver_recent_cancellation_rate") val driverRecentCancellationRate: Float = 0f
 )
 
 /**

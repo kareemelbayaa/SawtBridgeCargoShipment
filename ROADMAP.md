@@ -43,10 +43,35 @@
 *Build against `BuildConfig.USE_DEMO_DATA` first so every screen is testable on a real phone before spending on servers/SMS. Skip legacy password eye-toggle fixes (replaced by 2B).*
 
 ### Sprint 2A — Onboarding, Account & 3-Tab Navigation
-- [ ] `OnboardingStore` (`DataStore<Preferences>`, already in `app/build.gradle.kts:79`) with `completedFlow`, `markCompleted()`, and `reset()`.
-- [ ] 3-slide `HorizontalPager` `OnboardingScreen` (Cargo bidding, 3-tap Winch, Live Tracking & Verified Drivers) with Skip / Next / Get Started.
-- [ ] Shared `AccountScreen`: avatar, name, phone/email, role badge, driver KYC status placeholder, `LocaleHelper` toggle, Replay Walkthrough, Sign Out, and placeholder **Delete Account** row (wired in Stage 4/5).
-- [ ] Upgrade both `CustomerNavHost` (`Home`, `Shipments`, `Account`) and `DriverNavHost` (`Available`, `Shipments`, `Account`) to 3 bottom tabs.
+- [x] `OnboardingStore` (`DataStore<Preferences>`, `preferencesDataStore("app_onboarding")`) with `completedFlow`, `markCompleted()`, and `reset()` — provided from `object DataModule`.
+- [x] `OnboardingViewModel` (`completedFlow` exposed as `Boolean?`, `null` until first DataStore emission so Login never flashes).
+- [x] `OnboardingAnimations.kt`: 5 animated Petrol Teal + Amber Compose Canvas scenes (zero extra Gradle deps, loops only run while `isActive == true`).
+  1. Load & Compare Bids — worker loads boxes into petrol-teal truck bed, amber offer cards pop with a check.
+  2. 3-Tap Urgent Winch — tilted flatbed winch, alternating amber beacons, cable pulls sedan into cyan radar rings.
+  3. Verified & Certified Trust — ID & License silhouettes behind glowing teal shield, `PathMeasure` self-drawing checkmark, gleaming amber Certified star crest.
+  4. Live Map & Trip Control — glowing amber bezier route, miniature truck drives along it via `PathMeasure.getPosTan`.
+  5. One Screen, Smart Alerts — stacked cards settle, pulsing bell with wave rings, phone shield-lock snaps closed for OTP sign-in.
+- [x] `OnboardingScreen`: 5-slide `HorizontalPager`, animated expanding pill indicator, RTL-safe Skip (top end), Next, Get Started on slide 5.
+- [x] Wired into `MainActivity.kt`: shows `OnboardingScreen` when `onboardingCompleted == false && state.destination is AuthDestination.Login`; `BrandSplashScreen` stays until both session & onboarding emit.
+- [x] Shared `AccountScreen`: avatar, name, phone/email, role badge, Driver badge + "X / 10 trips to Certified" progress bar (verified drivers not yet certified), KYC status placeholder (links to Sprint 2C), `LocaleHelper` language toggle (clean LTR/RTL), Replay App Walkthrough (`onboardingStore.reset()`), placeholder Delete Account row (coming-soon dialog — Stage 4/5), Sign Out button.
+- [x] `CustomerNavHost`: `customer/home` (`ic_nav_home`), `customer/shipments` (`ic_nav_shipments`), `customer/account` (`Icons.Rounded.Person`, `nav_account`). Bottom bar only on those 3 routes.
+- [x] `DriverNavHost`: `driver/available` (`ic_nav_available`), `driver/my-shipments` (`ic_nav_shipments`), `driver/account` (`Icons.Rounded.Person`, `nav_account`). Bottom bar only on those 3 routes.
+- [x] `VehicleTypeBadge.kt`: `painterResource(type.iconRes())` with `tint = Color.Unspecified` inside soft rounded badge container (`#EBF4F5` light / subtle light-teal dark).
+- [x] `VehicleTypePicker.kt`: tappable selector card opening Material 3 `ModalBottomSheet` 2-column visual grid of all 11 `VehicleType` values (selected teal/amber border + checkmark) + "Any suitable vehicle" option. Localized EN/AR capacity hints.
+- [x] Replaced `VehicleTypeDropdown` (`ExposedDropdownMenuBox`) in `CreateShipmentScreen.kt` with `VehicleTypePicker`.
+- [x] `DriverAvailableScreen.kt`: tinted `Icon` replaced with `VehicleTypeBadge`.
+- [x] `AuthScreens.kt`: `FilterChip` list replaced with `VehicleTypePicker` for driver signup.
+- [x] `domain/model/DriverBadge.kt`: `DriverBadgeTier { NONE, VERIFIED, CERTIFIED }` + pure `DriverBadgeEvaluator.evaluate(...)`.
+- [x] `Bid.kt`: added `driverIsVerified`, `driverRecentCancellationRate`, computed `driverBadgeTier`. Demo values seeded in `InMemoryShipmentDataSource.kt` so both `VERIFIED` and `CERTIFIED` bids appear.
+- [x] `DriverBadgeChip.kt`: `VERIFIED` (Petrol Teal shield) / `CERTIFIED` (Warm Amber star shield) + `4.8 ★ · 24 trips` with `fontFeatureSettings = "tnum"`. Wired into `BidCard` in `ShipmentDetailsScreen.kt` and `AccountScreen.kt`.
+- [x] Unit tests for `DriverBadgeEvaluator` (unverified, verified < 10 trips, rating 4.49 vs 4.5, cancel rate >= 10%).
+- [x] All new string keys 1:1 in `values/strings.xml` and `values-ar/strings.xml` (EN 202 → 236, AR 202 → 236). Zero duplicates, zero hardcoded UI text.
+
+**Approved revisions applied:**
+- Visual `VehicleType` modal bottom sheet grid + `Color.Unspecified` soft badge container.
+- Two-tier driver trust system: `VERIFIED` (KYC APPROVED) and `CERTIFIED` (KYC APPROVED + rating >= 4.5 + >= 10 completed trips + < 10% cancel rate), shared with Stage 4 Smart Wave Dispatch ranking.
+- Post-delivery `RateDriverSheet` planned in Sprint 2D feeding the rating/Certified algorithm (placeholder KYC status row in AccountScreen links to Sprint 2C).
+- 5 animated Petrol Teal + Amber Compose Canvas onboarding scenes (zero extra Gradle deps, paused when off-screen).
 
 ### Sprint 2B — Phone-First Unified Auth (Sign Up & Sign In)
 - [ ] Single `+20` E.164 phone input → 6-digit OTP (paste/autofill, 60s resend timer) → smart routing:

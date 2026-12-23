@@ -1,0 +1,84 @@
+package com.tajalhowah.myapplication.ui.components
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.tajalhowah.myapplication.R
+import com.tajalhowah.myapplication.domain.model.DriverBadgeTier
+
+@Composable
+fun DriverBadgeChip(
+    tier: DriverBadgeTier,
+    rating: Float? = null,
+    completedShipments: Int = 0,
+    modifier: Modifier = Modifier,
+) {
+    val (badgeColor, label) = when (tier) {
+        DriverBadgeTier.NONE -> Color.Transparent to null
+        DriverBadgeTier.VERIFIED -> Color(0xFF0F5E68) to stringResource(R.string.badge_verified)
+        DriverBadgeTier.CERTIFIED -> Color(0xFFB86A0A) to stringResource(R.string.badge_certified)
+    }
+
+    if (tier == DriverBadgeTier.NONE) return
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Surface(
+            color = badgeColor,
+            shape = RoundedCornerShape(12.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            ) {
+                Icon(
+                    imageVector = if (tier == DriverBadgeTier.CERTIFIED) Icons.Default.Star else Icons.Default.Shield,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = label ?: "",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+
+        Spacer(Modifier.width(8.dp))
+        Column {
+            rating?.let {
+                Text(
+                    text = String.format(java.util.Locale.US, "%.1f ★", it),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            Text(
+                text = "$completedShipments ${stringResource(R.string.trips)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}

@@ -29,6 +29,8 @@ import com.tajalhowah.myapplication.ui.auth.AuthDestination
 import com.tajalhowah.myapplication.ui.auth.AuthViewModel
 import com.tajalhowah.myapplication.ui.auth.LoginScreen
 import com.tajalhowah.myapplication.ui.auth.RegisterScreen
+import com.tajalhowah.myapplication.ui.onboarding.OnboardingScreen
+import com.tajalhowah.myapplication.ui.onboarding.OnboardingViewModel
 import com.tajalhowah.myapplication.ui.theme.MyApplicationTheme
 import com.tajalhowah.myapplication.ui.BrandSplashScreen
 import dagger.hilt.android.AndroidEntryPoint
@@ -38,6 +40,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 class MainActivity : AppCompatActivity() {
 
     private val authViewModel: AuthViewModel by viewModels()
+    private val onboardingViewModel: OnboardingViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
@@ -53,6 +56,7 @@ class MainActivity : AppCompatActivity() {
                         color = MaterialTheme.colorScheme.background,
                     ) {
                         val state by authViewModel.state.collectAsStateWithLifecycle()
+                        val onboarding by onboardingViewModel.completed.collectAsStateWithLifecycle()
                         val navController = rememberNavController()
 
                         var showBrandSplash by remember { mutableStateOf(true) }
@@ -64,21 +68,28 @@ class MainActivity : AppCompatActivity() {
                         Box(modifier = Modifier.fillMaxSize()) {
                             when (state.destination) {
                                 is AuthDestination.Login -> {
-                                    NavHost(
-                                        navController = navController,
-                                        startDestination = "login",
-                                    ) {
-                                        composable("login") {
-                                            LoginScreen(
-                                                onLoginSuccess = {},
-                                                onRegisterClick = { navController.navigate("register") },
-                                            )
-                                        }
-                                        composable("register") {
-                                            RegisterScreen(
-                                                onBackToLogin = { navController.popBackStack() },
-                                                onRegisterSuccess = {},
-                                            )
+                                    if (onboarding == false) {
+                                        OnboardingScreen(
+                                            onComplete = { onboardingViewModel.complete() },
+                                            onReset = { onboardingViewModel.reset() },
+                                        )
+                                    } else {
+                                        NavHost(
+                                            navController = navController,
+                                            startDestination = "login",
+                                        ) {
+                                            composable("login") {
+                                                LoginScreen(
+                                                    onLoginSuccess = {},
+                                                    onRegisterClick = { navController.navigate("register") },
+                                                )
+                                            }
+                                            composable("register") {
+                                                RegisterScreen(
+                                                    onBackToLogin = { navController.popBackStack() },
+                                                    onRegisterSuccess = {},
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -95,7 +106,7 @@ class MainActivity : AppCompatActivity() {
                             }
 
                             AnimatedVisibility(
-                                visible = showBrandSplash || state.isLoadingSession,
+                                visible = showBrandSplash || state.isLoadingSession || onboarding == null,
                                 exit = fadeOut(tween(350)),
                             ) {
                                 BrandSplashScreen()

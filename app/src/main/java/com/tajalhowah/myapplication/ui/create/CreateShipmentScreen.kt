@@ -53,6 +53,7 @@ import com.tajalhowah.myapplication.domain.model.Urgency
 import com.tajalhowah.myapplication.domain.model.VehicleType
 import com.tajalhowah.myapplication.domain.model.label
 import com.tajalhowah.myapplication.ui.components.InfoCard
+import com.tajalhowah.myapplication.ui.components.VehicleTypePicker
 import com.tajalhowah.myapplication.ui.components.iconRes
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -250,7 +251,7 @@ fun CreateShipmentScreen(
             }
 
             InfoCard(title = stringResource(R.string.vehicle_budget_section)) {
-                VehicleTypeDropdown(
+                VehicleTypePicker(
                     selected = state.requiredVehicleType,
                     onSelect = viewModel::onVehicleTypeChange,
                 )
@@ -342,54 +343,4 @@ fun CreateShipmentScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun VehicleTypeDropdown(
-    selected: VehicleType?,
-    onSelect: (VehicleType?) -> Unit,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = { expanded = it },
-    ) {
-        OutlinedTextField(
-            value = selected?.label ?: stringResource(R.string.any_suitable_vehicle),
-            onValueChange = {},
-            readOnly = true,
-            label = { Text(stringResource(R.string.required_vehicle_type)) },
-            leadingIcon = selected?.let {
-                { Icon(painterResource(it.iconRes()), contentDescription = null, modifier = Modifier.size(24.dp)) }
-            },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .menuAnchor(),
-        )
-        ExposedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-        ) {
-            androidx.compose.material3.DropdownMenuItem(
-                text = { Text(stringResource(R.string.any_suitable_vehicle)) },
-                onClick = {
-                    onSelect(null)
-                    expanded = false
-                },
-            )
-            VehicleType.entries.forEach { type ->
-                androidx.compose.material3.DropdownMenuItem(
-                    leadingIcon = {
-                        Icon(painterResource(type.iconRes()), contentDescription = null, modifier = Modifier.size(24.dp))
-                    },
-                    text = { Text(type.label) },
-                    onClick = {
-                        onSelect(type)
-                        expanded = false
-                    },
-                )
-            }
-        }
-    }
-}
 

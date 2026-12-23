@@ -22,8 +22,19 @@ data class Bid(
     val driverRating: Float? = null,
     val driverCompletedShipments: Int = 0,
     val driverName: String? = null,
-    val driverVehiclePlate: String? = null
+    val driverVehiclePlate: String? = null,
+    val driverIsVerified: Boolean = false,
+    val driverRecentCancellationRate: Float = 0f
 ) {
+
+    /** Computed two-tier driver trust badge shared with Stage 4 Smart Wave Dispatch ranking. */
+    val driverBadgeTier: DriverBadgeTier
+        get() = DriverBadgeEvaluator.evaluate(
+            isKycApproved = driverIsVerified,
+            rating = driverRating,
+            completedShipments = driverCompletedShipments,
+            recentCancellationRate = driverRecentCancellationRate,
+        )
     init {
         require(id.isNotBlank()) { "Bid id must not be blank" }
         require(shipmentId.isNotBlank()) { "Shipment id must not be blank" }

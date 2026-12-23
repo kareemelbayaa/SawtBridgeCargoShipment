@@ -571,6 +571,12 @@ fun CountryColumn(
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
             )
+            DriverBadgeChip(
+                tier = bid.driverBadgeTier,
+                rating = bid.driverRating,
+                completedShipments = bid.driverCompletedShipments,
+                modifier = Modifier.fillMaxWidth(),
+            )
             if (isLowest) {
                 Surface(
                     color = MaterialTheme.colorScheme.primary,

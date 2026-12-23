@@ -59,7 +59,56 @@ class InMemoryShipmentDataSource @Inject constructor() : ShipmentRemoteDataSourc
             acceptedAtEpochMs = System.currentTimeMillis() - 3600_000L,
         )
         shipments.value = listOf(defaultShipment)
-        bids.value = emptyList()
+        bids.value = listOf(
+            BidDto(
+                id = "bid-demo-1",
+                shipmentId = defaultShipment.id,
+                driverId = "driver-demo",
+                amount = MoneyDto(minorUnits = 420_000, currencyCode = "EGP"),
+                status = "ACCEPTED",
+                vehicleType = "HEAVY_TRUCK",
+                driverRating = 4.8f,
+                driverCompletedShipments = 42,
+                driverName = "سائق تجريبي",
+                driverVehiclePlate = "أ ب ج 1234",
+                driverIsVerified = true,
+                driverRecentCancellationRate = 0.04f,
+                createdAtEpochMs = System.currentTimeMillis() - 7200_000L,
+                updatedAtEpochMs = System.currentTimeMillis() - 3600_000L,
+            ),
+            BidDto(
+                id = "bid-demo-2",
+                shipmentId = defaultShipment.id,
+                driverId = "driver-verified-2",
+                amount = MoneyDto(minorUnits = 435_000, currencyCode = "EGP"),
+                status = "PENDING",
+                vehicleType = "BOX_TRUCK",
+                driverRating = 4.6f,
+                driverCompletedShipments = 12,
+                driverName = "أحمد سامي",
+                driverVehiclePlate = "د س ه 5678",
+                driverIsVerified = true,
+                driverRecentCancellationRate = 0.06f,
+                createdAtEpochMs = System.currentTimeMillis() - 3600_000L,
+                updatedAtEpochMs = System.currentTimeMillis() - 3600_000L,
+            ),
+            BidDto(
+                id = "bid-demo-3",
+                shipmentId = defaultShipment.id,
+                driverId = "driver-unverified",
+                amount = MoneyDto(minorUnits = 400_000, currencyCode = "EGP"),
+                status = "PENDING",
+                vehicleType = "VAN",
+                driverRating = 4.2f,
+                driverCompletedShipments = 3,
+                driverName = "محمد علي",
+                driverVehiclePlate = "ص ع ف 9012",
+                driverIsVerified = false,
+                driverRecentCancellationRate = 0.15f,
+                createdAtEpochMs = System.currentTimeMillis() - 1800_000L,
+                updatedAtEpochMs = System.currentTimeMillis() - 1800_000L,
+            ),
+        )
     }
 
     override fun observeShipment(shipmentId: String): Flow<ShipmentDto?> {

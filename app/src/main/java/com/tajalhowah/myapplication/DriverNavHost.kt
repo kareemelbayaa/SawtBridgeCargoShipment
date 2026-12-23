@@ -5,19 +5,23 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.tajalhowah.myapplication.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.navigation.NavGraph
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.tajalhowah.myapplication.ui.account.AccountScreen
 import com.tajalhowah.myapplication.ui.details.ShipmentDetailsScreen
 import com.tajalhowah.myapplication.ui.driver.DriverAvailableScreen
 import com.tajalhowah.myapplication.ui.driver.DriverMyShipmentsScreen
@@ -32,7 +36,7 @@ fun DriverNavHost(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
-    val showBottomBar = currentRoute == "driver/available" || currentRoute == "driver/my-shipments"
+    val showBottomBar = currentRoute == "driver/available" || currentRoute == "driver/my-shipments" || currentRoute == "driver/account"
 
     Scaffold(
         bottomBar = {
@@ -43,7 +47,7 @@ fun DriverNavHost(
                         onClick = {
                             if (currentRoute != "driver/available") {
                                 navController.navigate("driver/available") {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                    popUpTo("driver/available") { saveState = true }
                                     launchSingleTop = true
                                     restoreState = true
                                 }
@@ -66,6 +70,20 @@ fun DriverNavHost(
                         icon = { Image(painter = painterResource(R.drawable.ic_nav_shipments), contentDescription = null, modifier = Modifier.size(24.dp)) },
                         label = { Text(stringResource(R.string.nav_shipments)) },
                     )
+                    NavigationBarItem(
+                        selected = currentRoute == "driver/account",
+                        onClick = {
+                            if (currentRoute != "driver/account") {
+                                navController.navigate("driver/account") {
+                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            }
+                        },
+                        icon = { Icon(imageVector = Icons.Rounded.Person, contentDescription = null, modifier = Modifier.size(24.dp)) },
+                        label = { Text(stringResource(R.string.nav_account)) },
+                    )
                 }
             }
         },
@@ -85,6 +103,13 @@ fun DriverNavHost(
                 DriverMyShipmentsScreen(
                     onOpenTracking = { id -> navController.navigate("shipments/$id/tracking") },
                     onOpenDetails = { id -> navController.navigate("shipments/$id") },
+                )
+            }
+            composable("driver/account") {
+                AccountScreen(
+                    onLogout = onLogout,
+                    onReplayWalkthrough = {},
+                    onDeleteAccount = {},
                 )
             }
             composable("shipments/{shipmentId}") {

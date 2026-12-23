@@ -4,15 +4,15 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.tajalhowah.myapplication.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -20,7 +20,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.tajalhowah.myapplication.domain.model.GeoPoint
+import com.tajalhowah.myapplication.ui.account.AccountScreen
 import com.tajalhowah.myapplication.ui.create.CreateShipmentScreen
 import com.tajalhowah.myapplication.ui.create.CreateShipmentViewModel
 import com.tajalhowah.myapplication.ui.details.ShipmentDetailsScreen
@@ -38,7 +38,7 @@ fun CustomerNavHost(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
-    val showBottomBar = currentRoute == "customer/home" || currentRoute == "customer/shipments"
+    val showBottomBar = currentRoute == "customer/home" || currentRoute == "customer/shipments" || currentRoute == "customer/account"
 
     Scaffold(
         bottomBar = {
@@ -72,6 +72,20 @@ fun CustomerNavHost(
                         icon = { Image(painter = painterResource(R.drawable.ic_nav_shipments), contentDescription = null, modifier = Modifier.size(24.dp)) },
                         label = { Text(stringResource(R.string.nav_shipments)) },
                     )
+                    NavigationBarItem(
+                        selected = currentRoute == "customer/account",
+                        onClick = {
+                            if (currentRoute != "customer/account") {
+                                navController.navigate("customer/account") {
+                                    popUpTo("customer/home") { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            }
+                        },
+                        icon = { Icon(imageVector = Icons.Rounded.Person, contentDescription = null, modifier = Modifier.size(24.dp)) },
+                        label = { Text(stringResource(R.string.nav_account)) },
+                    )
                 }
             }
         },
@@ -93,6 +107,13 @@ fun CustomerNavHost(
                     onShipmentClick = { id -> navController.navigate("shipments/$id") },
                     onCreateClick = { navController.navigate("shipments/create") },
                     onLogout = onLogout,
+                )
+            }
+            composable("customer/account") {
+                AccountScreen(
+                    onLogout = onLogout,
+                    onReplayWalkthrough = {},
+                    onDeleteAccount = {},
                 )
             }
             composable("shipments/create") { backStackEntry ->

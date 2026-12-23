@@ -2,6 +2,7 @@ package com.tajalhowah.myapplication.di
 
 import com.tajalhowah.myapplication.BuildConfig
 import com.tajalhowah.myapplication.data.auth.InMemoryAuthRepository
+import com.tajalhowah.myapplication.data.local.DataStoreOnboardingStore
 import com.tajalhowah.myapplication.data.local.SessionStoreImpl
 import com.tajalhowah.myapplication.data.remote.datasource.BidRemoteDataSource
 import com.tajalhowah.myapplication.data.remote.datasource.InMemoryBidDataSource
@@ -13,6 +14,7 @@ import com.tajalhowah.myapplication.data.repository.BidRepositoryImpl
 import com.tajalhowah.myapplication.data.repository.ShipmentRepositoryImpl
 import com.tajalhowah.myapplication.domain.repository.AuthRepository
 import com.tajalhowah.myapplication.domain.repository.BidRepository
+import com.tajalhowah.myapplication.domain.repository.OnboardingStore
 import com.tajalhowah.myapplication.domain.repository.SessionStore
 import com.tajalhowah.myapplication.domain.repository.ShipmentRepository
 import dagger.Lazy
@@ -55,6 +57,10 @@ object DataModule {
     @Provides
     @Singleton
     fun provideSessionStore(impl: SessionStoreImpl): SessionStore = impl
+
+    @Provides
+    @Singleton
+    fun provideOnboardingStore(impl: DataStoreOnboardingStore): OnboardingStore = impl
 
     @Provides
     @Singleton

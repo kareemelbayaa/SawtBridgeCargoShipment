@@ -227,4 +227,48 @@
 <string name="error_register_failed">Failed to create account</string>
 <string name="cancel_reason_customer">Cancelled by customer</string>
 <string name="driver">Driver</string>
+
+<!-- Onboarding -->
+<string name="onboarding_scene_1_title">Post Cargo &amp; Compare Bids</string>
+<string name="onboarding_scene_2_title">3-Tap Urgent Winch</string>
+<string name="onboarding_scene_3_title">Verified &amp; Certified Trust</string>
+<string name="onboarding_scene_4_title">Live Map &amp; Trip Control</string>
+<string name="onboarding_scene_5_title">One Screen, Smart Alerts</string>
+<string name="skip">Skip</string>
+<string name="next">Next</string>
+<string name="get_started">Get Started</string>
+<string name="replay_walkthrough">Replay App Walkthrough</string>
+<string name="replay">Replay</string>
+
+<!-- Badges -->
+<string name="badge_verified">Verified</string>
+<string name="badge_certified">Certified</string>
+<string name="trips">trips</string>
+
+<!-- Account -->
+<string name="account_title">Account</string>
+<string name="account_avatar">Account avatar</string>
+<string name="account_driver_section">Driver trust</string>
+<string name="account_trips_to_certified">%1$d / 10 trips to Certified</string>
+<string name="account_kyc_status">KYC: %1$s</string>
+<string name="account_delete_account">Delete Account</string>
+<string name="account_delete_coming_soon">Account deletion coming in Stage 4/5</string>
+<string name="coming_soon">Coming soon</string>
+
+<!-- Vehicle picker -->
+<string name="select_vehicle_type">Select vehicle type</string>
+<string name="capacity_pickup">Up to 1 ton</string>
+<string name="capacity_van">Up to 1.5 tons</string>
+<string name="capacity_box_truck">Up to 4 tons</string>
+<string name="capacity_flatbed">Heavy / oversized</string>
+<string name="capacity_heavy_truck">Up to 10 tons</string>
+<string name="capacity_trailer">Bulk haulage</string>
+<string name="capacity_lowbed">Heavy equipment</string>
+<string name="capacity_tanker">Liquids</string>
+<string name="capacity_container_truck">Containers</string>
+<string name="capacity_crane_truck">Crane lifts</string>
+<string name="capacity_other">Other</string>
+
+<!-- Navigation -->
+<string name="nav_account">Account</string>
 </resources>

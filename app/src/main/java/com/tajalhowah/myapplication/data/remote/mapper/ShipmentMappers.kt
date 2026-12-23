@@ -221,6 +221,8 @@ fun BidDto.toDomain(): Bid = Bid(
     driverCompletedShipments = driverCompletedShipments,
     driverName = driverName,
     driverVehiclePlate = driverVehiclePlate,
+    driverIsVerified = driverIsVerified,
+    driverRecentCancellationRate = driverRecentCancellationRate,
 )
 
 fun Bid.toDto(): BidDto = BidDto(
@@ -243,4 +245,6 @@ fun Bid.toDto(): BidDto = BidDto(
     driverCompletedShipments = driverCompletedShipments,
     driverName = driverName,
     driverVehiclePlate = driverVehiclePlate,
+    driverIsVerified = driverIsVerified,
+    driverRecentCancellationRate = driverRecentCancellationRate,
 )
