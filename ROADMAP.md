@@ -1,200 +1,120 @@
-# Sawt Bridge Cargo Shipment — Project Roadmap & Agent Handoff
+# Cargo & Winch App — Project Roadmap & Agent Handoff
 
 **Repo:** `kareemelbayaa/SawtBridgeCargoShipment`
-**Baseline commit:** `ac876fe` (`feat(driver): add start trip confirmation flow, external maps navigation, and seeded assigned shipment`)
-**Current package ID:** `com.tajalhowah.myapplication` *(to be renamed before Play Store upload)*
-**Brand slogan:** EN: `Ship smarter. Arrive faster.` | AR: `اشحن أذكى. اوصل أسرع.`
+**Latest verified commit:** `4d7426a` (`feat: Sprint 1 Stage 1 Build Hardening`)
+**Current package ID:** `com.tajalhowah.myapplication` *(paused — rename once after final brand name is locked, BEFORE Firebase/Play Console)*
+**Working slogan:** EN: `Ship smarter. Arrive faster.` | AR: `اشحن أذكى. اوصل أسرع.`
+**Current status:** Sprint 1 complete → **Next: Sprint 2A**
 
 ---
 
 ## Agent Rules (Read Before Editing)
-- **ONLY edit files under `app/src/main/`** — `app/build.gradle.kts` `sourceSets` ignores `src/customer/` and `src/driver/`.
+- **Scope:** Edit only `app/src/main/` (plus `app/build.gradle.kts` / `.github/` when explicitly scoped). Never recreate `src/customer/` or `src/driver/`.
 - **Do NOT run `find /`.** Only inspect `./app/`.
 - **Do NOT pipe Gradle output** through `tail` or `head`. Run commands directly.
+- **Do NOT rename `applicationId`, `namespace`, or Kotlin packages** until the final brand name is locked.
 - **Do NOT break these working pieces:**
-    - `MainActivity.kt`: `AppCompatActivity`, `installSplashScreen()`, `enableEdgeToEdge()`, and `CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides this)`.
-    - `themes.xml` & `values-night/themes.xml`: `Theme.AppCompat.Light.NoActionBar` / `Theme.AppCompat.NoActionBar` parent.
-    - `BrandSplashScreen.kt`: full animated splash (approaching truck, flashing headlights, alternating beacons, upright bridge triangle, animated `app_name` + `app_slogan`, bottom amber sweep bar).
-    - `VehicleIconMapper.kt` (all 11 `VehicleType` icons).
-    - `rejectBid` flow (`RejectBidUseCase` -> `ShipmentDetailsViewModel` -> `ShipmentDetailsScreen`).
-    - Driver workflow: no "Live Tracking" button for drivers; `Start Trip` button -> embedded route map -> **Open in Google Maps** FAB (`<queries>` in `AndroidManifest.xml`).
-    - `values/strings.xml` keeps ONLY two intentional Arabic switcher labels: `language` (`Language / اللغة`) and `arabic` (`العربية`).
+  - `MainActivity.kt`: `AppCompatActivity`, `installSplashScreen()`, `enableEdgeToEdge()`, `CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides this)`.
+  - `themes.xml` & `values-night/themes.xml`: `Theme.AppCompat.Light.NoActionBar` / `Theme.AppCompat.NoActionBar` parent.
+  - `BrandSplashScreen.kt`: animated truck, flashing headlights, alternating beacons, upright bridge triangle, `app_name` + `app_slogan`, bottom amber sweep bar.
+  - `VehicleIconMapper.kt` (all 11 `VehicleType` icons).
+  - `rejectBid` flow (`RejectBidUseCase` -> `ShipmentDetailsViewModel` -> `ShipmentDetailsScreen`).
+  - Driver workflow: no "Live Tracking" button for drivers; `Start Trip` -> embedded route map -> **Open in Google Maps** FAB (`<queries>` in `AndroidManifest.xml`).
+  - `values/strings.xml` keeps ONLY two intentional Arabic switcher labels: `language` (`Language / اللغة`) and `arabic` (`العربية`).
 - **Keep existing Hilt, Retrofit, osmdroid, and domain architecture intact.**
-- **Verify every phase with:**
-    - `./gradlew :app:testDebugUnitTest --no-daemon`
-    - `./gradlew :app:compileDebugKotlin --no-daemon`
-    - `./gradlew :app:assembleDebug --no-daemon`
+- **Verify every sprint with:**
+  - `./gradlew :app:testDebugUnitTest :app:compileDebugKotlin :app:assembleDebug --no-daemon`
+  - If Hilt/KSP throws `NoClassDefFoundError: *_GeneratedInjector`, rebuild with `--no-build-cache --no-configuration-cache` and reinstall APK cleanly.
 
 ---
 
-## Already Complete (Do NOT Redo)
-- [x] Animated `BrandSplashScreen.kt` rewritten & wired in `MainActivity.kt` (`bg_splash_hero`).
-- [x] Adaptive launcher icon, `ic_sawt_logo_mark`, `ic_empty_cargo`, `ic_error_route`, `illu_home_bridge`, `ic_stat_sawt_truck` notification icon.
-- [x] `VehicleIconMapper.kt` + all 11 `ic_vehicle_*.xml` icons created & wired.
-- [x] `ic_nav_home.xml` present in `res/drawable/`.
-- [x] `AuthRepository` injected in `CreateShipmentViewModel` & `ShipmentsViewModel` (no `"cust-demo"` UI fallbacks).
-- [x] `DriverMyShipmentsViewModel` uses `flatMapLatest` (no `"driver-demo-1"` fallback).
-- [x] `LocationPickerScreen` wired into `CustomerNavHost`.
-- [x] `ShipmentDetailsViewModel` cancellable `load()`, `Money.ofMajor(...)` rounding, and `rejectBid`.
-- [x] `InMemoryAuthRepository` persists accounts via `SharedPreferences` (demo only).
-- [x] `TrackingScreen.kt` `step.labelEn` bug fixed.
-- [x] `values/strings.xml` has 0 duplicate keys with `values/strings_additions.xml`.
+## Stage 0–1 — Completed Foundation (Do NOT Redo)
+- [x] Repo cleanup: deleted `drawables-pack/`, `.artifacts/`, `handle-work.md`, `DRIVER_TRIP_NAVIGATION_CHANGES.md`, and 13 dead files in `app/src/customer/` & `app/src/driver/`.
+- [x] Localization parity: EN/AR strings 202/202 in sync, zero duplicates, all 7 domain enums use `LocaleHelper.isArabicLocale()`, `Formatters.kt` uses dynamic locale, hardcoded Arabic replaced.
+- [x] Assets & UI polish: `BrandSplashScreen.kt`, adaptive launcher icon, `ic_stat_sawt_truck`, `VehicleIconMapper.kt` (11 icons), all 33/33 drawables wired, dark-mode map filter fixed, unused template colors removed.
+- [x] Architecture hardening (`4d7426a`): `BuildConfig.USE_DEMO_DATA` + `BuildConfig.API_BASE_URL`, debug-only HTTP body logging, `object DataModule` with `Lazy<>` switching between `InMemory*` and `Retrofit*`.
+- [x] Encrypted local session store: `SessionStoreImpl` uses `EncryptedSharedPreferences` (`InMemoryAuthRepository` remains demo-only until Stage 4).
+- [x] GitHub Actions CI: `.github/workflows/android-ci.yml` (`master`/`main`, Temurin 17, `testDebugUnitTest` + `assembleDebug`).
+  - [ ] **Manual check:** confirm the first CI run is green (switch `java-version` to `21` if JDK 17 conflicts with AGP 9.5 / SDK 37).
 
 ---
 
-## P0 — Clean Repo & Finish UI/Localization (Do First)
+## Stage 2 — Android UX, Auth & KYC (Finish Before Backend)
+*Build against `BuildConfig.USE_DEMO_DATA` first so every screen is testable on a real phone before spending on servers/SMS. Skip legacy password eye-toggle fixes (replaced by 2B).*
 
-### 1. Repo Hygiene & Dead Code Removal
-- [ ] Move `drawables-pack/store/play_feature_graphic.jpg` **outside** the git repo (save for Play Console).
-- [x] Delete temp/bloat folders & files from git:
-    - `drawables-pack/` (2.8 MB duplicate binaries — larger than `app/` at 2.3 MB)
-    - `.artifacts/`
-    - `handle-work.md`
-    - `DRIVER_TRIP_NAVIGATION_CHANGES.md`
-- [x] Delete the **13 dead duplicate Kotlin files** in `app/src/customer/` and `app/src/driver/` (not compiled by Gradle; confuse AI tools).
-- [x] Remove unused template colors (`Purple80`, `PurpleGrey80`, `Pink80`, `Purple40`, `PurpleGrey40`, `Pink40`) from `app/src/main/java/com/tajalhowah/myapplication/ui/theme/Color.kt`.
+### Sprint 2A — Onboarding, Account & 3-Tab Navigation
+- [ ] `OnboardingStore` (`DataStore<Preferences>`, already in `app/build.gradle.kts:79`) with `completedFlow`, `markCompleted()`, and `reset()`.
+- [ ] 3-slide `HorizontalPager` `OnboardingScreen` (Cargo bidding, 3-tap Winch, Live Tracking & Verified Drivers) with Skip / Next / Get Started.
+- [ ] Shared `AccountScreen`: avatar, name, phone/email, role badge, driver KYC status placeholder, `LocaleHelper` toggle, Replay Walkthrough, Sign Out, and placeholder **Delete Account** row (wired in Stage 4/5).
+- [ ] Upgrade both `CustomerNavHost` (`Home`, `Shipments`, `Account`) and `DriverNavHost` (`Available`, `Shipments`, `Account`) to 3 bottom tabs.
 
-### 2. Fix In-App Language Switching (6 of 7 Enums)
-Switch `.label` getters from `java.util.Locale.getDefault()` to `com.tajalhowah.myapplication.ui.components.LocaleHelper.isArabicLocale()` (matching `ShipmentStatus.label` in `ShipmentEnums.kt:39`):
-- [x] `domain/model/AuthSession.kt:15` (`UserRole`)
-- [x] `domain/model/Bid.kt:67` (`BidStatus`)
-- [x] `domain/model/ShipmentEnums.kt:56` (`CargoType`)
-- [x] `domain/model/ShipmentEnums.kt:73` (`VehicleType`)
-- [x] `domain/model/ShipmentEnums.kt:84` (`PaymentMethod`)
-- [x] `domain/model/ShipmentEnums.kt:97` (`PaymentStatus`)
-- [x] `domain/model/ShipmentEnums.kt:107` (`Urgency`)
+### Sprint 2B — Phone-First Unified Auth (Sign Up & Sign In)
+- [ ] Single `+20` E.164 phone input → 6-digit OTP (paste/autofill, 60s resend timer) → smart routing:
+  - Existing users → straight to Home.
+  - New users → role picker (`Customer` / `Driver`) + profile completion.
+- [ ] Pluggable `PhoneAuthProvider` interface with `FakePhoneAuthProvider` (demo OTP `123456`) gated by `BuildConfig.USE_DEMO_DATA`, ready for Firebase Phone Auth or Spring Boot SMS OTP swap.
+- [ ] Standardize Western digits (`0–9`) for phone, OTP, 14-digit National ID, license plates, and EGP prices even in Arabic mode.
 
-### 3. Fix String Parity & Hardcoded Arabic in UI/ViewModels
-- [x] Add `<string name="english">English</string>` to `app/src/main/res/values/strings.xml` (already in `values-ar/strings.xml`).
-- [x] Replace hardcoded Arabic text with `stringResource(...)` / `@StringRes` / `LocaleHelper.isArabicLocale()`:
-    - [x] `ui/map/MapView.kt` (lines 132–133, 178–179, remaining marker titles — 15 lines)
-    - [x] `ui/details/ShipmentDetailsViewModel.kt` (13 lines)
-    - [x] `ui/create/CreateShipmentViewModel.kt` (12 lines)
-    - [x] `ui/auth/AuthViewModel.kt` (7 lines)
-    - [x] `ui/details/ShipmentDetailsScreen.kt` (line 156 `"إلغاء من قبل العميل"`, line 521 `"سائق"`)
-    - [x] `ui/shipments/ShipmentsScreen.kt` (line 62 `contentDescription = "إضافة شحنة"`)
-    - [x] `ui/components/SharedComponents.kt` (2 lines), `ui/components/Formatters.kt` (2 lines)
-    - [x] `ui/driver/DriverAvailableViewModel.kt` (1 line), `ui/shipments/ShipmentsViewModel.kt` (1 line)
+### Sprint 2C — Driver KYC Verification (`الرقم القومي` + `رخصة القيادة`)
+- [ ] **Required to bid / accept jobs:**
+  - National ID (`الرقم القومي`): front & back + 14-digit format check.
+  - Driver's License (`رخصة القيادة`): front & back + expiry date picker (30-day amber / expired red warnings).
+- [ ] **Optional at soft launch:** Vehicle Registration (`رخصة المركبة` front/back) — post-soft-launch mandatory candidate.
+- [ ] **Passive selfie / liveness:** post-soft-launch only.
+- [ ] **Access rule:** Unverified/pending drivers browse available loads **read-only**; cannot bid or accept winch jobs until `verification_status == APPROVED`.
+- [ ] **UX:** ID-frame camera overlay + `PickVisualMedia` gallery fallback, client-side JPEG compression (`<= 1280px`, ~75% quality) for weak 4G, `PENDING_REVIEW` waiting room (2–4h SLA + WhatsApp support bridge after repeated rejections), per-document rejection reasons with targeted **Retake**, and **Verified Driver** badge + rating/trip count on `BidCard`.
 
-### 4. Wire the 11 Remaining Unreferenced Drawables
-- [x] Bottom nav icons:
-    - [x] `CustomerNavHost.kt`: `R.drawable.ic_nav_home` (Home) & `R.drawable.ic_nav_shipments` (Shipments)
-    - [x] `DriverNavHost.kt`: `R.drawable.ic_nav_available` (Available) & `R.drawable.ic_nav_shipments` (My Shipments)
-- [x] Map markers (`ui/map/MapView.kt`):
-    - [x] Replace manual Canvas pins with `ContextCompat.getDrawable(...)` for `R.drawable.ic_pin_pickup`, `R.drawable.ic_pin_dropoff`, and `R.drawable.ic_marker_truck`.
-    - [x] Apply dark-mode `ColorMatrixColorFilter` to osmdroid tiles when `isSystemInDarkTheme()`.
-- [x] Cargo icons:
-    - [x] `ui/create/CreateShipmentScreen.kt`: `R.drawable.ic_cargo_box` (`CargoType` chips), `R.drawable.ic_cargo_heavy` (weight input), `R.drawable.ic_cargo_fragile` (fragile switch).
-    - [x] `ui/details/ShipmentDetailsScreen.kt`: `R.drawable.ic_cargo_heavy` (weight row), `R.drawable.ic_cargo_fragile` (when `isFragile`).
-- [x] Empty-state illustrations:
-    - [x] `ui/shipments/ShipmentsScreen.kt`: `R.drawable.illu_empty_shipments` (`180.dp`, `RoundedCornerShape(16.dp)`).
-    - [x] `ui/details/ShipmentDetailsScreen.kt`: `R.drawable.illu_empty_bids` (`160.dp`, `RoundedCornerShape(16.dp)`) when `no_bids_yet`.
-
-### 5. Bundle Brand Fonts (Optional P0/P1)
-- [ ] Add static TTFs to `app/src/main/res/font/` for `Plus Jakarta Sans` (EN) and `IBM Plex Sans Arabic` (AR) and wire them in `ui/theme/Type.kt` with `fontFeatureSettings = "tnum"` on numeric prices/weights/ETAs.
+### Sprint 2D — Unified Shipments, Driver Trip Map & Fonts
+- [ ] **Unified Shipments screen:** remove top status tabs; single smart-sorted scrolling feed (active → pending bids → open → completed) with status badge + quick action per card.
+- [ ] **Full-screen Driver Trip Map:** slide-to-confirm status action sheet (`Start Trip` → `Arrived` → `In Transit` → `Delivered`) + Google Maps navigation FAB.
+- [ ] **Active-trip actions:** one-tap **Call / WhatsApp** + **Report Issue / SOS** button; clear cancellation reason codes.
+- [ ] **Driver earnings summary:** compact *Today / This Week* earnings + completed trips card.
+- [ ] **Weak-4G resilience:** draft auto-save / retry banner for shipment posting, bidding, and trip status updates.
+- [ ] **Bundle brand fonts:** static TTFs in `app/src/main/res/font/` for `Plus Jakarta Sans` (EN) & `IBM Plex Sans Arabic` (AR) wired in `ui/theme/Type.kt` with `fontFeatureSettings = "tnum"` on numeric prices/weights/ETAs.
 
 ---
 
-## P1 — Identity, CI & Build Reliability (Before External Sharing)
-- [ ] **Rename `applicationId` & `namespace`** from template `com.tajalhowah.myapplication` (e.g., to `com.sawtbridge.cargo`) — Google Play permanently locks `applicationId` on first upload. **PAUSED** until final Cargo+Winch brand name is locked (must happen BEFORE Firebase/Play Console).
-- [x] **Add GitHub Actions CI** (`.github/workflows/android-ci.yml`) running `./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon` on every push/PR so broken builds never land on `main`.
-- [x] **Add `BuildConfig.USE_DEMO_DATA` flag** + `BuildConfig.API_BASE_URL` so `DataModule.kt` / `NetworkModule.kt` can cleanly toggle between fake in-memory data sources and real Retrofit/remote implementations (commit `4d7426a`).
-- [ ] **Verify Hilt/KSP clean build**: if `NoClassDefFoundError: *_GeneratedInjector` reappears, rebuild with `--no-build-cache --no-configuration-cache` and reinstall APK cleanly.
+## Stage 3 — Book Winch Vertical
+- [ ] Urgent 3-tap roadside tow flow reusing `FLATBED` / `LOWBED` / `CRANE_TRUCK` (`ServiceType = CARGO | WINCH`).
+- [ ] Pickup pin → destination/repair shop → vehicle condition & instant dispatch.
+- [ ] **Cancellation / no-show policy:** define free cancel window vs. driver-en-route protection rules for both Cargo and Winch.
 
 ---
 
-## P2 — Prototype -> Real Two-Sided Marketplace
-- [ ] **Connect a real backend**: `DataModule.kt` currently binds `InMemoryShipmentDataSource`, `InMemoryBidDataSource`, and `InMemoryAuthRepository`, and `NetworkModule.kt:33` points to placeholder `https://api.sawtbridge.example/v1/`. Stand up the real REST/WebSocket backend matching `SawtBridgeApi.kt` (or choose Firebase/Supabase).
-- [ ] **Replace demo `SharedPreferences` auth** with real hashed authentication + token storage/refresh using `security-crypto` / Keystore.
-- [ ] **Live driver GPS foreground service** during `IN_TRANSIT` / `OUT_FOR_DELIVERY` (using `R.drawable.ic_stat_sawt_truck` notification icon) + runtime permission rationale.
-- [ ] **Push notifications (FCM)** for core marketplace loop: new bid, bid accepted/rejected, trip started, arrived/delivered.
-- [ ] **Trust & marketplace polish**:
-    - [ ] Driver rating & completed-trip count on `BidCard`.
-    - [ ] Proof-of-delivery photo or confirmation PIN before marking `DELIVERED`.
-    - [ ] One-tap Call / WhatsApp action on active trips.
+## Brand Lock & Package Rename Gate (Before Firebase / Play Console)
+- [ ] Pick final Cargo + Winch brand name and confirm live `.com` / `.app` / `.eg` availability at registrar checkout.
+- [ ] One-time rename of `applicationId`, `namespace`, Kotlin packages, `app_name`, and Firebase/Play branding.
+- [ ] Regenerate & save `play_feature_graphic.jpg` (1024×500) and store screenshots with the final brand (old `drawables-pack/` graphic is no longer in git).
 
 ---
 
-## P3 — Google Play Ship Gate
-- [ ] Real-device QA pass (API 24–30 + Android 12+) in Light/Dark and EN (LTR) / AR (RTL).
-- [ ] Configure release keystore & signing config (never commit keystores or passwords).
-- [ ] Review `android:allowBackup` and `backup_rules.xml` so auth tokens are never backed up.
-- [ ] Review `compileSdk` / `targetSdk` (`37`) stability with Play Console requirements.
-- [ ] Publish Privacy Policy covering foreground/background location & account data.
-- [ ] Upload `play_feature_graphic.jpg` (1024x500 crop) and store screenshots.
+## Stage 4 — Spring Boot 3 + Kotlin Backend (Separate Repo)
+*Separate repo with `docker-compose.yml` for local PostgreSQL + PostGIS, matching `SawtBridgeApi.kt` DTOs.*
+- [ ] **Auth & Security:** SMS OTP verification + JWT access/refresh tokens (`security-crypto` / Keystore on Android), rate limiting, and **Account Deletion** endpoint.
+- [ ] **KYC & Admin:** `driver_verifications` Flyway table (`UNVERIFIED → PENDING_REVIEW → APPROVED / REJECTED`), private object storage (S3/R2/GCS) with short-lived signed URLs (never public buckets), masked National IDs in public responses, admin review endpoints (`GET / approve / reject`), and 30d/7d license-expiry FCM reminders.
+- [ ] **Smart Filtered Wave Dispatch (NOT city-wide blast):**
+  - Hard eligibility filters: `verification_status == APPROVED`, `online == true`, matching `vehicle_type` (or winch-capable & free for `WINCH`), PostGIS `ST_DWithin` real GPS radius, anti-spam rate limiting.
+  - **`CARGO` waves:** Wave 1 (0–2 min, top 15–30 in 10–15 km ranked by distance 50% / response 20% / rating 15% / idle fairness 15%), Wave 2 (2–5 min, 35–50 km if `< 3` bids), Wave 3 (5–15 min, full city/corridor if `< 3` bids); auto-stop at `>= 5` bids, accepted, or cancelled.
+  - **`WINCH` urgent waves:** Free winch-capable trucks only — Wave 1 (0–30 s, nearest 5–10 in 5–10 km), Wave 2 (30–90 s, 15–30 km, high-priority FCM + deep link).
+  - Configurable soft-launch mode (generous radii/caps for first 10–20 drivers, tightened via config as fleet grows).
+- [ ] **Real-time & Push:** WebSocket (STOMP) live GPS updates + FCM with separate Android notification channels (*Urgent Winch* high-priority, *New Bids*, *Trip Updates*, *KYC/Expiry*) and tap-to-open deep links.
+- [ ] **Payments rule (soft launch):** Cash-to-driver + **0% commission** (optional manual Instapay / Vodafone Cash settlement ledger). Online payment gateway deferred post-soft-launch.
 
 ---
 
-## Product Decisions (Finalized — Do Not Modify Code, Document Only)
-
-### 1. Phone-First Unified Auth (Sign Up & Sign In) — Stage 2
-- **Flow:** Single `+20` E.164 phone input → 6-digit OTP verification (paste/autofill, 60s resend timer) → smart routing:
-  - Existing users → straight to home
-  - New users → role picker (`Customer` vs `Driver`) + profile completion
-- **Architecture:** Pluggable `PhoneAuthProvider` interface with:
-  - `FakePhoneAuthProvider` (demo OTP `123456`) gated by `BuildConfig.USE_DEMO_DATA`
-  - Ready for Firebase Phone Auth or Spring Boot SMS OTP swap
-
-### 2. Driver KYC Verification (`الرقم القومي` + `رخصة القيادة`) — Stage 2
-- **Required for bidding/accepting jobs:**
-  - National ID (`الرقم القومي`): front & back + 14-digit format check
-  - Driver's License (`رخصة القيادة`): front & back + expiry date picker (30-day amber / expired red warnings)
-- **Optional at soft launch:** Vehicle Registration (`رخصة المركبة` front/back) — clearly noted as post-soft-launch mandatory candidate
-- **Passive selfie/liveness:** Post-soft-launch only
-- **Access rule:** Unverified/pending drivers CAN browse available loads **read-only**, but CANNOT place bids or accept winch jobs until `status == APPROVED`
-- **UX details:**
-  - ID-frame camera overlay + `PickVisualMedia` gallery fallback
-  - Client-side JPEG compression (≤ 1280px, ~75% quality) for weak 4G
-  - Transparent `PENDING_REVIEW` waiting room (2–4h SLA + WhatsApp support bridge after repeated rejections)
-  - Per-document rejection reasons with targeted **Retake**
-  - **Verified Driver** badge on `BidCard`
-- **Backend/Security (Stage 4):**
-  - Private object storage (S3/R2/GCS) with short-lived signed URLs (never public buckets)
-  - Masked National IDs (never expose full IDs in public responses)
-  - `driver_verifications` Flyway table (`UNVERIFIED → PENDING_REVIEW → APPROVED / REJECTED`)
-  - Admin review endpoints (`GET / approve / reject`)
-  - Scheduled 30-day / 7-day license-expiry FCM reminders
-
-### 3. Smart Filtered Wave Dispatch Algorithm (NOT City-Wide Blast) — Stage 4
-- **Replace** any "notify all drivers in the city" notes with:
-  - **Hard eligibility filters:** `verification_status == APPROVED`, `online == true`, matching `vehicle_type` (or winch-capable & free for `WINCH`), PostGIS `ST_DWithin` real GPS radius (not city string), anti-spam rate limiting
-  - **`CARGO` expanding waves:**
-    - Wave 1 (0–2 min): top 15–30 within 10–15 km ranked by distance 50% / response rate 20% / rating 15% / idle fairness 15%
-    - Wave 2 (2–5 min): if `< 3` bids, 35–50 km
-    - Wave 3 (5–15 min): if still `< 3` bids, full city/corridor
-    - Auto-stop at `>= 5` bids, accepted, or cancelled
-  - **`WINCH` urgent waves:** Free winch-capable trucks only
-    - Wave 1 (0–30 s): nearest 5–10 within 5–10 km
-    - Wave 2 (30–90 s): 15–30 km, high-priority FCM push & deep link
-  - **Configurable soft-launch mode:** Generous radii/wave caps for first 10–20 drivers, tightened via config as fleet grows
-
-### 4. Preserved Existing Stage 0–5 Items
-- Unified status-free-tabs Shipments screen
-- Full-screen Driver Trip Map with slide-to-confirm status action sheet + Google Maps FAB
-- Onboarding Walkthrough via `DataStore`
-- Book Winch 3-tap flow
-- Spring Boot 3 + Kotlin + PostgreSQL/PostGIS + WebSocket + FCM backend
-- Rename `applicationId` before Firebase/Play Console
-- Soft Launch metrics
-
----
-
-## Current Checkpoint (2026-12-23)
-
-**Latest verified commit:** `4d7426a` (Sprint 1 complete: BuildConfig flags, debug-only HTTP logging, object DataModule with Lazy<> switching, GitHub Actions CI).
-
-**Agreed order:**
-1. **Finish Sprint 2 (Android UI)** first:
-   - `2A` Onboarding + 3-tab nav + Account → `2B` Phone-First OTP → `2C` Driver KYC + read-only gate → `2D` Unified Shipments + Driver Trip Map + TTF fonts
-2. **Stage 3** Book Winch
-3. **Name Lock & Package Rename** (before Firebase/Play Console)
-4. **Stage 4** Spring Boot 3 + Kotlin + PostGIS backend (separate repo with docker-compose)
-
-**Note:** Check the first GitHub Actions CI run in the Actions tab (switch `java-version` to `21` if JDK 17 complains about AGP 9.5 / SDK 37).
-
-**Skip legacy password eye-toggle fix** (replaced by Sprint 2B Phone OTP).
+## Stage 5 — Soft Launch & Google Play Ship Gate
+- [ ] **Foreground-only location:** GPS foreground service during active trips (`R.drawable.ic_stat_sawt_truck` icon) with runtime rationale — avoid `ACCESS_BACKGROUND_LOCATION` at soft launch to prevent Play review delays.
+- [ ] **Proof of Delivery:** confirmation PIN or delivery photo before marking `DELIVERED`.
+- [ ] **Release & Compliance:** release keystore & signing (never commit secrets), R8 check, `android:allowBackup="false"` / `backup_rules.xml`, confirm `compileSdk` / `targetSdk` (`37`) stability for Play Console, Crashlytics, Privacy Policy (location + KYC IDs), and **in-app + web Account Deletion**.
+- [ ] **Real-device QA:** API 24–30 + Android 12+ in Light/Dark and EN (LTR) / AR (RTL) on weak 4G.
+- [ ] **Soft launch scope:** 1 corridor, 10–20 trusted drivers, 20–50 shippers.
+- [ ] **Soft-launch KPIs:**
+  - Median time to first bid: `< 3 min` (`CARGO`), `< 90 s` (`WINCH`).
+  - Driver KYC review SLA: `< 4 hours`.
+  - Track bid-to-accept rate and trip completion rate.
+  - Crash-free sessions: `>= 99.5%`.
 
 ---
 
 ## Quick Resume Command for Tomorrow
-Read `ROADMAP.md` and start **Sprint 2A** (DataStore `OnboardingStore`, 3-slide `HorizontalPager` `OnboardingScreen`, shared `AccountScreen`, and 3-tab bottom nav in `CustomerNavHost` & `DriverNavHost` — keeping EN/AR strings 1:1 in sync and package name untouched). Run `./gradlew :app:testDebugUnitTest :app:compileDebugKotlin :app:assembleDebug --no-daemon` when done.
+Read `ROADMAP.md` and start **Sprint 2A** (`OnboardingStore` via DataStore, 3-slide `HorizontalPager` `OnboardingScreen`, shared `AccountScreen`, and 3-tab bottom nav in `CustomerNavHost` & `DriverNavHost` — keeping EN/AR strings 1:1 in sync and package name untouched). Run `./gradlew :app:testDebugUnitTest :app:compileDebugKotlin :app:assembleDebug --no-daemon` when done.
