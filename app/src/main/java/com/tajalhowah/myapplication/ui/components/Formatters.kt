@@ -10,7 +10,6 @@ import java.util.Date
 import java.util.Locale
 
 object Formatters {
-    private val defaultLocale = Locale.getDefault()
     private val arabicEgypt = Locale.forLanguageTag("ar-EG")
 
     private fun isAr(): Boolean = com.tajalhowah.myapplication.ui.components.LocaleHelper.isArabicLocale()

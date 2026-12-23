@@ -201,4 +201,28 @@
     <string name="route_to_dropoff">الطريق إلى موقع التسليم</string>
     <string name="open_in_google_maps">فتح في خرائط جوجل</string>
     <string name="start_trip">بدء الرحلة</string>
+
+<!-- Units -->
+<string name="unit_weight_kg">كجم</string>
+<string name="unit_distance_km">كم</string>
+
+<!-- Shipment Details -->
+<string name="shipment_not_found">الشحنة غير موجودة</string>
+
+<!-- Bid -->
+<string name="bid_placed_msg">تم تقديم العرض بنجاح</string>
+<string name="error_invalid_bid_amount">قيمة العرض غير صحيحة</string>
+
+<!-- Status -->
+<string name="status_updated_msg">تم تحديث الحالة بنجاح</string>
+
+<!-- Auth -->
+<string name="error_login_failed">فشل تسجيل الدخول</string>
+<string name="error_name_required">الاسم مطلوب</string>
+<string name="error_confirm_password_required">تأكيد كلمة المرور مطلوب</string>
+<string name="error_passwords_do_not_match">كلمتا المرور غير متطابقتين</string>
+<string name="error_vehicle_type_required">اختر نوع المركبة للسائق</string>
+<string name="error_register_failed">فشل إنشاء الحساب</string>
+<string name="cancel_reason_customer">إلغاء من قبل العميل</string>
+<string name="driver">سائق</string>
 </resources>
