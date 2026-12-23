@@ -128,3 +128,63 @@ Switch `.label` getters from `java.util.Locale.getDefault()` to `com.tajalhowah.
 ## Quick Resume Command for Tomorrow
 Tell Claude or Gemini:
 > "Read `ROADMAP.md` and complete **P0** item by item, obeying all Agent Rules at the top. Run `./gradlew :app:testDebugUnitTest :app:compileDebugKotlin :app:assembleDebug --no-daemon` when done and check off each completed box."
+
+---
+
+## Product Decisions (Finalized — Do Not Modify Code, Document Only)
+
+### 1. Phone-First Unified Auth (Sign Up & Sign In) — Stage 2
+- **Flow:** Single `+20` E.164 phone input → 6-digit OTP verification (paste/autofill, 60s resend timer) → smart routing:
+  - Existing users → straight to home
+  - New users → role picker (`Customer` vs `Driver`) + profile completion
+- **Architecture:** Pluggable `PhoneAuthProvider` interface with:
+  - `FakePhoneAuthProvider` (demo OTP `123456`) gated by `BuildConfig.USE_DEMO_DATA`
+  - Ready for Firebase Phone Auth or Spring Boot SMS OTP swap
+
+### 2. Driver KYC Verification (`الرقم القومي` + `رخصة القيادة`) — Stage 2
+- **Required for bidding/accepting jobs:**
+  - National ID (`الرقم القومي`): front & back + 14-digit format check
+  - Driver's License (`رخصة القيادة`): front & back + expiry date picker (30-day amber / expired red warnings)
+- **Optional at soft launch:** Vehicle Registration (`رخصة المركبة` front/back) — clearly noted as post-soft-launch mandatory candidate
+- **Passive selfie/liveness:** Post-soft-launch only
+- **Access rule:** Unverified/pending drivers CAN browse available loads **read-only**, but CANNOT place bids or accept winch jobs until `status == APPROVED`
+- **UX details:**
+  - ID-frame camera overlay + `PickVisualMedia` gallery fallback
+  - Client-side JPEG compression (≤ 1280px, ~75% quality) for weak 4G
+  - Transparent `PENDING_REVIEW` waiting room (2–4h SLA + WhatsApp support bridge after repeated rejections)
+  - Per-document rejection reasons with targeted **Retake**
+  - **Verified Driver** badge on `BidCard`
+- **Backend/Security (Stage 4):**
+  - Private object storage (S3/R2/GCS) with short-lived signed URLs (never public buckets)
+  - Masked National IDs (never expose full IDs in public responses)
+  - `driver_verifications` Flyway table (`UNVERIFIED → PENDING_REVIEW → APPROVED / REJECTED`)
+  - Admin review endpoints (`GET / approve / reject`)
+  - Scheduled 30-day / 7-day license-expiry FCM reminders
+
+### 3. Smart Filtered Wave Dispatch Algorithm (NOT City-Wide Blast) — Stage 4
+- **Replace** any "notify all drivers in the city" notes with:
+  - **Hard eligibility filters:** `verification_status == APPROVED`, `online == true`, matching `vehicle_type` (or winch-capable & free for `WINCH`), PostGIS `ST_DWithin` real GPS radius (not city string), anti-spam rate limiting
+  - **`CARGO` expanding waves:**
+    - Wave 1 (0–2 min): top 15–30 within 10–15 km ranked by distance 50% / response rate 20% / rating 15% / idle fairness 15%
+    - Wave 2 (2–5 min): if `< 3` bids, 35–50 km
+    - Wave 3 (5–15 min): if still `< 3` bids, full city/corridor
+    - Auto-stop at `>= 5` bids, accepted, or cancelled
+  - **`WINCH` urgent waves:** Free winch-capable trucks only
+    - Wave 1 (0–30 s): nearest 5–10 within 5–10 km
+    - Wave 2 (30–90 s): 15–30 km, high-priority FCM push & deep link
+  - **Configurable soft-launch mode:** Generous radii/wave caps for first 10–20 drivers, tightened via config as fleet grows
+
+### 4. Preserved Existing Stage 0–5 Items
+- Unified status-free-tabs Shipments screen
+- Full-screen Driver Trip Map with slide-to-confirm status action sheet + Google Maps FAB
+- Onboarding Walkthrough via `DataStore`
+- Book Winch 3-tap flow
+- Spring Boot 3 + Kotlin + PostgreSQL/PostGIS + WebSocket + FCM backend
+- Rename `applicationId` before Firebase/Play Console
+- Soft Launch metrics
+
+---
+
+## Quick Resume Command for Tomorrow
+Tell Claude or Gemini:
+> "Read `ROADMAP.md` and complete **P0** item by item, obeying all Agent Rules at the top. Run `./gradlew :app:testDebugUnitTest :app:compileDebugKotlin :app:assembleDebug --no-daemon` when done and check off each completed box."
