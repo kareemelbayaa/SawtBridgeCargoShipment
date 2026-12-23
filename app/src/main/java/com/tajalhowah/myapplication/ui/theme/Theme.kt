@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 
 private val DarkColorScheme = darkColorScheme(
     primary = BridgePrimaryDark,
@@ -13,12 +14,15 @@ private val DarkColorScheme = darkColorScheme(
     onPrimaryContainer = BridgeOnPrimaryContainerDark,
     secondary = BridgeSecondaryDark,
     tertiary = BridgeTertiaryDark,
+    onTertiary = Color(0xFF3E2200),
     background = BridgeBackgroundDark,
     onBackground = BridgeOnSurfaceDark,
     surface = BridgeSurfaceDark,
     onSurface = BridgeOnSurfaceDark,
     surfaceVariant = BridgeSurfaceVariantDark,
     onSurfaceVariant = BridgeOnSurfaceVariantDark,
+    outlineVariant = BridgeSurfaceVariantDark,
+    error = Color(0xFFFFB4AB),
 )
 
 private val LightColorScheme = lightColorScheme(
@@ -35,6 +39,7 @@ private val LightColorScheme = lightColorScheme(
     onSurface = BridgeOnSurface,
     surfaceVariant = BridgeSurfaceVariant,
     onSurfaceVariant = BridgeOnSurfaceVariant,
+    outlineVariant = BridgeSurfaceVariant,
     error = BridgeError,
 )
 
