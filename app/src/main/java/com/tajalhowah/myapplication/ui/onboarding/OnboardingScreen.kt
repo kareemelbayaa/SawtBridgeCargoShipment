@@ -1,32 +1,28 @@
 package com.tajalhowah.myapplication.ui.onboarding
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tajalhowah.myapplication.R
@@ -46,57 +42,55 @@ fun OnboardingScreen(
     val pagerState = rememberPagerState(pageCount = { totalPages })
     val scope = rememberCoroutineScope()
 
-    Column(modifier = modifier.fillMaxSize()) {
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-        ) { page ->
-            val isActive = pagerState.currentPage == page
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                when (page) {
-                    0 -> OnboardingSceneLoadAndCompareBids(isActive = isActive)
-                    1 -> OnboardingSceneUrgentWinch(isActive = isActive)
-                    2 -> OnboardingSceneVerifiedAndCertified(isActive = isActive)
-                    3 -> OnboardingSceneLiveMapAndTripControl(isActive = isActive)
-                    4 -> OnboardingSceneSmartAlerts(isActive = isActive)
-                }
-            }
-        }
+    val illustrations = listOf(
+        R.drawable.illu_onboard_cargo_bids,
+        R.drawable.illu_onboard_winch_rescue,
+        R.drawable.illu_onboard_verified_kyc,
+        R.drawable.illu_onboard_live_tracking,
+        R.drawable.illu_onboard_smart_control,
+    )
 
-        // Animated expanding pill indicator
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 16.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            repeat(totalPages) { index ->
-                val isSelected = pagerState.currentPage == index
-                Box(
-                    modifier = Modifier
-                        .width(if (isSelected) 32.dp else 12.dp)
-                        .height(6.dp)
-                        .background(
-                            if (isSelected) Color(0xFF0F5E68) else Color(0xFF9AD1D9),
-                            shape = RoundedCornerShape(3.dp),
-                        ),
-                )
-            }
-        }
+    val titles = listOf(
+        R.string.onboarding_scene_1_title,
+        R.string.onboarding_scene_2_title,
+        R.string.onboarding_scene_3_title,
+        R.string.onboarding_scene_4_title,
+        R.string.onboarding_scene_5_title,
+    )
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            contentAlignment = Alignment.BottomCenter,
+    val descriptions = listOf(
+        R.string.onboarding_scene_1_desc,
+        R.string.onboarding_scene_2_desc,
+        R.string.onboarding_scene_3_desc,
+        R.string.onboarding_scene_4_desc,
+        R.string.onboarding_scene_5_desc,
+    )
+
+    Surface(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color(0xFF081414))
+            .statusBarsPadding()
+            .navigationBarsPadding(),
+        color = Color(0xFF081414),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
         ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+            // Top overlay bar: counter + Skip button
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                Text(
+                    text = "${pagerState.currentPage + 1} / $totalPages",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF9AD1D9),
+                )
                 if (pagerState.currentPage < totalPages - 1) {
                     TextButton(
                         onClick = {
@@ -104,81 +98,169 @@ fun OnboardingScreen(
                                 pagerState.animateScrollToPage(totalPages - 1)
                             }
                         },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .align(Alignment.End),
                     ) {
                         Text(
                             text = stringResource(R.string.skip),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFFBAC9C7),
+                        )
+                    }
+                } else {
+                    Spacer(modifier = Modifier.width(48.dp))
+                }
+            }
+
+            // Top hero HorizontalPager (weight 0.54f)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(0.54f),
+            ) {
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxSize(),
+                ) { page ->
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        Image(
+                            painter = painterResource(illustrations[page]),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        // Smooth bottom vertical gradient fade into #081414
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .fillMaxHeight(0.4f)
+                                .align(Alignment.BottomCenter)
+                                .background(
+                                    Brush.verticalGradient(
+                                        colors = listOf(Color.Transparent, Color(0xFF081414))
+                                    )
+                                ),
                         )
                     }
                 }
+            }
 
-                when {
-                    pagerState.currentPage < totalPages - 1 -> {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            TextButton(
+            // Bottom panel (weight 0.46f)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(0.46f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    // Bold title
+                    Text(
+                        text = stringResource(titles[pagerState.currentPage]),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color(0xFFF0F7F6),
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                    )
+
+                    // Detailed feature description
+                    Text(
+                        text = stringResource(descriptions[pagerState.currentPage]),
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontSize = 14.5.sp,
+                            lineHeight = 21.sp,
+                        ),
+                        color = Color(0xFFBAC9C7),
+                        textAlign = TextAlign.Center,
+                    )
+                }
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    // Animated expanding pill dots
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        repeat(totalPages) { index ->
+                            val isSelected = pagerState.currentPage == index
+                            val dotWidth by animateDpAsState(
+                                targetValue = if (isSelected) 30.dp else 8.dp,
+                                animationSpec = tween(300),
+                                label = "DotWidth",
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .width(dotWidth)
+                                    .height(8.dp)
+                                    .background(
+                                        color = if (isSelected) Color(0xFFFFB77A) else Color(0xFF9AD1D9).copy(alpha = 0.35f),
+                                        shape = RoundedCornerShape(50.dp),
+                                    ),
+                            )
+                        }
+                    }
+
+                    // Bottom action buttons: Back (on slides 2-5) + Next / Get Started
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (pagerState.currentPage > 0) {
+                            OutlinedButton(
                                 onClick = {
                                     scope.launch {
-                                        pagerState.scrollToPage((pagerState.currentPage - 1).coerceAtLeast(0))
+                                        pagerState.animateScrollToPage(pagerState.currentPage - 1)
                                     }
                                 },
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier
+                                    .weight(0.35f)
+                                    .height(54.dp),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF9AD1D9)),
                             ) {
                                 Text(
                                     text = stringResource(R.string.back),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                )
-                            }
-                            Button(
-                                onClick = {
-                                    scope.launch {
-                                        pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                                    }
-                                },
-                                modifier = Modifier.weight(1f),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.next),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
                                 )
                             }
                         }
-                    }
-                    else -> {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Button(
-                                onClick = {
+
+                        Button(
+                            onClick = {
+                                if (pagerState.currentPage < totalPages - 1) {
+                                    scope.launch {
+                                        pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                                    }
+                                } else {
                                     viewModel.complete()
                                     onComplete()
-                                },
-                                modifier = Modifier.fillMaxWidth().widthIn(min = 200.dp),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.get_started),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                )
-                            }
-                            TextButton(
-                                onClick = onReset,
-                                modifier = Modifier.padding(top = 8.dp),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.replay_walkthrough),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
+                                }
+                            },
+                            modifier = Modifier
+                                .weight(if (pagerState.currentPage > 0) 0.65f else 1f)
+                                .height(54.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF9AD1D9),
+                                contentColor = Color(0xFF00363B),
+                            ),
+                        ) {
+                            Text(
+                                text = if (pagerState.currentPage < totalPages - 1) stringResource(R.string.next) else stringResource(R.string.get_started),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                            )
                         }
                     }
                 }

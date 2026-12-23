@@ -230,10 +230,15 @@
 
 <!-- Onboarding -->
 <string name="onboarding_scene_1_title">Post Cargo &amp; Compare Bids</string>
+<string name="onboarding_scene_1_desc">Post your load in 3 easy steps, receive competitive offers from available drivers, and compare prices or reject any bid anytime — with 0% commission.</string>
 <string name="onboarding_scene_2_title">3-Tap Urgent Winch</string>
+<string name="onboarding_scene_2_desc">Broke down or need heavy lifting? Request a flatbed tow truck, lowbed equipment trailer, or crane in 3 taps and reach the nearest free driver in under 90 seconds.</string>
 <string name="onboarding_scene_3_title">Verified &amp; Certified Trust</string>
+<string name="onboarding_scene_3_desc">Every driver is checked by National ID and driving license before bidding. Verified and Certified badges plus real star ratings and trip counts help you choose safely.</string>
 <string name="onboarding_scene_4_title">Live Map &amp; Trip Control</string>
+<string name="onboarding_scene_4_desc">Follow your shipment live on the map from pickup to dropoff, contact the driver directly, open directions in Google Maps, and update trip status with one safe slide.</string>
 <string name="onboarding_scene_5_title">One Screen, Smart Alerts</string>
+<string name="onboarding_scene_5_desc">Manage all your cargo and winch trips from one clean screen with instant notifications, Arabic and English support, and fast Egyptian +20 phone sign-in.</string>
 <string name="skip">Skip</string>
 <string name="next">Next</string>
 <string name="get_started">Get Started</string>

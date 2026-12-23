@@ -61,7 +61,7 @@ class MainActivity : AppCompatActivity() {
 
                         var showBrandSplash by remember { mutableStateOf(true) }
                         LaunchedEffect(Unit) {
-                            delay(2200L)
+                            delay(5000L)
                             showBrandSplash = false
                         }
 
