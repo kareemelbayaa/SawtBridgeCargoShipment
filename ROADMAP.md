@@ -46,12 +46,12 @@
 
 ### 1. Repo Hygiene & Dead Code Removal
 - [ ] Move `drawables-pack/store/play_feature_graphic.jpg` **outside** the git repo (save for Play Console).
-- [ ] Delete temp/bloat folders & files from git:
+- [x] Delete temp/bloat folders & files from git:
     - `drawables-pack/` (2.8 MB duplicate binaries — larger than `app/` at 2.3 MB)
     - `.artifacts/`
     - `handle-work.md`
     - `DRIVER_TRIP_NAVIGATION_CHANGES.md`
-- [ ] Delete the **13 dead duplicate Kotlin files** in `app/src/customer/` and `app/src/driver/` (not compiled by Gradle; confuse AI tools).
+- [x] Delete the **13 dead duplicate Kotlin files** in `app/src/customer/` and `app/src/driver/` (not compiled by Gradle; confuse AI tools).
 - [x] Remove unused template colors (`Purple80`, `PurpleGrey80`, `Pink80`, `Purple40`, `PurpleGrey40`, `Pink40`) from `app/src/main/java/com/tajalhowah/myapplication/ui/theme/Color.kt`.
 
 ### 2. Fix In-App Language Switching (6 of 7 Enums)
@@ -96,9 +96,9 @@ Switch `.label` getters from `java.util.Locale.getDefault()` to `com.tajalhowah.
 ---
 
 ## P1 — Identity, CI & Build Reliability (Before External Sharing)
-- [ ] **Rename `applicationId` & `namespace`** from template `com.tajalhowah.myapplication` (e.g., to `com.sawtbridge.cargo`) — Google Play permanently locks `applicationId` on first upload.
-- [ ] **Add GitHub Actions CI** (`.github/workflows/android-ci.yml`) running `./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon` on every push/PR so broken builds never land on `main`.
-- [ ] **Add `BuildConfig.USE_DEMO_DATA` flag** so `DataModule.kt` can cleanly toggle between fake in-memory data sources and real Retrofit/remote implementations.
+- [ ] **Rename `applicationId` & `namespace`** from template `com.tajalhowah.myapplication` (e.g., to `com.sawtbridge.cargo`) — Google Play permanently locks `applicationId` on first upload. **PAUSED** until final Cargo+Winch brand name is locked (must happen BEFORE Firebase/Play Console).
+- [x] **Add GitHub Actions CI** (`.github/workflows/android-ci.yml`) running `./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon` on every push/PR so broken builds never land on `main`.
+- [x] **Add `BuildConfig.USE_DEMO_DATA` flag** + `BuildConfig.API_BASE_URL` so `DataModule.kt` / `NetworkModule.kt` can cleanly toggle between fake in-memory data sources and real Retrofit/remote implementations (commit `4d7426a`).
 - [ ] **Verify Hilt/KSP clean build**: if `NoClassDefFoundError: *_GeneratedInjector` reappears, rebuild with `--no-build-cache --no-configuration-cache` and reinstall APK cleanly.
 
 ---
@@ -179,6 +179,22 @@ Switch `.label` getters from `java.util.Locale.getDefault()` to `com.tajalhowah.
 
 ---
 
+## Current Checkpoint (2026-12-23)
+
+**Latest verified commit:** `4d7426a` (Sprint 1 complete: BuildConfig flags, debug-only HTTP logging, object DataModule with Lazy<> switching, GitHub Actions CI).
+
+**Agreed order:**
+1. **Finish Sprint 2 (Android UI)** first:
+   - `2A` Onboarding + 3-tab nav + Account → `2B` Phone-First OTP → `2C` Driver KYC + read-only gate → `2D` Unified Shipments + Driver Trip Map + TTF fonts
+2. **Stage 3** Book Winch
+3. **Name Lock & Package Rename** (before Firebase/Play Console)
+4. **Stage 4** Spring Boot 3 + Kotlin + PostGIS backend (separate repo with docker-compose)
+
+**Note:** Check the first GitHub Actions CI run in the Actions tab (switch `java-version` to `21` if JDK 17 complains about AGP 9.5 / SDK 37).
+
+**Skip legacy password eye-toggle fix** (replaced by Sprint 2B Phone OTP).
+
+---
+
 ## Quick Resume Command for Tomorrow
-Tell Claude or Gemini:
-> "Read `ROADMAP.md` and complete **P0** item by item, obeying all Agent Rules at the top. Run `./gradlew :app:testDebugUnitTest :app:compileDebugKotlin :app:assembleDebug --no-daemon` when done and check off each completed box."
+Read `ROADMAP.md` and start **Sprint 2A** (DataStore `OnboardingStore`, 3-slide `HorizontalPager` `OnboardingScreen`, shared `AccountScreen`, and 3-tab bottom nav in `CustomerNavHost` & `DriverNavHost` — keeping EN/AR strings 1:1 in sync and package name untouched). Run `./gradlew :app:testDebugUnitTest :app:compileDebugKotlin :app:assembleDebug --no-daemon` when done.
