@@ -71,7 +71,7 @@ fun AccountScreen(
     } else {
         DriverBadgeTier.NONE
     }
-    val kycStatusLabel = if (isVerified) "Approved" else "Pending"
+    val kycStatusLabel = if (isVerified) stringResource(R.string.kyc_approved) else stringResource(R.string.kyc_pending)
 
     Scaffold(
         topBar = {

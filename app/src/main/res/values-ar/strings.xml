@@ -272,4 +272,14 @@
 <string name="tracking_updated_fmt">تم التحديث %s</string>
 <string name="tracking_waiting_pickup_sub">تبدأ المتابعة وفقاً لجدول الاستلام حتى يلتقط السائق الشحنة.</string>
 <string name="live_map_title">خريطة حية</string>
+<string name="home_hero_title">اشحن أسرع · عمولة 0٪</string>
+<string name="express_winch">ونش سريع</string>
+<string name="winch_dispatch_sub">&lt; 90 ثانية للإرسال</string>
+<string name="post_cargo_load">نشر حمولة شحن</string>
+<string name="one_tap_rebook">إعادة حجز بضغطة واحدة</string>
+<string name="earnings_today">اليوم</string>
+<string name="earnings_week">هذا الأسبوع</string>
+<string name="zero_commission">عمولة 0٪</string>
+<string name="kyc_approved">معتمد</string>
+<string name="kyc_pending">قيد الانتظار</string>
 </resources>

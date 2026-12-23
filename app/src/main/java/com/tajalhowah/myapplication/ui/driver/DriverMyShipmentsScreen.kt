@@ -1,10 +1,13 @@
 package com.tajalhowah.myapplication.ui.driver
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -12,10 +15,16 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tajalhowah.myapplication.R
+import com.tajalhowah.myapplication.domain.model.Shipment
+import com.tajalhowah.myapplication.domain.model.ShipmentStatus
 import com.tajalhowah.myapplication.ui.components.EmptyState
 import com.tajalhowah.myapplication.ui.components.ErrorState
+import com.tajalhowah.myapplication.ui.components.Formatters
 import com.tajalhowah.myapplication.ui.components.LanguageMenu
 import com.tajalhowah.myapplication.ui.components.LoadingState
+import com.tajalhowah.myapplication.ui.components.RoutePreview
+import com.tajalhowah.myapplication.ui.components.StatusChip
+import com.tajalhowah.myapplication.ui.components.VehicleTypeBadge
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -36,32 +45,166 @@ fun DriverMyShipmentsScreen(
             )
         },
     ) { padding ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            when {
-                state.isLoading -> LoadingState()
-                state.errorMessage != null -> ErrorState(message = state.errorMessage!!, onRetry = viewModel::retry)
-                state.shipments.isEmpty() -> EmptyState(
-                    title = stringResource(R.string.no_assigned_shipments),
-                    message = stringResource(R.string.assigned_shipments_sub),
+            // Earnings Summary Cards
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                EarningCard(
+                    title = stringResource(R.string.earnings_today),
+                    amount = "1,450 EGP",
+                    subtitle = stringResource(R.string.zero_commission),
+                    modifier = Modifier.weight(1f),
                 )
-                else -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        items(state.shipments, key = { it.id }) { shipment ->
-                            DriverShipmentCard(
-                                shipment = shipment,
-                                onClick = { onOpenDetails(shipment.id) },
-                                isAvailable = false,
-                                onTrackClick = null,
-                            )
+                EarningCard(
+                    title = stringResource(R.string.earnings_week),
+                    amount = "9,200 EGP",
+                    subtitle = stringResource(R.string.zero_commission),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+            ) {
+                when {
+                    state.isLoading -> LoadingState()
+                    state.errorMessage != null -> ErrorState(message = state.errorMessage!!, onRetry = viewModel::retry)
+                    state.shipments.isEmpty() -> EmptyState(
+                        title = stringResource(R.string.no_assigned_shipments),
+                        message = stringResource(R.string.assigned_shipments_sub),
+                    )
+                    else -> {
+                        // Urgency / status sorted active cards first, then completed
+                        val sorted = state.shipments.sortedWith(
+                            compareByDescending<Shipment> {
+                                it.status == ShipmentStatus.ACCEPTED || it.status == ShipmentStatus.IN_TRANSIT || it.status == ShipmentStatus.ASSIGNED
+                            }.thenByDescending { it.urgency.ordinal }
+                                .thenByDescending { it.createdAtEpochMs }
+                        )
+
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            items(sorted, key = { it.id }) { shipment ->
+                                DriverActiveShipmentCard(
+                                    shipment = shipment,
+                                    onClick = { onOpenDetails(shipment.id) },
+                                    onStartTrip = { onOpenTracking(shipment.id) },
+                                )
+                            }
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun EarningCard(
+    title: String,
+    amount: String,
+    subtitle: String,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(text = title, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                text = amount,
+                style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(text = subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
+        }
+    }
+}
+
+@Composable
+fun DriverActiveShipmentCard(
+    shipment: Shipment,
+    onClick: () -> Unit,
+    onStartTrip: () -> Unit,
+) {
+    val isActive = shipment.status == ShipmentStatus.ACCEPTED || shipment.status == ShipmentStatus.IN_TRANSIT || shipment.status == ShipmentStatus.ASSIGNED
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    shipment.requiredVehicleTypes.firstOrNull()?.let { type ->
+                        VehicleTypeBadge(type = type, modifier = Modifier.size(36.dp))
+                    }
+                    Text(
+                        text = shipment.cargoDescription,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                    )
+                }
+                StatusChip(status = shipment.status)
+            }
+            RoutePreview(
+                pickupLabel = shipment.pickupLocation.point.addressLabel ?: stringResource(R.string.pickup),
+                dropoffLabel = shipment.dropoffLocation.point.addressLabel ?: stringResource(R.string.dropoff),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = shipment.maxBudget?.let { Formatters.money(it) } ?: "—",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                if (isActive) {
+                    Button(onClick = onStartTrip) {
+                        Text(stringResource(R.string.start_trip))
                     }
                 }
             }

@@ -2,9 +2,11 @@ package com.tajalhowah.myapplication.ui.shipments
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
@@ -25,13 +27,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tajalhowah.myapplication.R
 import com.tajalhowah.myapplication.domain.model.Shipment
 import com.tajalhowah.myapplication.domain.model.ShipmentStatus
-import com.tajalhowah.myapplication.domain.model.label
 import com.tajalhowah.myapplication.ui.components.ErrorState
 import com.tajalhowah.myapplication.ui.components.Formatters
 import com.tajalhowah.myapplication.ui.components.LanguageMenu
 import com.tajalhowah.myapplication.ui.components.LoadingState
 import com.tajalhowah.myapplication.ui.components.RoutePreview
 import com.tajalhowah.myapplication.ui.components.StatusChip
+import com.tajalhowah.myapplication.ui.components.VehicleTypeBadge
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,23 +74,34 @@ fun ShipmentsScreen(
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            ScrollableTabRow(
-                selectedTabIndex = if (state.selectedFilter == null) 0 else ShipmentStatus.entries.indexOf(state.selectedFilter) + 1,
-                edgePadding = 16.dp,
-                modifier = Modifier.fillMaxWidth(),
+            // Horizontal filter chips (All, Active, Delivered, Cancelled)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Tab(
+                FilterChip(
                     selected = state.selectedFilter == null,
                     onClick = { viewModel.onFilterSelected(null) },
-                    text = { Text(stringResource(R.string.filter_all)) },
+                    label = { Text(stringResource(R.string.filter_all)) },
                 )
-                ShipmentStatus.entries.forEach { status ->
-                    Tab(
-                        selected = state.selectedFilter == status,
-                        onClick = { viewModel.onFilterSelected(status) },
-                        text = { Text(status.label) },
-                    )
-                }
+                FilterChip(
+                    selected = state.selectedFilter == ShipmentStatus.ACCEPTED || state.selectedFilter == ShipmentStatus.IN_TRANSIT,
+                    onClick = { viewModel.onFilterSelected(ShipmentStatus.ACCEPTED) },
+                    label = { Text(stringResource(R.string.filter_active)) },
+                )
+                FilterChip(
+                    selected = state.selectedFilter == ShipmentStatus.DELIVERED || state.selectedFilter == ShipmentStatus.COMPLETED,
+                    onClick = { viewModel.onFilterSelected(ShipmentStatus.COMPLETED) },
+                    label = { Text(stringResource(R.string.filter_done)) },
+                )
+                FilterChip(
+                    selected = state.selectedFilter == ShipmentStatus.CANCELLED || state.selectedFilter == ShipmentStatus.FAILED,
+                    onClick = { viewModel.onFilterSelected(ShipmentStatus.CANCELLED) },
+                    label = { Text(stringResource(R.string.filter_cancelled)) },
+                )
             }
 
             when {
@@ -109,12 +122,19 @@ fun ShipmentsScreen(
                     Text(stringResource(R.string.create_first_shipment), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 else -> {
+                    // Active shipments sorted first
+                    val sortedShipments = state.filtered.sortedWith(
+                        compareByDescending<Shipment> {
+                            it.status == ShipmentStatus.ACCEPTED || it.status == ShipmentStatus.IN_TRANSIT || it.status == ShipmentStatus.PENDING_BIDS
+                        }.thenByDescending { it.createdAtEpochMs }
+                    )
+
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        items(state.filtered, key = { it.id }) { shipment ->
+                        items(sortedShipments, key = { it.id }) { shipment ->
                             ShipmentItemCard(shipment = shipment, onClick = { onShipmentClick(shipment.id) })
                         }
                     }
@@ -145,13 +165,21 @@ fun ShipmentItemCard(shipment: Shipment, onClick: () -> Unit) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = shipment.cargoDescription,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f),
-                )
+                ) {
+                    shipment.requiredVehicleTypes.firstOrNull()?.let { type ->
+                        VehicleTypeBadge(type = type, modifier = Modifier.size(32.dp))
+                    }
+                    Text(
+                        text = shipment.cargoDescription,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                    )
+                }
                 StatusChip(status = shipment.status)
             }
             RoutePreview(
@@ -161,10 +189,11 @@ fun ShipmentItemCard(shipment: Shipment, onClick: () -> Unit) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = Formatters.money(shipment.maxBudget),
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = shipment.maxBudget?.let { Formatters.money(it) } ?: "—",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
                 )
