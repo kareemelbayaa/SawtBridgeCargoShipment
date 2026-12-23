@@ -15,8 +15,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tajalhowah.myapplication.R
+import com.tajalhowah.myapplication.domain.model.DriverBadgeTier
 import com.tajalhowah.myapplication.domain.model.Shipment
 import com.tajalhowah.myapplication.domain.model.ShipmentStatus
+import com.tajalhowah.myapplication.ui.components.DriverBadgeChip
 import com.tajalhowah.myapplication.ui.components.EmptyState
 import com.tajalhowah.myapplication.ui.components.ErrorState
 import com.tajalhowah.myapplication.ui.components.Formatters
@@ -38,7 +40,20 @@ fun DriverMyShipmentsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.driver_my_shipments_title), fontWeight = FontWeight.Bold) },
+                title = {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(stringResource(R.string.driver_my_shipments_title), fontWeight = FontWeight.Bold)
+                        DriverBadgeChip(
+                            tier = DriverBadgeTier.CERTIFIED,
+                            rating = 4.9f,
+                            completedShipments = 124,
+                        )
+                    }
+                },
                 actions = {
                     LanguageMenu()
                 },

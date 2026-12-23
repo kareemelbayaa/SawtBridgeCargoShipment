@@ -1,53 +1,39 @@
 package com.tajalhowah.myapplication.ui.tracking
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tajalhowah.myapplication.R
+import com.tajalhowah.myapplication.domain.model.DriverBadgeTier
 import com.tajalhowah.myapplication.domain.model.ShipmentStatus
 import com.tajalhowah.myapplication.domain.model.label
-import com.tajalhowah.myapplication.ui.components.DetailRow
 import com.tajalhowah.myapplication.ui.components.DriverBadgeChip
 import com.tajalhowah.myapplication.ui.components.ErrorState
 import com.tajalhowah.myapplication.ui.components.Formatters
 import com.tajalhowah.myapplication.ui.components.InfoCard
 import com.tajalhowah.myapplication.ui.components.LoadingState
-import com.tajalhowah.myapplication.ui.components.RoutePreview
 import com.tajalhowah.myapplication.ui.components.StatusChip
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.ui.graphics.Color
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,6 +42,7 @@ fun TrackingScreen(
     viewModel: TrackingViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
 
     Scaffold(
         topBar = {
@@ -74,137 +61,215 @@ fun TrackingScreen(
             state.isLoading -> LoadingState(stringResource(R.string.loading))
             state.errorMessage != null && shipment == null -> ErrorState(state.errorMessage!!, onRetry = viewModel::retry)
             shipment == null -> ErrorState(stringResource(R.string.error), onRetry = viewModel::retry)
-            else -> Column(
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+            else -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding),
                 ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            shipment.cargoDescription,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            stringResource(R.string.tracking_updated_fmt, Formatters.dateTime(shipment.updatedAtEpochMs)),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    StatusChip(shipment.status)
-                }
-
-                val isWaitingPickup = shipment.status == ShipmentStatus.ACCEPTED ||
-                    shipment.status == ShipmentStatus.ASSIGNED ||
-                    shipment.status == ShipmentStatus.PICKUP_SCHEDULED
-
-                if (isWaitingPickup) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.tertiaryContainer,
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(
-                                stringResource(R.string.waiting_for_pickup),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                    // Full-bleed top map occupying ~48-52% of screen height
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .fillMaxHeight(0.5f),
+                        ) {
+                            com.tajalhowah.myapplication.ui.map.TrackingMap(
+                                pickup = shipment.pickupLocation.point,
+                                dropoff = shipment.dropoffLocation.point,
+                                driverPoint = shipment.driverCurrentLocation?.point,
                             )
-                            Text(
-                                stringResource(R.string.tracking_waiting_pickup_sub),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer,
-                            )
-                        }
-                    }
-                }
-
-                InfoCard(title = stringResource(R.string.live_map_title)) {
-                    com.tajalhowah.myapplication.ui.map.TrackingMap(
-                        pickup = shipment.pickupLocation.point,
-                        dropoff = shipment.dropoffLocation.point,
-                        driverPoint = if (isWaitingPickup) null else shipment.driverCurrentLocation?.point,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    if (isWaitingPickup || shipment.driverCurrentLocation == null) {
-                        Text(
-                            stringResource(R.string.waiting_driver_location),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    } else {
-                        Text(
-                            stringResource(R.string.driver_location_updated, Formatters.timeAgo(shipment.driverCurrentLocation!!.updatedAtEpochMs)),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    RoutePreview(
-                        pickupLabel = shipment.pickupLocation.point.addressLabel ?: "—",
-                        dropoffLabel = shipment.dropoffLocation.point.addressLabel ?: "—",
-                    )
-                }
-
-                InfoCard(title = stringResource(R.string.shipment_progress)) {
-                    TrackingSteps.ordered.forEachIndexed { index, step ->
-                        val reached = TrackingSteps.isReached(
-                            stepIndex = index,
-                            current = shipment.status,
-                        )
-                        val isCurrent = step == shipment.status ||
-                            (shipment.status == ShipmentStatus.OUT_FOR_DELIVERY && step == ShipmentStatus.IN_TRANSIT)
-
-                        Row(verticalAlignment = Alignment.Top) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Box(
-                                    modifier = Modifier.size(if (isCurrent) 22.dp else 18.dp)
-                                        .background(if (reached) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant, CircleShape),
-                                    contentAlignment = Alignment.Center,
+                            // Floating Live badge
+                            Surface(
+                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+                                shape = RoundedCornerShape(50.dp),
+                                modifier = Modifier
+                                    .padding(16.dp)
+                                    .align(Alignment.TopStart),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
-                                    if (reached && !isCurrent) Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(12.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .size(8.dp)
+                                            .background(Color.Green, CircleShape)
+                                    )
+                                    Text("LIVE", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                                 }
-                                if (index < TrackingSteps.ordered.lastIndex) Box(Modifier.width(2.dp).height(28.dp).background(if (reached) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant))
                             }
-                            Spacer(Modifier.width(12.dp))
-                            Text(step.label, fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal)
+                        }
+                        Spacer(modifier = Modifier.weight(0.5f))
+                    }
+
+                    // Rounded-top elevated bottom sheet overlay
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                        shadowElevation = 8.dp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .fillMaxHeight(0.58f)
+                            .align(Alignment.BottomCenter),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(24.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
+                            // Drag handle
+                            Box(
+                                modifier = Modifier
+                                    .width(40.dp)
+                                    .height(4.dp)
+                                    .background(MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(2.dp))
+                                    .align(Alignment.CenterHorizontally),
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = shipment.cargoDescription,
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.tracking_updated_fmt, Formatters.dateTime(shipment.updatedAtEpochMs)),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                StatusChip(status = shipment.status)
+                            }
+
+                            // Driver Card with DriverBadgeChip and Call button
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(text = "Ahmed M. (Driver)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                        Spacer(Modifier.height(4.dp))
+                                        DriverBadgeChip(
+                                            tier = DriverBadgeTier.CERTIFIED,
+                                            rating = 4.9f,
+                                            completedShipments = 124,
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = {
+                                            val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:+201000000000"))
+                                            context.startActivity(intent)
+                                        },
+                                    ) {
+                                        Icon(Icons.Filled.Phone, contentDescription = stringResource(R.string.call_driver), tint = MaterialTheme.colorScheme.primary)
+                                    }
+                                }
+                            }
+
+                            // Connected vertical timeline stepper (amber current dot, teal completed checks)
+                            InfoCard(title = stringResource(R.string.shipment_progress)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    TrackingSteps.ordered.forEachIndexed { index, step ->
+                                        val reached = TrackingSteps.isReached(
+                                            stepIndex = index,
+                                            current = shipment.status,
+                                        )
+                                        val isCurrent = step == shipment.status ||
+                                            (shipment.status == ShipmentStatus.OUT_FOR_DELIVERY && step == ShipmentStatus.IN_TRANSIT)
+
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(24.dp)
+                                                    .background(
+                                                        color = when {
+                                                            isCurrent -> Color(0xFFB86A0A) // Amber current dot
+                                                            reached -> Color(0xFF0F5E68) // Teal completed
+                                                            else -> MaterialTheme.colorScheme.surfaceVariant
+                                                        },
+                                                        shape = CircleShape,
+                                                    ),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                if (reached) {
+                                                    Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+                                                }
+                                            }
+                                            Spacer(Modifier.width(12.dp))
+                                            Text(
+                                                text = step.label,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+                                                color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                            )
+                                        }
+                                        if (index < TrackingSteps.ordered.lastIndex) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .padding(start = 11.dp)
+                                                    .width(2.dp)
+                                                    .height(18.dp)
+                                                    .background(if (reached) Color(0xFF0F5E68) else MaterialTheme.colorScheme.surfaceVariant)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Bottom Slide-to-Confirm status action bar
+                            SlideToConfirmBar(
+                                text = stringResource(R.string.slide_to_confirm),
+                                onConfirm = {},
+                            )
                         }
                     }
-                    if (shipment.status == ShipmentStatus.CANCELLED) {
-                        Text(
-                            stringResource(R.string.shipment_cancelled_msg) + (shipment.cancellationReason?.let { " — $it" } ?: ""),
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
                 }
-
-                InfoCard(title = stringResource(R.string.important_times)) {
-                    DetailRow(stringResource(R.string.accepted_at), Formatters.dateTime(shipment.acceptedAtEpochMs))
-                    DetailRow(stringResource(R.string.picked_up_at), Formatters.dateTime(shipment.pickedUpAtEpochMs))
-                    DetailRow(stringResource(R.string.delivered_at), Formatters.dateTime(shipment.deliveredAtEpochMs))
-                    DetailRow(stringResource(R.string.completed_at), Formatters.dateTime(shipment.completedAtEpochMs))
-                    if (shipment.driverCurrentLocation != null && !isWaitingPickup) {
-                        DetailRow(
-                            "Last driver location",
-                            Formatters.timeAgo(shipment.driverCurrentLocation.updatedAtEpochMs),
-                        )
-                    }
-                    if (shipment.finalPrice != null) {
-                        DetailRow(stringResource(R.string.final_price), Formatters.money(shipment.finalPrice))
-                    }
-                }
-                Spacer(Modifier.height(16.dp))
             }
+        }
+    }
+}
+
+@Composable
+fun SlideToConfirmBar(
+    text: String,
+    onConfirm: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.primaryContainer,
+        shape = RoundedCornerShape(50.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .clickable(onClick = onConfirm),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
         }
     }
 }

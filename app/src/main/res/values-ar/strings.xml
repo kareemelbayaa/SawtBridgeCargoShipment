@@ -282,4 +282,17 @@
 <string name="zero_commission">عمولة 0٪</string>
 <string name="kyc_approved">معتمد</string>
 <string name="kyc_pending">قيد الانتظار</string>
+<string name="rate_driver_title">قيم سائقك</string>
+<string name="rate_driver_sub">كيف كانت تجربة التوصيل؟</string>
+<string name="tag_on_time">في الموعد</string>
+<string name="tag_careful_cargo">عناية بالشحنة</string>
+<string name="tag_fair_price">سعر عادل</string>
+<string name="tag_polite">محترم</string>
+<string name="rate_note_hint">أضف ملاحظة أو مجاملة (اختياري)</string>
+<string name="submit_rating">إرسال التقييم</string>
+<string name="rate_driver_cta">قيم السائق</string>
+<string name="wizard_step_1">1. المسار والوقت</string>
+<string name="wizard_step_2">2. البضاعة والمركبة</string>
+<string name="wizard_step_3">3. الميزانية والمراجعة</string>
+<string name="slide_to_confirm">اسحب للتأكيد ➔</string>
 </resources>

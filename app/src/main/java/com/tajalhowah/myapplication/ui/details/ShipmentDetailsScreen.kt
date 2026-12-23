@@ -15,6 +15,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -72,6 +73,14 @@ fun ShipmentDetailsScreen(
     var showCancelDialog by remember { mutableStateOf(false) }
     var cancelReasonText by remember { mutableStateOf("") }
     var showStartTripDialog by remember { mutableStateOf(false) }
+    var showRateDriverSheet by remember { mutableStateOf(false) }
+
+    if (showRateDriverSheet) {
+        RateDriverSheet(
+            onDismiss = { showRateDriverSheet = false },
+            onSubmit = { _, _, _ -> showRateDriverSheet = false }
+        )
+    }
 
     LaunchedEffect(true) {
         viewModel.events.collectLatest { event ->
@@ -308,6 +317,17 @@ fun ShipmentDetailsScreen(
                                 Icon(Icons.Filled.LocationOn, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
                                 Text(stringResource(R.string.live_tracking))
+                            }
+                        }
+
+                        if (!state.isDriver && (shipment.status == ShipmentStatus.DELIVERED || shipment.status == ShipmentStatus.COMPLETED)) {
+                            Button(
+                                onClick = { showRateDriverSheet = true },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Icon(Icons.Filled.Star, contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.rate_driver_cta))
                             }
                         }
 

@@ -284,4 +284,17 @@
 <string name="zero_commission">0% Commission</string>
 <string name="kyc_approved">Approved</string>
 <string name="kyc_pending">Pending</string>
+<string name="rate_driver_title">Rate your driver</string>
+<string name="rate_driver_sub">How was your delivery experience?</string>
+<string name="tag_on_time">On time</string>
+<string name="tag_careful_cargo">Careful cargo</string>
+<string name="tag_fair_price">Fair price</string>
+<string name="tag_polite">Polite</string>
+<string name="rate_note_hint">Add a note or compliment (optional)</string>
+<string name="submit_rating">Submit Rating</string>
+<string name="rate_driver_cta">Rate Driver</string>
+<string name="wizard_step_1">1. Route &amp; Time</string>
+<string name="wizard_step_2">2. Cargo &amp; Vehicle</string>
+<string name="wizard_step_3">3. Budget &amp; Review</string>
+<string name="slide_to_confirm">Slide to Confirm ➔</string>
 </resources>
