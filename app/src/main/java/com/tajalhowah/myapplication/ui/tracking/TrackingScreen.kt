@@ -97,7 +97,7 @@ fun TrackingScreen(
                                             .size(8.dp)
                                             .background(Color.Green, CircleShape)
                                     )
-                                    Text("LIVE", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                    Text(stringResource(R.string.tracking_live_badge), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }

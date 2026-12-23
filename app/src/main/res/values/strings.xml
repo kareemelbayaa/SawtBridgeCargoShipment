@@ -297,4 +297,5 @@
 <string name="wizard_step_2">2. Cargo &amp; Vehicle</string>
 <string name="wizard_step_3">3. Budget &amp; Review</string>
 <string name="slide_to_confirm">Slide to Confirm ➔</string>
+<string name="tracking_live_badge">LIVE</string>
 </resources>
