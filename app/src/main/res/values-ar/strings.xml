@@ -234,7 +234,7 @@
     <string name="onboarding_scene_3_title">سائقين موثقين ومعتمدين</string>
     <string name="onboarding_scene_3_desc">يتم مراجعة الرقم القومي ورخصة القيادة لكل سائق قبل تقديم العروض. شارات موثق ومعتمد مع التقييمات الحقيقية وعدد الرحلات تساعدك تختار بأمان.</string>
     <string name="onboarding_scene_4_title">الخريطة المباشرة والتحكم في الرحلة</string>
-    <string name="onboarding_scene_4_desc">تابع شحنتك مباشرة على الخريطة من الاستلام حتى التسليم، وتواصل مع السائق، وافتح الطريق في خرائط جوجل، وحدّث حالة الرحلة بسحب آمن.</string>
+    <string name="onboarding_scene_4_desc">تابع شحنتك مباشرة على الخريطة من الاستلام حتى التسليم، وتواصل مع السائق، وافتح الطريق في خرائط جوجل.</string>
     <string name="onboarding_scene_5_title">شاشة واحدة وتنبيهات ذكية</string>
     <string name="onboarding_scene_5_desc">أدِر كل شحناتك وطلبات الونش من شاشة واحدة واضحة مع تنبيهات فورية، ودعم كامل للعربية والإنجليزية، وتسجيل دخول سريع برقم الهاتف المصري.</string>
     <string name="skip">تخطي</string>
