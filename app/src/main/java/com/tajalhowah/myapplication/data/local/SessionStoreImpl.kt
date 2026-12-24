@@ -37,8 +37,8 @@ class SessionStoreImpl @Inject constructor(
             EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
             EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
         )
-    }.getOrElse {
-        context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
+    }.getOrElse { e ->
+        throw IllegalStateException("Failed to initialize EncryptedSharedPreferences for secure session persistence", e)
     }
 
     private val _flow = MutableStateFlow<AuthSession?>(
@@ -51,7 +51,7 @@ class SessionStoreImpl @Inject constructor(
     override val sessionFlow: Flow<AuthSession?> = _flow
 
     override suspend fun save(session: AuthSession) {
-        val json = runCatching { AuthSessionJson.toJson(session) }.getOrElse { "{}" }
+        val json = AuthSessionJson.toJson(session)
         prefs.edit().putString(FILE_NAME, json).apply()
         _flow.value = session
     }
