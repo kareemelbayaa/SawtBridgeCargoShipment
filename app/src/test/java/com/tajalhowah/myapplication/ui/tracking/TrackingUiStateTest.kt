@@ -17,12 +17,12 @@ class TrackingUiStateTest {
     @Test
     fun `next status follows shipment lifecycle`() {
         val transitions = mapOf(
-            ShipmentStatus.ACCEPTED to ShipmentStatus.PICKUP_SCHEDULED,
-            ShipmentStatus.ASSIGNED to ShipmentStatus.PICKUP_SCHEDULED,
+            ShipmentStatus.ACCEPTED to ShipmentStatus.LOADING,
+            ShipmentStatus.ASSIGNED to ShipmentStatus.LOADING,
             ShipmentStatus.PICKUP_SCHEDULED to ShipmentStatus.LOADING,
             ShipmentStatus.LOADING to ShipmentStatus.IN_TRANSIT,
-            ShipmentStatus.IN_TRANSIT to ShipmentStatus.DELIVERED,
-            ShipmentStatus.OUT_FOR_DELIVERY to ShipmentStatus.DELIVERED,
+            ShipmentStatus.IN_TRANSIT to ShipmentStatus.COMPLETED,
+            ShipmentStatus.OUT_FOR_DELIVERY to ShipmentStatus.COMPLETED,
             ShipmentStatus.DELIVERED to ShipmentStatus.COMPLETED,
         )
 
@@ -30,6 +30,20 @@ class TrackingUiStateTest {
             assertEquals(expected, TrackingUiState(shipment = shipment(current)).nextStatus)
         }
         assertEquals(null, TrackingUiState(shipment = shipment(ShipmentStatus.COMPLETED)).nextStatus)
+    }
+
+    @Test
+    fun `tracking timeline skips pickup scheduled and delivered active steps`() {
+        assertFalse(ShipmentStatus.PICKUP_SCHEDULED in TrackingSteps.ordered)
+        assertFalse(ShipmentStatus.DELIVERED in TrackingSteps.ordered)
+        assertEquals(
+            TrackingSteps.ordered.indexOf(ShipmentStatus.LOADING),
+            TrackingSteps.indexOf(ShipmentStatus.PICKUP_SCHEDULED),
+        )
+        assertEquals(
+            TrackingSteps.ordered.indexOf(ShipmentStatus.COMPLETED),
+            TrackingSteps.indexOf(ShipmentStatus.DELIVERED),
+        )
     }
 
     @Test

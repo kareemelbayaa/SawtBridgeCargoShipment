@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,6 +33,7 @@ import com.tajalhowah.myapplication.ui.components.VehicleTypeBadge
 @Composable
 fun DriverMyShipmentsScreen(
     onOpenTracking: (String) -> Unit,
+    onOpenDirections: (String) -> Unit,
     onOpenDetails: (String) -> Unit,
     viewModel: DriverMyShipmentsViewModel = hiltViewModel(),
 ) {
@@ -41,18 +43,12 @@ fun DriverMyShipmentsScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(stringResource(R.string.driver_my_shipments_title), fontWeight = FontWeight.Bold)
-                        DriverBadgeChip(
-                            tier = DriverBadgeTier.CERTIFIED,
-                            rating = 4.9f,
-                            completedShipments = 124,
-                        )
-                    }
+                    Text(
+                        stringResource(R.string.driver_my_trips_title),
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 },
                 actions = {
                     LanguageMenu()
@@ -65,6 +61,15 @@ fun DriverMyShipmentsScreen(
                 .fillMaxSize()
                 .padding(padding),
         ) {
+            DriverBadgeChip(
+                tier = DriverBadgeTier.CERTIFIED,
+                rating = 4.9f,
+                completedShipments = 124,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+            )
+
             // Earnings Summary Cards
             Row(
                 modifier = Modifier
@@ -102,7 +107,15 @@ fun DriverMyShipmentsScreen(
                         // Urgency / status sorted active cards first, then completed
                         val sorted = state.shipments.sortedWith(
                             compareByDescending<Shipment> {
-                                it.status == ShipmentStatus.ACCEPTED || it.status == ShipmentStatus.IN_TRANSIT || it.status == ShipmentStatus.ASSIGNED
+                                it.status in setOf(
+                                    ShipmentStatus.ACCEPTED,
+                                    ShipmentStatus.ASSIGNED,
+                                    ShipmentStatus.PICKUP_SCHEDULED,
+                                    ShipmentStatus.LOADING,
+                                    ShipmentStatus.IN_TRANSIT,
+                                    ShipmentStatus.OUT_FOR_DELIVERY,
+                                    ShipmentStatus.DELIVERED,
+                                )
                             }.thenByDescending { it.urgency.ordinal }
                                 .thenByDescending { it.createdAtEpochMs }
                         )
@@ -116,7 +129,19 @@ fun DriverMyShipmentsScreen(
                                 DriverActiveShipmentCard(
                                     shipment = shipment,
                                     onClick = { onOpenDetails(shipment.id) },
-                                    onStartTrip = { onOpenTracking(shipment.id) },
+                                    onStartTrip = {
+                                        when (shipment.status) {
+                                            ShipmentStatus.ACCEPTED,
+                                            ShipmentStatus.ASSIGNED,
+                                            ShipmentStatus.PICKUP_SCHEDULED,
+                                            ShipmentStatus.LOADING,
+                                            ShipmentStatus.IN_TRANSIT,
+                                            ShipmentStatus.OUT_FOR_DELIVERY,
+                                            ShipmentStatus.DELIVERED,
+                                            -> onOpenDirections(shipment.id)
+                                            else -> onOpenTracking(shipment.id)
+                                        }
+                                    },
                                 )
                             }
                         }
@@ -166,9 +191,12 @@ fun DriverActiveShipmentCard(
 ) {
     val actionLabel = when (shipment.status) {
         ShipmentStatus.ACCEPTED, ShipmentStatus.ASSIGNED -> stringResource(R.string.start_trip)
-        ShipmentStatus.PICKUP_SCHEDULED, ShipmentStatus.LOADING -> stringResource(R.string.driver_action_open_tracking)
-        ShipmentStatus.IN_TRANSIT, ShipmentStatus.OUT_FOR_DELIVERY -> stringResource(R.string.driver_action_continue_trip)
-        ShipmentStatus.DELIVERED -> stringResource(R.string.driver_action_complete_shipment)
+        ShipmentStatus.PICKUP_SCHEDULED -> stringResource(R.string.action_start_loading)
+        ShipmentStatus.LOADING -> stringResource(R.string.action_start_transit)
+        ShipmentStatus.IN_TRANSIT,
+        ShipmentStatus.OUT_FOR_DELIVERY,
+        ShipmentStatus.DELIVERED,
+        -> stringResource(R.string.action_end_trip)
         else -> null
     }
 

@@ -1,6 +1,5 @@
 package com.tajalhowah.myapplication
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -8,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -24,6 +24,8 @@ import com.tajalhowah.myapplication.ui.details.ShipmentDetailsScreen
 import com.tajalhowah.myapplication.ui.driver.DriverAvailableScreen
 import com.tajalhowah.myapplication.ui.driver.DriverMyShipmentsScreen
 import com.tajalhowah.myapplication.ui.onboarding.OnboardingViewModel
+import com.tajalhowah.myapplication.ui.tracking.DriverDirectionsScreen
+import com.tajalhowah.myapplication.ui.tracking.TripReceiptScreen
 import com.tajalhowah.myapplication.ui.tracking.TrackingScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -35,6 +37,11 @@ fun DriverNavHost(
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
+    LaunchedEffect(currentRoute) {
+        if (currentRoute != null && currentRoute != "driver/available") {
+            onInitialDataReady()
+        }
+    }
 
     val showBottomBar = currentRoute == "driver/available" || currentRoute == "driver/my-shipments" || currentRoute == "driver/account"
     val onboardingViewModel = hiltViewModel<OnboardingViewModel>()
@@ -54,7 +61,7 @@ fun DriverNavHost(
                                 }
                             }
                         },
-                        icon = { Image(painter = painterResource(R.drawable.ic_nav_available), contentDescription = null, modifier = Modifier.size(24.dp)) },
+                        icon = { Icon(painter = painterResource(R.drawable.ic_nav_available), contentDescription = null, modifier = Modifier.size(24.dp)) },
                         label = { Text(stringResource(R.string.nav_available)) },
                     )
                     NavigationBarItem(
@@ -68,8 +75,8 @@ fun DriverNavHost(
                                 }
                             }
                         },
-                        icon = { Image(painter = painterResource(R.drawable.ic_nav_shipments), contentDescription = null, modifier = Modifier.size(24.dp)) },
-                        label = { Text(stringResource(R.string.nav_shipments)) },
+                        icon = { Icon(painter = painterResource(R.drawable.ic_nav_shipments), contentDescription = null, modifier = Modifier.size(24.dp)) },
+                        label = { Text(stringResource(R.string.nav_driver_trips)) },
                     )
                     NavigationBarItem(
                         selected = currentRoute == "driver/account",
@@ -82,7 +89,7 @@ fun DriverNavHost(
                                 }
                             }
                         },
-                        icon = { Image(painter = painterResource(R.drawable.ic_nav_account), contentDescription = null, modifier = Modifier.size(24.dp)) },
+                        icon = { Icon(painter = painterResource(R.drawable.ic_nav_account), contentDescription = null, modifier = Modifier.size(24.dp)) },
                         label = { Text(stringResource(R.string.nav_account)) },
                     )
                 }
@@ -104,6 +111,7 @@ fun DriverNavHost(
             composable("driver/my-shipments") {
                 DriverMyShipmentsScreen(
                     onOpenTracking = { id -> navController.navigate("shipments/$id/tracking") },
+                    onOpenDirections = { id -> navController.navigate("shipments/$id/directions") },
                     onOpenDetails = { id -> navController.navigate("shipments/$id") },
                 )
             }
@@ -117,11 +125,33 @@ fun DriverNavHost(
             composable("shipments/{shipmentId}") {
                 ShipmentDetailsScreen(
                     onBack = { navController.popBackStack() },
-                    onOpenTracking = { id -> navController.navigate("shipments/$id/tracking") },
+                    onOpenTracking = { id -> navController.navigate("shipments/$id/directions") },
                 )
             }
             composable("shipments/{shipmentId}/tracking") {
                 TrackingScreen(onBack = { navController.popBackStack() })
+            }
+            composable("shipments/{shipmentId}/directions") { backStackEntry ->
+                val shipmentId = checkNotNull(backStackEntry.arguments?.getString("shipmentId"))
+                DriverDirectionsScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenReceipt = {
+                        navController.navigate("shipments/$shipmentId/receipt") {
+                            popUpTo("shipments/$shipmentId/directions") { inclusive = true }
+                        }
+                    },
+                )
+            }
+            composable("shipments/{shipmentId}/receipt") {
+                TripReceiptScreen(
+                    onDone = {
+                        if (!navController.popBackStack("driver/my-shipments", inclusive = false)) {
+                            navController.navigate("driver/my-shipments") {
+                                launchSingleTop = true
+                            }
+                        }
+                    },
+                )
             }
         }
     }

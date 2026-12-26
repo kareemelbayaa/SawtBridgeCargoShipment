@@ -4,8 +4,10 @@ import com.tajalhowah.myapplication.BuildConfig
 import com.tajalhowah.myapplication.data.auth.InMemoryAuthRepository
 import com.tajalhowah.myapplication.data.local.DataStoreOnboardingStore
 import com.tajalhowah.myapplication.data.local.SessionStoreImpl
+import com.tajalhowah.myapplication.data.location.AndroidDeviceLocationRepository
 import com.tajalhowah.myapplication.data.location.AndroidGeocodingService
 import com.tajalhowah.myapplication.data.location.GeocodingService
+import com.tajalhowah.myapplication.data.location.OsrmRouteRepository
 import com.tajalhowah.myapplication.data.remote.datasource.BidRemoteDataSource
 import com.tajalhowah.myapplication.data.remote.datasource.InMemoryBidDataSource
 import com.tajalhowah.myapplication.data.remote.datasource.InMemoryShipmentDataSource
@@ -17,8 +19,10 @@ import com.tajalhowah.myapplication.data.repository.InMemoryDriverRatingReposito
 import com.tajalhowah.myapplication.data.repository.ShipmentRepositoryImpl
 import com.tajalhowah.myapplication.domain.repository.AuthRepository
 import com.tajalhowah.myapplication.domain.repository.BidRepository
+import com.tajalhowah.myapplication.domain.repository.DeviceLocationRepository
 import com.tajalhowah.myapplication.domain.repository.DriverRatingRepository
 import com.tajalhowah.myapplication.domain.repository.OnboardingStore
+import com.tajalhowah.myapplication.domain.repository.RouteRepository
 import com.tajalhowah.myapplication.domain.repository.SessionStore
 import com.tajalhowah.myapplication.domain.repository.ShipmentRepository
 import dagger.Lazy
@@ -27,6 +31,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
+import okhttp3.OkHttpClient
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -73,6 +78,14 @@ object DataModule {
     @Provides
     @Singleton
     fun provideGeocodingService(impl: AndroidGeocodingService): GeocodingService = impl
+
+    @Provides
+    @Singleton
+    fun provideDeviceLocationRepository(impl: AndroidDeviceLocationRepository): DeviceLocationRepository = impl
+
+    @Provides
+    @Singleton
+    fun provideRouteRepository(client: OkHttpClient): RouteRepository = OsrmRouteRepository(client)
 
     @Provides
     @Singleton

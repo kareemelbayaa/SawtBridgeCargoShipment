@@ -205,7 +205,9 @@ fun TrackingScreen(
                                             current = shipment.status,
                                         )
                                         val isCurrent = step == shipment.status ||
-                                            (shipment.status == ShipmentStatus.OUT_FOR_DELIVERY && step == ShipmentStatus.IN_TRANSIT)
+                                            (shipment.status == ShipmentStatus.OUT_FOR_DELIVERY && step == ShipmentStatus.IN_TRANSIT) ||
+                                            (shipment.status == ShipmentStatus.PICKUP_SCHEDULED && step == ShipmentStatus.LOADING) ||
+                                            (shipment.status == ShipmentStatus.DELIVERED && step == ShipmentStatus.COMPLETED)
 
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Box(
@@ -256,11 +258,9 @@ fun TrackingScreen(
                             val nextStatus = state.nextStatus
                             if (state.isAssignedDriver && nextStatus != null) {
                                 val actionText = when (nextStatus) {
-                                    ShipmentStatus.PICKUP_SCHEDULED -> stringResource(R.string.tracking_schedule_pickup)
-                                    ShipmentStatus.LOADING -> stringResource(R.string.tracking_confirm_loading)
-                                    ShipmentStatus.IN_TRANSIT -> stringResource(R.string.tracking_start_transit)
-                                    ShipmentStatus.DELIVERED -> stringResource(R.string.tracking_confirm_delivery)
-                                    ShipmentStatus.COMPLETED -> stringResource(R.string.tracking_complete_shipment)
+                                    ShipmentStatus.LOADING -> stringResource(R.string.action_start_loading)
+                                    ShipmentStatus.IN_TRANSIT -> stringResource(R.string.action_start_transit)
+                                    ShipmentStatus.COMPLETED -> stringResource(R.string.action_end_trip)
                                     else -> stringResource(R.string.slide_to_confirm)
                                 }
                                 SlideToConfirmBar(

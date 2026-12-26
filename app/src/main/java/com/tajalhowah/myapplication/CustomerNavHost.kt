@@ -1,10 +1,10 @@
 package com.tajalhowah.myapplication
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.*
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
@@ -34,9 +34,18 @@ import com.tajalhowah.myapplication.ui.tracking.TrackingScreen
 fun CustomerNavHost(
     onLogout: () -> Unit = {},
     navController: NavHostController = rememberNavController(),
+    pendingTrackingShipmentId: String? = null,
+    onTrackingDismissed: () -> Unit = {},
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
+    LaunchedEffect(pendingTrackingShipmentId) {
+        pendingTrackingShipmentId?.let { shipmentId ->
+            navController.navigate("shipments/$shipmentId/tracking") {
+                launchSingleTop = true
+            }
+        }
+    }
 
     val showBottomBar = currentRoute == "customer/home" || currentRoute == "customer/shipments" || currentRoute == "customer/account"
     val onboardingViewModel = hiltViewModel<OnboardingViewModel>()
@@ -56,7 +65,7 @@ fun CustomerNavHost(
                                 }
                             }
                         },
-                        icon = { Image(painter = painterResource(R.drawable.ic_nav_home), contentDescription = null, modifier = Modifier.size(24.dp)) },
+                        icon = { Icon(painter = painterResource(R.drawable.ic_nav_home), contentDescription = null, modifier = Modifier.size(24.dp)) },
                         label = { Text(stringResource(R.string.nav_home)) },
                     )
                     NavigationBarItem(
@@ -70,7 +79,7 @@ fun CustomerNavHost(
                                 }
                             }
                         },
-                        icon = { Image(painter = painterResource(R.drawable.ic_nav_shipments), contentDescription = null, modifier = Modifier.size(24.dp)) },
+                        icon = { Icon(painter = painterResource(R.drawable.ic_nav_shipments), contentDescription = null, modifier = Modifier.size(24.dp)) },
                         label = { Text(stringResource(R.string.nav_shipments)) },
                     )
                     NavigationBarItem(
@@ -84,7 +93,7 @@ fun CustomerNavHost(
                                 }
                             }
                         },
-                        icon = { Image(painter = painterResource(R.drawable.ic_nav_account), contentDescription = null, modifier = Modifier.size(24.dp)) },
+                        icon = { Icon(painter = painterResource(R.drawable.ic_nav_account), contentDescription = null, modifier = Modifier.size(24.dp)) },
                         label = { Text(stringResource(R.string.nav_account)) },
                     )
                 }
@@ -173,7 +182,12 @@ fun CustomerNavHost(
                 )
             }
             composable("shipments/{shipmentId}/tracking") {
-                TrackingScreen(onBack = { navController.popBackStack() })
+                TrackingScreen(
+                    onBack = {
+                        navController.popBackStack()
+                        if (pendingTrackingShipmentId != null) onTrackingDismissed()
+                    },
+                )
             }
         }
     }

@@ -205,9 +205,14 @@ class RegisterViewModel @Inject constructor(
             current.confirmPassword != current.password -> if (LocaleHelper.isArabicLocale()) "كلمتا المرور غير متطابقتين" else "Passwords do not match"
             else -> null
         }
+        val vehicleTypeError = if (current.isDriver && current.vehicleType == null) {
+            if (LocaleHelper.isArabicLocale()) "اختر نوع المركبة للسائق" else "Select vehicle type for driver"
+        } else {
+            null
+        }
         var valid = listOf(nameError, phoneError, passwordError, confirmError).all { it == null }
-        if (current.isDriver && current.vehicleType == null) {
-            _form.update { it.copy(formError = if (LocaleHelper.isArabicLocale()) "اختر نوع المركبة للسائق" else "Select vehicle type for driver") }
+        if (vehicleTypeError != null) {
+            _form.update { it.copy(formError = vehicleTypeError) }
             valid = false
         }
         if (!valid) {
@@ -217,7 +222,7 @@ class RegisterViewModel @Inject constructor(
                     phoneError = phoneError,
                     passwordError = passwordError,
                     confirmError = confirmError,
-                    formError = if (current.isDriver && current.vehicleType == null) "اختر نوع المركبة للسائق" else it.formError,
+                    formError = vehicleTypeError ?: it.formError,
                 )
             }
             return

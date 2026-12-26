@@ -1,6 +1,7 @@
 package com.tajalhowah.myapplication
 
 import android.os.Bundle
+import android.content.Intent
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -36,6 +37,7 @@ import com.tajalhowah.myapplication.ui.onboarding.OnboardingScreen
 import com.tajalhowah.myapplication.ui.onboarding.OnboardingViewModel
 import com.tajalhowah.myapplication.ui.theme.MyApplicationTheme
 import com.tajalhowah.myapplication.ui.BrandSplashScreen
+import com.tajalhowah.myapplication.data.notification.TripNotificationHelper
 import dagger.hilt.android.AndroidEntryPoint
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import kotlinx.coroutines.delay
@@ -46,6 +48,7 @@ class MainActivity : AppCompatActivity() {
 
     private val authViewModel: AuthViewModel by viewModels()
     private val onboardingViewModel: OnboardingViewModel by viewModels()
+    private var notificationTrackingShipmentId by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
@@ -53,6 +56,10 @@ class MainActivity : AppCompatActivity() {
         splash.setOnExitAnimationListener { provider -> provider.remove() }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        val intentTrackingShipmentId = consumeTrackingIntent(intent)
+        notificationTrackingShipmentId =
+            savedInstanceState?.getString(STATE_NOTIFICATION_TRACKING_SHIPMENT_ID)
+                ?: intentTrackingShipmentId
         setContent {
             CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides this) {
                 MyApplicationTheme {
@@ -64,13 +71,15 @@ class MainActivity : AppCompatActivity() {
                         val onboarding by onboardingViewModel.completed.collectAsStateWithLifecycle()
                         val navController = rememberNavController()
 
-                        var minimumSplashDurationElapsed by remember { mutableStateOf(false) }
-                        var startupSplashDismissed by remember { mutableStateOf(false) }
+                        var minimumSplashDurationElapsed by rememberSaveable { mutableStateOf(false) }
+                        var startupSplashDismissed by rememberSaveable { mutableStateOf(false) }
                         var driverInitialDataReady by remember { mutableStateOf(false) }
 
-                        LaunchedEffect(Unit) {
-                            delay(5000L.milliseconds)
-                            minimumSplashDurationElapsed = true
+                        LaunchedEffect(startupSplashDismissed) {
+                            if (!startupSplashDismissed && !minimumSplashDurationElapsed) {
+                                delay(5000L.milliseconds)
+                                minimumSplashDurationElapsed = true
+                            }
                         }
 
                         val startupStateReady = !state.isLoadingSession && onboarding != null
@@ -128,15 +137,17 @@ class MainActivity : AppCompatActivity() {
                                         }
                                     }
                                     is AuthDestination.CustomerHome -> {
-                                        CustomerNavHost(
-                                            onLogout = { authViewModel.logoutNow() },
-                                        )
+                                        renderCustomerHost()
                                     }
                                     is AuthDestination.DriverHome -> {
-                                        DriverNavHost(
-                                            onLogout = { authViewModel.logoutNow() },
-                                            onInitialDataReady = { driverInitialDataReady = true },
-                                        )
+                                        if (notificationTrackingShipmentId != null) {
+                                            renderCustomerHost()
+                                        } else {
+                                            DriverNavHost(
+                                                onLogout = { authViewModel.logoutNow() },
+                                                onInitialDataReady = { driverInitialDataReady = true },
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -165,10 +176,48 @@ class MainActivity : AppCompatActivity() {
                                     BrandSplashScreen()
                                 }
                             }
+
                         }
                     }
                 }
             }
         }
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun renderCustomerHost() {
+        CustomerNavHost(
+            onLogout = { authViewModel.logoutNow() },
+            pendingTrackingShipmentId = notificationTrackingShipmentId,
+            onTrackingDismissed = {
+                notificationTrackingShipmentId = null
+            },
+        )
+    }
+
+    private fun consumeTrackingIntent(launchIntent: Intent): String? {
+        val shipmentId = launchIntent
+            .takeIf { it.getBooleanExtra(TripNotificationHelper.EXTRA_OPEN_TRACKING, false) }
+            ?.getStringExtra(TripNotificationHelper.EXTRA_SHIPMENT_ID)
+            ?.takeIf(String::isNotBlank)
+        launchIntent.removeExtra(TripNotificationHelper.EXTRA_OPEN_TRACKING)
+        launchIntent.removeExtra(TripNotificationHelper.EXTRA_SHIPMENT_ID)
+        setIntent(launchIntent)
+        return shipmentId
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        notificationTrackingShipmentId = consumeTrackingIntent(intent)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString(STATE_NOTIFICATION_TRACKING_SHIPMENT_ID, notificationTrackingShipmentId)
+        super.onSaveInstanceState(outState)
+    }
+
+    private companion object {
+        const val STATE_NOTIFICATION_TRACKING_SHIPMENT_ID = "notification_tracking_shipment_id"
     }
 }

@@ -2,6 +2,7 @@ package com.tajalhowah.myapplication.ui.map
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.DashPathEffect
 import android.view.MotionEvent
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -21,6 +22,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.tajalhowah.myapplication.R
 import com.tajalhowah.myapplication.domain.model.GeoPoint
+import org.osmdroid.config.Configuration
 import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint as OsmGeoPoint
@@ -48,8 +50,10 @@ data class MapState(
     val zoom: Double = 12.0,
     val markers: List<MapMarker> = emptyList(),
     val routePoints: List<GeoPoint> = emptyList(),
+    val routeIsFallback: Boolean = false,
     val interactive: Boolean = true,
     val showScaleBar: Boolean = true,
+    val recenterKey: Int = 0,
     val onPointSelected: ((GeoPoint) -> Unit)? = null,
 )
 
@@ -87,7 +91,15 @@ fun SawtMapView(
         }
     }
 
-    LaunchedEffect(state.center, state.zoom, state.markers, state.routePoints, state.interactive) {
+    LaunchedEffect(
+        state.center,
+        state.zoom,
+        state.markers,
+        state.routePoints,
+        state.routeIsFallback,
+        state.interactive,
+        state.recenterKey,
+    ) {
         overlayController.apply(state)
     }
 
@@ -173,6 +185,11 @@ fun TrackingMap(
 }
 
 private fun createMapView(context: Context): MapView {
+    val appContext = context.applicationContext
+    Configuration.getInstance().apply {
+        load(appContext, appContext.getSharedPreferences("osmdroid", Context.MODE_PRIVATE))
+        userAgentValue = appContext.packageName
+    }
     return MapView(context).apply {
         setTileSource(TileSourceFactory.MAPNIK)
         setMultiTouchControls(true)
@@ -213,6 +230,11 @@ private class MapOverlayController(private val mapView: MapView) {
             val line = Polyline().apply {
                 outlinePaint.color = primaryColor
                 outlinePaint.strokeWidth = 8f
+                outlinePaint.pathEffect = if (state.routeIsFallback) {
+                    DashPathEffect(floatArrayOf(18f, 12f), 0f)
+                } else {
+                    null
+                }
                 setPoints(state.routePoints.map { OsmGeoPoint(it.latitude, it.longitude) })
             }
             routeLine = line

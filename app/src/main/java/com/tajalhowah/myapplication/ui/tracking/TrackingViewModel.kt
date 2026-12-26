@@ -36,11 +36,13 @@ data class TrackingUiState(
 
     val nextStatus: ShipmentStatus?
         get() = when (shipment?.status) {
-            ShipmentStatus.ACCEPTED, ShipmentStatus.ASSIGNED -> ShipmentStatus.PICKUP_SCHEDULED
+            ShipmentStatus.ACCEPTED, ShipmentStatus.ASSIGNED -> ShipmentStatus.LOADING
             ShipmentStatus.PICKUP_SCHEDULED -> ShipmentStatus.LOADING
             ShipmentStatus.LOADING -> ShipmentStatus.IN_TRANSIT
-            ShipmentStatus.IN_TRANSIT, ShipmentStatus.OUT_FOR_DELIVERY -> ShipmentStatus.DELIVERED
-            ShipmentStatus.DELIVERED -> ShipmentStatus.COMPLETED
+            ShipmentStatus.IN_TRANSIT,
+            ShipmentStatus.OUT_FOR_DELIVERY,
+            ShipmentStatus.DELIVERED,
+            -> ShipmentStatus.COMPLETED
             else -> null
         }
 }
@@ -135,10 +137,8 @@ object TrackingSteps {
     val ordered: List<ShipmentStatus> = listOf(
         ShipmentStatus.PENDING_BIDS,
         ShipmentStatus.ACCEPTED,
-        ShipmentStatus.PICKUP_SCHEDULED,
         ShipmentStatus.LOADING,
         ShipmentStatus.IN_TRANSIT,
-        ShipmentStatus.DELIVERED,
         ShipmentStatus.COMPLETED,
     )
 
@@ -148,7 +148,9 @@ object TrackingSteps {
         return when (status) {
             ShipmentStatus.DRAFT -> 0
             ShipmentStatus.BIDS_CLOSED, ShipmentStatus.ASSIGNED -> 1
+            ShipmentStatus.PICKUP_SCHEDULED -> ordered.indexOf(ShipmentStatus.LOADING)
             ShipmentStatus.OUT_FOR_DELIVERY -> ordered.indexOf(ShipmentStatus.IN_TRANSIT)
+            ShipmentStatus.DELIVERED -> ordered.indexOf(ShipmentStatus.COMPLETED)
             else -> -1
         }
     }
