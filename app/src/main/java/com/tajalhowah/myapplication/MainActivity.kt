@@ -48,7 +48,9 @@ class MainActivity : AppCompatActivity() {
     private val onboardingViewModel: OnboardingViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        val splash = installSplashScreen()
+        splash.setKeepOnScreenCondition { false }
+        splash.setOnExitAnimationListener { provider -> provider.remove() }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {

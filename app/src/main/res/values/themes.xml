@@ -8,7 +8,7 @@
     <!-- Android 12+ SplashScreen API -->
     <style name="Theme.SawtBridge.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">#0F5E68</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/avd_sawt_splash</item>
+        <item name="windowSplashScreenAnimatedIcon">@android:color/transparent</item>
         <item name="postSplashScreenTheme">@style/Theme.SawtBridge</item>
     </style>
 </resources>
