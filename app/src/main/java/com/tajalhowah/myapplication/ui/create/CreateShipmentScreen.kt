@@ -44,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -379,15 +380,25 @@ fun CreateShipmentScreen(
                     ) {
                         if (state.isSubmitting) {
                             CircularProgressIndicator(
-                                modifier = Modifier
-                                    .size(18.dp)
-                                    .padding(end = 8.dp),
+                                modifier = Modifier.size(18.dp),
                                 strokeWidth = 2.dp,
                                 color = MaterialTheme.colorScheme.onPrimary,
                             )
-                            Text(stringResource(R.string.publishing))
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.publishing),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         } else {
-                            Text(stringResource(R.string.publish_shipment_btn), style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = stringResource(R.string.publish_shipment_btn),
+                                style = MaterialTheme.typography.titleMedium,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
                 }

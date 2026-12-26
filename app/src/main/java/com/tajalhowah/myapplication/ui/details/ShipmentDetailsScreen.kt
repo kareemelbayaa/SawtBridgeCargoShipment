@@ -33,6 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tajalhowah.myapplication.R
 import com.tajalhowah.myapplication.domain.model.Bid
 import com.tajalhowah.myapplication.domain.model.ShipmentStatus
+import com.tajalhowah.myapplication.domain.model.asCurrentTripStatus
 import com.tajalhowah.myapplication.domain.model.label
 import com.tajalhowah.myapplication.ui.components.*
 import kotlinx.coroutines.flow.collectLatest
@@ -223,6 +224,7 @@ fun ShipmentDetailsScreen(
                         // --- Driver In-App Route Map & Google Maps Navigation ---
                         if (state.isDriver && shipment.status in listOf(
                                 ShipmentStatus.ACCEPTED, ShipmentStatus.ASSIGNED, ShipmentStatus.PICKUP_SCHEDULED,
+                                ShipmentStatus.EN_ROUTE_TO_PICKUP, ShipmentStatus.ARRIVED_AT_PICKUP,
                                 ShipmentStatus.LOADING, ShipmentStatus.IN_TRANSIT, ShipmentStatus.OUT_FOR_DELIVERY
                             )) {
                             val isTransit = shipment.status == ShipmentStatus.IN_TRANSIT || shipment.status == ShipmentStatus.OUT_FOR_DELIVERY
@@ -350,7 +352,7 @@ fun ShipmentDetailsScreen(
                                         }
 
                                         Text(
-                                            "${stringResource(R.string.current_status)} ${shipment.status.label}",
+                                            "${stringResource(R.string.current_status)} ${shipment.status.asCurrentTripStatus().label}",
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.Bold,
                                         )
@@ -360,7 +362,7 @@ fun ShipmentDetailsScreen(
                                                     onClick = { onOpenTracking(shipment.id) },
                                                     modifier = Modifier.fillMaxWidth(),
                                                 ) {
-                                                    Text(stringResource(R.string.driver_action_open_tracking))
+                                                    Text(stringResource(R.string.driver_action_continue_trip))
                                                 }
                                             }
                                             shipment.status == ShipmentStatus.COMPLETED -> {

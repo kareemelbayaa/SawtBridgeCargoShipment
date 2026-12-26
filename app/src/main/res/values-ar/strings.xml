@@ -35,6 +35,8 @@
     <string name="trip_notification_channel">تحديثات الرحلة</string>
     <string name="trip_started_notification_title">السائق في الطريق إليك</string>
     <string name="trip_started_notification_body">%1$s (التقييم %2$s) في الطريق إليك بمركبة %3$s، رقم اللوحة %4$s. اتصل على %5$s.</string>
+    <string name="driver_arrived_notification_title">وصل السائق إلى موقع الاستلام</string>
+    <string name="driver_arrived_notification_body">وصل سائقك إلى موقع استلام الشحنة.</string>
     <string name="driver_action_open_tracking">فتح التتبع</string>
     <string name="driver_action_continue_trip">متابعة الرحلة</string>
     <string name="driver_action_complete_shipment">إكمال الشحنة</string>
@@ -52,6 +54,13 @@
     <string name="directions_load_error">تعذر تحميل اتجاهات الرحلة</string>
     <string name="directions_status_update_error">تعذر تحديث حالة الشحنة</string>
     <string name="directions_driver_location_unavailable">موقع السائق غير متاح</string>
+    <string name="directions_notification_unavailable">الإشعارات متوقفة؛ ستظل حالة الشحنة تتحدث.</string>
+    <string name="directions_demo_location_error">تعذر تحديث موقع التتبع التجريبي.</string>
+    <string name="tracking_demo_badge">تتبع تجريبي</string>
+    <string name="tracking_service_notification_channel">مشاركة موقع السائق</string>
+    <string name="tracking_service_notification_title">مشاركة موقع الرحلة</string>
+    <string name="tracking_service_notification_active">تتم مشاركة أحدث موقع للرحلة</string>
+    <string name="tracking_service_notification_retrying">توقفت مشاركة الموقع مؤقتًا؛ جارٍ إعادة المحاولة</string>
     <string name="bids_received_label">العروض</string>
     <string name="language">Language / اللغة</string>
     <string name="english">English</string>
@@ -82,7 +91,6 @@
     <string name="no_available_shipments">لا توجد شحنات متاحة حالياً</string>
     <string name="available_shipments_sub">ستظهر هنا الشحنات الجديدة للمزايدة</string>
     <string name="driver_my_shipments_title">رحلاتي</string>
-    <string name="driver_my_trips_title">رحلاتي</string>
     <string name="no_assigned_shipments">لا توجد شحنات مسندة إليك</string>
     <string name="assigned_shipments_sub">قم بقبول عروض على الشحنات المتاحة لتظهر هنا</string>
     <string name="place_bid_title">تقديم عرض سعر (مزايدة)</string>
@@ -161,7 +169,7 @@
     <string name="publishing">جارٍ النشر…</string>
     <string name="nav_home">الرئيسية</string>
     <string name="nav_available">المتاحة</string>
-    <string name="nav_driver_trips">رحلاتي</string>
+    <string name="nav_trips">رحلاتي</string>
     <string name="nav_shipments">شحناتي</string>
     <string name="already_submitted_bid">لقد قمت بالفعل بتقديم عرض لهذه الشحنة. انتظر رد العميل.</string>
     <string name="select_on_map">اختر على الخريطة</string>

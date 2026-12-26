@@ -5,19 +5,23 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tajalhowah.myapplication.data.location.GeoMath
 import com.tajalhowah.myapplication.domain.model.AuthSession
+import com.tajalhowah.myapplication.domain.model.DriverLocation
 import com.tajalhowah.myapplication.domain.model.GeoPoint
 import com.tajalhowah.myapplication.domain.model.RouteInfo
 import com.tajalhowah.myapplication.domain.model.Shipment
 import com.tajalhowah.myapplication.domain.model.ShipmentStatus
+import com.tajalhowah.myapplication.domain.model.TripNotificationPayload
+import com.tajalhowah.myapplication.domain.model.asCurrentTripStatus
+import com.tajalhowah.myapplication.domain.model.label
 import com.tajalhowah.myapplication.domain.repository.AuthRepository
-import com.tajalhowah.myapplication.domain.repository.DeviceLocationRepository
 import com.tajalhowah.myapplication.domain.repository.RouteRepository
+import com.tajalhowah.myapplication.domain.repository.ShipmentAlertNotifier
+import com.tajalhowah.myapplication.domain.repository.ShipmentRepository
 import com.tajalhowah.myapplication.domain.usecase.TrackShipmentUseCase
 import com.tajalhowah.myapplication.domain.usecase.UpdateShipmentStatusUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,6 +29,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Locale
 import javax.inject.Inject
 import kotlin.math.ceil
 
@@ -54,12 +59,14 @@ data class DriverDirectionsUiState(
     val isFetchingRoute: Boolean = false,
     val isUpdatingStatus: Boolean = false,
     val statusUpdateError: Boolean = false,
+    val alertUnavailable: Boolean = false,
+    val demoLocationUpdateError: Boolean = false,
 ) {
     val isAssignedDriver: Boolean
         get() = session?.isDriver == true && shipment?.assignedDriverId == session.userId
 
     val action: DriverDirectionsAction?
-        get() = shipment?.status?.let { driverDirectionsAction(it, isNavigating) }
+        get() = shipment?.status?.let(::driverDirectionsAction)
 
     val distanceKm: Double?
         get() = route?.distanceMeters?.div(1000.0)
@@ -73,14 +80,12 @@ data class DriverDirectionsUiState(
         get() {
             if (isSimulatedArrival) return true
             val shipment = shipment ?: return false
-            val destination = routeDestination(shipment, leg) ?: return false
-            val location = currentDriverLocation ?: return false
-            return GeoMath.distanceKm(location, destination) * 1000.0 <= ARRIVAL_RADIUS_METERS
+            return shipment.status in setOf(
+                ShipmentStatus.ARRIVED_AT_PICKUP,
+                ShipmentStatus.LOADING,
+            )
         }
 
-    companion object {
-        const val ARRIVAL_RADIUS_METERS = 200.0
-    }
 }
 
 @HiltViewModel
@@ -88,23 +93,20 @@ class DriverDirectionsViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val trackShipment: TrackShipmentUseCase,
     private val authRepository: AuthRepository,
-    private val deviceLocationRepository: DeviceLocationRepository,
     private val routeRepository: RouteRepository,
     private val updateShipmentStatus: UpdateShipmentStatusUseCase,
+    private val shipmentRepository: ShipmentRepository,
+    private val shipmentAlertNotifier: ShipmentAlertNotifier,
 ) : ViewModel() {
 
     private val shipmentId: String = checkNotNull(savedStateHandle["shipmentId"])
-    private val _state = MutableStateFlow(
-        DriverDirectionsUiState(
-            isNavigating = savedStateHandle[IS_NAVIGATING_KEY] ?: false,
-        ),
-    )
+    private val _state = MutableStateFlow(DriverDirectionsUiState())
     val state: StateFlow<DriverDirectionsUiState> = _state.asStateFlow()
 
     private var routeJob: Job? = null
     private var shipmentJob: Job? = null
-    private var locationJob: Job? = null
     private var activeRouteKey: RouteRequestKey? = null
+    private var legacyMigrationPending = false
 
     init {
         loadShipment()
@@ -142,6 +144,9 @@ class DriverDirectionsViewModel @Inject constructor(
                         }
                         return@collect
                     }
+                    val simulatedLocation = shipment.driverCurrentLocation?.point
+                        ?: _state.value.currentDriverLocation
+                        ?: demoStartPoint(shipment.pickupLocation.point)
                     val leg = selectRouteLeg(shipment.status)
                     _state.update {
                         it.copy(
@@ -150,17 +155,23 @@ class DriverDirectionsViewModel @Inject constructor(
                             shipment = shipment,
                             session = session,
                             leg = leg,
+                            currentDriverLocation = simulatedLocation,
+                            isNavigating = shipment.status in setOf(
+                                ShipmentStatus.EN_ROUTE_TO_PICKUP,
+                                ShipmentStatus.ARRIVED_AT_PICKUP,
+                                ShipmentStatus.LOADING,
+                                ShipmentStatus.IN_TRANSIT,
+                                ShipmentStatus.PICKUP_SCHEDULED,
+                            ),
                         )
                     }
                     if (
-                        _state.value.isNavigating ||
-                        shipment.status in setOf(
-                            ShipmentStatus.PICKUP_SCHEDULED,
-                            ShipmentStatus.IN_TRANSIT,
-                            ShipmentStatus.OUT_FOR_DELIVERY,
-                            ShipmentStatus.DELIVERED,
-                        )
-                    ) startLocationUpdates()
+                        session?.isDriver == true &&
+                        shipment.assignedDriverId == session.userId &&
+                        shipment.status == ShipmentStatus.PICKUP_SCHEDULED
+                    ) {
+                        migrateLegacyPickupStatus()
+                    }
                     val request = createRouteRequest(shipment, leg)
                     if (request == null) {
                         activeRouteKey = null
@@ -178,6 +189,15 @@ class DriverDirectionsViewModel @Inject constructor(
                         loadRoute(request)
                     }
                 }
+
+        }
+    }
+
+    private fun migrateLegacyPickupStatus() {
+        if (legacyMigrationPending || _state.value.isUpdatingStatus) return
+        legacyMigrationPending = true
+        transitionStatus(ShipmentStatus.EN_ROUTE_TO_PICKUP) {
+            legacyMigrationPending = false
         }
     }
 
@@ -201,25 +221,60 @@ class DriverDirectionsViewModel @Inject constructor(
         }
     }
 
-    fun startNavigation() {
+    fun startNavigation(postAlert: Boolean) {
         val current = _state.value
+        val shipment = current.shipment ?: return
         if (
             !current.isAssignedDriver ||
             current.action != DriverDirectionsAction.START_NAVIGATION
         ) return
 
-        savedStateHandle[IS_NAVIGATING_KEY] = true
-        _state.update { it.copy(isNavigating = true, isSimulatedArrival = false) }
-        startLocationUpdates()
+        transitionStatus(ShipmentStatus.EN_ROUTE_TO_PICKUP) {
+            _state.update { it.copy(isNavigating = true, isSimulatedArrival = false) }
+            publishDemoLocation(current.currentDriverLocation ?: demoStartPoint(shipment.pickupLocation.point))
+            val session = current.session
+            val profile = session?.driverProfile
+            val rating = session?.user?.rating ?: profile?.rating
+            val payload = session?.let {
+                TripNotificationPayload(
+                    shipmentId = shipment.id,
+                    driverName = it.user.name,
+                    driverRating = rating?.let { value -> String.format(Locale.US, "%.1f", value) } ?: "—",
+                    vehicleType = profile?.vehicleType?.label ?: "—",
+                    plateNumber = profile?.vehiclePlate ?: "—",
+                    phoneNumber = it.user.phone ?: "—",
+                )
+            }
+            val sent = postAlert && payload?.let(shipmentAlertNotifier::notifyNavigationStarted) == true
+            _state.update { it.copy(alertUnavailable = !sent) }
+        }
     }
 
     fun simulateArrival() {
-        _state.update { it.copy(isSimulatedArrival = true) }
+        val current = _state.value
+        val shipment = current.shipment ?: return
+        if (!current.isAssignedDriver || current.isUpdatingStatus) return
+        when (shipment.status) {
+            ShipmentStatus.EN_ROUTE_TO_PICKUP, ShipmentStatus.PICKUP_SCHEDULED -> {
+                val pickup = shipment.pickupLocation.point
+                transitionStatus(ShipmentStatus.ARRIVED_AT_PICKUP) {
+                    publishDemoLocation(pickup)
+                    _state.update {
+                        it.copy(alertUnavailable = !shipmentAlertNotifier.notifyPickupArrival(shipmentId))
+                    }
+                }
+            }
+            ShipmentStatus.IN_TRANSIT -> {
+                val dropoff = shipment.dropoffLocation.point
+                publishDemoLocation(dropoff)
+                _state.update { it.copy(isSimulatedArrival = true) }
+            }
+            else -> Unit
+        }
     }
 
     fun advanceTrip(onTripCompleted: () -> Unit) {
         val current = _state.value
-        val shipment = current.shipment ?: return
         val action = current.action ?: return
         if (
             !current.isAssignedDriver ||
@@ -228,7 +283,18 @@ class DriverDirectionsViewModel @Inject constructor(
             (action.requiresArrival() && !current.hasArrived)
         ) return
 
-        val nextStatus = statusAfterDriverAction(action) ?: return
+        val nextStatus = statusAfterDriverAction(action)
+        transitionStatus(nextStatus) {
+            if (action == DriverDirectionsAction.END_TRIP) {
+                _state.update { it.copy(isNavigating = false) }
+                onTripCompleted()
+            }
+        }
+    }
+
+    private fun transitionStatus(nextStatus: ShipmentStatus, onSuccess: () -> Unit = {}) {
+        val shipment = _state.value.shipment ?: return
+        if (_state.value.isUpdatingStatus) return
         _state.update {
             it.copy(
                 isUpdatingStatus = true,
@@ -241,55 +307,52 @@ class DriverDirectionsViewModel @Inject constructor(
                 updateShipmentStatus(shipment.id, nextStatus)
                     .onFailure { error ->
                         if (error is CancellationException) throw error
-                        _state.update {
-                            it.copy(isUpdatingStatus = false, statusUpdateError = true)
-                        }
+                        _state.update { it.copy(isUpdatingStatus = false, statusUpdateError = true) }
+                        if (nextStatus == ShipmentStatus.EN_ROUTE_TO_PICKUP) legacyMigrationPending = false
                     }
-                    .onSuccess {
+                    .onSuccess { updated ->
                         _state.update {
-                            it.copy(isUpdatingStatus = false, statusUpdateError = false)
+                            it.copy(
+                                shipment = updated,
+                                isUpdatingStatus = false,
+                                statusUpdateError = false,
+                            )
                         }
-                        if (action == DriverDirectionsAction.END_TRIP) {
-                            savedStateHandle[IS_NAVIGATING_KEY] = false
-                            locationJob?.cancel()
-                            onTripCompleted()
-                        }
+                        onSuccess()
                     }
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: Exception) {
-                _state.update {
-                    it.copy(isUpdatingStatus = false, statusUpdateError = true)
-                }
+                _state.update { it.copy(isUpdatingStatus = false, statusUpdateError = true) }
+                if (nextStatus == ShipmentStatus.EN_ROUTE_TO_PICKUP) legacyMigrationPending = false
             }
         }
     }
 
-    private fun startLocationUpdates() {
-        if (locationJob?.isActive == true) return
-        locationJob = viewModelScope.launch {
-            while (true) {
-                val location = currentDeviceLocationOrNull()
-                    ?: _state.value.shipment?.driverCurrentLocation?.point
-                if (location != null) {
-                    _state.update { it.copy(currentDriverLocation = location) }
-                }
-                delay(4_000L)
+    private fun publishDemoLocation(point: GeoPoint) {
+        _state.update {
+            it.copy(currentDriverLocation = point, demoLocationUpdateError = false)
+        }
+        viewModelScope.launch {
+            shipmentRepository.updateDriverLocation(
+                shipmentId,
+                DriverLocation(point = point, updatedAtEpochMs = System.currentTimeMillis()),
+            ).onFailure {
+                _state.update { state -> state.copy(demoLocationUpdateError = true) }
             }
         }
     }
 
     private suspend fun createRouteRequest(shipment: Shipment, leg: DriverRouteLeg?): RouteRequest? {
-        val currentLocation = currentDeviceLocationOrNull()
-            ?: shipment.driverCurrentLocation?.point
-        if (currentLocation != null) {
-            _state.update { it.copy(currentDriverLocation = currentLocation) }
-        }
+        val currentLocation = shipment.driverCurrentLocation?.point
+            ?: _state.value.currentDriverLocation
+            ?: demoStartPoint(shipment.pickupLocation.point)
+        _state.update { it.copy(currentDriverLocation = currentLocation) }
         val origin: GeoPoint
         val destination: GeoPoint
         when (leg) {
             DriverRouteLeg.TO_PICKUP -> {
-                origin = currentLocation ?: return null
+                origin = currentLocation
                 _state.update {
                     it.copy(
                         currentDriverLocation = origin,
@@ -305,14 +368,6 @@ class DriverDirectionsViewModel @Inject constructor(
             null -> return null
         }
         return RouteRequest(RouteRequestKey(leg, origin, destination), origin, destination)
-    }
-
-    private suspend fun currentDeviceLocationOrNull(): GeoPoint? = try {
-        deviceLocationRepository.currentLocation()
-    } catch (cancellation: CancellationException) {
-        throw cancellation
-    } catch (_: Exception) {
-        null
     }
 
     private fun loadRoute(request: RouteRequest) {
@@ -353,15 +408,14 @@ class DriverDirectionsViewModel @Inject constructor(
         val to: GeoPoint,
     )
 
-    private companion object {
-        const val IS_NAVIGATING_KEY = "isNavigating"
-    }
 }
 
-internal fun selectRouteLeg(status: ShipmentStatus): DriverRouteLeg? = when (status) {
+internal fun selectRouteLeg(status: ShipmentStatus): DriverRouteLeg? = when (status.asCurrentTripStatus()) {
     ShipmentStatus.ACCEPTED,
     ShipmentStatus.ASSIGNED,
     ShipmentStatus.PICKUP_SCHEDULED,
+    ShipmentStatus.EN_ROUTE_TO_PICKUP,
+    ShipmentStatus.ARRIVED_AT_PICKUP,
     ShipmentStatus.LOADING,
     -> DriverRouteLeg.TO_PICKUP
     ShipmentStatus.IN_TRANSIT,
@@ -371,23 +425,22 @@ internal fun selectRouteLeg(status: ShipmentStatus): DriverRouteLeg? = when (sta
     else -> null
 }
 
-internal fun driverDirectionsAction(
-    status: ShipmentStatus,
-    isNavigating: Boolean,
-): DriverDirectionsAction? = when (status) {
-    ShipmentStatus.ACCEPTED, ShipmentStatus.ASSIGNED ->
-        if (isNavigating) DriverDirectionsAction.START_LOADING else DriverDirectionsAction.START_NAVIGATION
-    ShipmentStatus.PICKUP_SCHEDULED -> DriverDirectionsAction.START_LOADING
-    ShipmentStatus.LOADING -> DriverDirectionsAction.START_TRANSIT
-    ShipmentStatus.IN_TRANSIT,
-    ShipmentStatus.OUT_FOR_DELIVERY,
-    ShipmentStatus.DELIVERED,
-    -> DriverDirectionsAction.END_TRIP
-    else -> null
-}
+internal fun driverDirectionsAction(status: ShipmentStatus): DriverDirectionsAction? =
+    when (status.asCurrentTripStatus()) {
+        ShipmentStatus.ACCEPTED -> DriverDirectionsAction.START_NAVIGATION
+        ShipmentStatus.ASSIGNED -> DriverDirectionsAction.START_NAVIGATION
+        ShipmentStatus.PICKUP_SCHEDULED -> null
+        ShipmentStatus.ARRIVED_AT_PICKUP -> DriverDirectionsAction.START_LOADING
+        ShipmentStatus.LOADING -> DriverDirectionsAction.START_TRANSIT
+        ShipmentStatus.IN_TRANSIT,
+        ShipmentStatus.OUT_FOR_DELIVERY,
+        ShipmentStatus.DELIVERED,
+        -> DriverDirectionsAction.END_TRIP
+        else -> null
+    }
 
-internal fun statusAfterDriverAction(action: DriverDirectionsAction): ShipmentStatus? = when (action) {
-    DriverDirectionsAction.START_NAVIGATION -> null
+internal fun statusAfterDriverAction(action: DriverDirectionsAction): ShipmentStatus = when (action) {
+    DriverDirectionsAction.START_NAVIGATION -> ShipmentStatus.EN_ROUTE_TO_PICKUP
     DriverDirectionsAction.START_LOADING -> ShipmentStatus.LOADING
     DriverDirectionsAction.START_TRANSIT -> ShipmentStatus.IN_TRANSIT
     DriverDirectionsAction.END_TRIP -> ShipmentStatus.COMPLETED
@@ -407,8 +460,7 @@ internal fun buildDirectFallbackRoute(from: GeoPoint, to: GeoPoint): RouteInfo {
     )
 }
 
-private fun routeDestination(shipment: Shipment, leg: DriverRouteLeg?): GeoPoint? = when (leg) {
-    DriverRouteLeg.TO_PICKUP -> shipment.pickupLocation.point
-    DriverRouteLeg.TO_DROPOFF -> shipment.dropoffLocation.point
-    null -> null
-}
+internal fun demoStartPoint(pickup: GeoPoint): GeoPoint = GeoPoint(
+    latitude = (pickup.latitude - 0.01).coerceIn(-90.0, 90.0),
+    longitude = (pickup.longitude - 0.01).coerceIn(-180.0, 180.0),
+)

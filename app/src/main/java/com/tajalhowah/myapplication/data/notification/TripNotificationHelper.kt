@@ -35,17 +35,6 @@ object TripNotificationHelper {
         if (!hasPermission(context)) return false
         createChannelIfNeeded(context)
 
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra(EXTRA_SHIPMENT_ID, payload.shipmentId)
-            putExtra(EXTRA_OPEN_TRACKING, true)
-        }
-        val pendingIntent = PendingIntent.getActivity(
-            context,
-            payload.shipmentId.hashCode(),
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
         val body = context.getString(
             R.string.trip_started_notification_body,
             payload.driverName,
@@ -59,18 +48,49 @@ object TripNotificationHelper {
             .setContentTitle(context.getString(R.string.trip_started_notification_title))
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            .setContentIntent(pendingIntent)
+            .setContentIntent(trackingPendingIntent(context, payload.shipmentId, 0))
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()
 
-        return try {
-            NotificationManagerCompat.from(context).notify(payload.shipmentId.hashCode(), notification)
+        return notify(context, payload.shipmentId.hashCode(), notification)
+    }
+
+    fun postPickupArrival(context: Context, shipmentId: String): Boolean {
+        if (!hasPermission(context)) return false
+        createChannelIfNeeded(context)
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_sawt_truck)
+            .setContentTitle(context.getString(R.string.driver_arrived_notification_title))
+            .setContentText(context.getString(R.string.driver_arrived_notification_body))
+            .setContentIntent(trackingPendingIntent(context, shipmentId, 1))
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .build()
+        return notify(context, shipmentId.hashCode() + 1, notification)
+    }
+
+    private fun trackingPendingIntent(context: Context, shipmentId: String, requestOffset: Int): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(EXTRA_SHIPMENT_ID, shipmentId)
+            putExtra(EXTRA_OPEN_TRACKING, true)
+        }
+        return PendingIntent.getActivity(
+            context,
+            shipmentId.hashCode() + requestOffset,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
+    private fun notify(context: Context, id: Int, notification: android.app.Notification): Boolean =
+        try {
+            NotificationManagerCompat.from(context).notify(id, notification)
             true
         } catch (_: SecurityException) {
             false
         }
-    }
 
     private fun createChannelIfNeeded(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -83,4 +103,14 @@ object TripNotificationHelper {
             ),
         )
     }
+}
+
+class LocalShipmentAlertNotifier @javax.inject.Inject constructor(
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: Context,
+) : com.tajalhowah.myapplication.domain.repository.ShipmentAlertNotifier {
+    override fun notifyNavigationStarted(payload: TripNotificationPayload): Boolean =
+        TripNotificationHelper.post(context, payload)
+
+    override fun notifyPickupArrival(shipmentId: String): Boolean =
+        TripNotificationHelper.postPickupArrival(context, shipmentId)
 }

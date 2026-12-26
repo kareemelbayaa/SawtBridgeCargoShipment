@@ -23,8 +23,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
@@ -39,8 +37,10 @@ import androidx.compose.material.icons.filled.Check
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tajalhowah.myapplication.R
+import com.tajalhowah.myapplication.BuildConfig
 import com.tajalhowah.myapplication.domain.model.DriverBadgeTier
 import com.tajalhowah.myapplication.domain.model.ShipmentStatus
+import com.tajalhowah.myapplication.domain.model.asCurrentTripStatus
 import com.tajalhowah.myapplication.domain.model.label
 import com.tajalhowah.myapplication.ui.components.DriverBadgeChip
 import com.tajalhowah.myapplication.ui.components.ErrorState
@@ -57,7 +57,6 @@ fun TrackingScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val hapticFeedback = LocalHapticFeedback.current
 
     Scaffold(
         topBar = {
@@ -110,9 +109,22 @@ fun TrackingScreen(
                                     Box(
                                         modifier = Modifier
                                             .size(8.dp)
-                                            .background(Color.Green, CircleShape)
+                                            .background(
+                                                if (BuildConfig.USE_DEMO_DATA) Color(0xFFB86A0A) else Color.Green,
+                                                CircleShape,
+                                            )
                                     )
-                                    Text(stringResource(R.string.tracking_live_badge), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        stringResource(
+                                            if (BuildConfig.USE_DEMO_DATA) {
+                                                R.string.tracking_demo_badge
+                                            } else {
+                                                R.string.tracking_live_badge
+                                            },
+                                        ),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                    )
                                 }
                             }
                         }
@@ -204,10 +216,10 @@ fun TrackingScreen(
                                             stepIndex = index,
                                             current = shipment.status,
                                         )
-                                        val isCurrent = step == shipment.status ||
-                                            (shipment.status == ShipmentStatus.OUT_FOR_DELIVERY && step == ShipmentStatus.IN_TRANSIT) ||
-                                            (shipment.status == ShipmentStatus.PICKUP_SCHEDULED && step == ShipmentStatus.LOADING) ||
-                                            (shipment.status == ShipmentStatus.DELIVERED && step == ShipmentStatus.COMPLETED)
+                                        val currentStatus = shipment.status.asCurrentTripStatus()
+                                        val isCurrent = step == currentStatus ||
+                                            (currentStatus == ShipmentStatus.OUT_FOR_DELIVERY && step == ShipmentStatus.IN_TRANSIT) ||
+                                            (currentStatus == ShipmentStatus.DELIVERED && step == ShipmentStatus.COMPLETED)
 
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Box(
@@ -248,31 +260,6 @@ fun TrackingScreen(
                                 }
                             }
 
-                            if (state.statusUpdateErrorMessage != null) {
-                                Text(
-                                    text = state.statusUpdateErrorMessage.orEmpty(),
-                                    color = MaterialTheme.colorScheme.error,
-                                    style = MaterialTheme.typography.bodySmall,
-                                )
-                            }
-                            val nextStatus = state.nextStatus
-                            if (state.isAssignedDriver && nextStatus != null) {
-                                val actionText = when (nextStatus) {
-                                    ShipmentStatus.LOADING -> stringResource(R.string.action_start_loading)
-                                    ShipmentStatus.IN_TRANSIT -> stringResource(R.string.action_start_transit)
-                                    ShipmentStatus.COMPLETED -> stringResource(R.string.action_end_trip)
-                                    else -> stringResource(R.string.slide_to_confirm)
-                                }
-                                SlideToConfirmBar(
-                                    text = actionText,
-                                    onConfirm = {
-                                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        viewModel.confirmNextStatus()
-                                    },
-                                    enabled = !state.isUpdatingStatus,
-                                    isLoading = state.isUpdatingStatus,
-                                )
-                            }
                         }
                     }
                 }

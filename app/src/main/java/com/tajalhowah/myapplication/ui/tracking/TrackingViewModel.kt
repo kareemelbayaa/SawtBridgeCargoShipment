@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.tajalhowah.myapplication.domain.model.AuthSession
 import com.tajalhowah.myapplication.domain.model.Shipment
 import com.tajalhowah.myapplication.domain.model.ShipmentStatus
+import com.tajalhowah.myapplication.domain.model.asCurrentTripStatus
 import com.tajalhowah.myapplication.domain.repository.AuthRepository
 import com.tajalhowah.myapplication.domain.usecase.TrackShipmentUseCase
 import com.tajalhowah.myapplication.domain.usecase.UpdateShipmentStatusUseCase
@@ -35,9 +36,12 @@ data class TrackingUiState(
             shipment?.assignedDriverId == currentSession.userId
 
     val nextStatus: ShipmentStatus?
-        get() = when (shipment?.status) {
-            ShipmentStatus.ACCEPTED, ShipmentStatus.ASSIGNED -> ShipmentStatus.LOADING
-            ShipmentStatus.PICKUP_SCHEDULED -> ShipmentStatus.LOADING
+        get() = when (shipment?.status?.asCurrentTripStatus()) {
+            ShipmentStatus.ACCEPTED -> ShipmentStatus.EN_ROUTE_TO_PICKUP
+            ShipmentStatus.ASSIGNED -> ShipmentStatus.EN_ROUTE_TO_PICKUP
+            ShipmentStatus.PICKUP_SCHEDULED -> ShipmentStatus.ARRIVED_AT_PICKUP
+            ShipmentStatus.EN_ROUTE_TO_PICKUP -> ShipmentStatus.ARRIVED_AT_PICKUP
+            ShipmentStatus.ARRIVED_AT_PICKUP -> ShipmentStatus.LOADING
             ShipmentStatus.LOADING -> ShipmentStatus.IN_TRANSIT
             ShipmentStatus.IN_TRANSIT,
             ShipmentStatus.OUT_FOR_DELIVERY,
@@ -135,20 +139,21 @@ class TrackingViewModel @Inject constructor(
 
 object TrackingSteps {
     val ordered: List<ShipmentStatus> = listOf(
-        ShipmentStatus.PENDING_BIDS,
         ShipmentStatus.ACCEPTED,
+        ShipmentStatus.EN_ROUTE_TO_PICKUP,
+        ShipmentStatus.ARRIVED_AT_PICKUP,
         ShipmentStatus.LOADING,
         ShipmentStatus.IN_TRANSIT,
         ShipmentStatus.COMPLETED,
     )
 
     fun indexOf(status: ShipmentStatus): Int {
-        val direct = ordered.indexOf(status)
+        val currentStatus = status.asCurrentTripStatus()
+        val direct = ordered.indexOf(currentStatus)
         if (direct >= 0) return direct
-        return when (status) {
-            ShipmentStatus.DRAFT -> 0
-            ShipmentStatus.BIDS_CLOSED, ShipmentStatus.ASSIGNED -> 1
-            ShipmentStatus.PICKUP_SCHEDULED -> ordered.indexOf(ShipmentStatus.LOADING)
+        return when (currentStatus) {
+            ShipmentStatus.DRAFT, ShipmentStatus.PENDING_BIDS -> -1
+            ShipmentStatus.BIDS_CLOSED -> ordered.indexOf(ShipmentStatus.ACCEPTED)
             ShipmentStatus.OUT_FOR_DELIVERY -> ordered.indexOf(ShipmentStatus.IN_TRANSIT)
             ShipmentStatus.DELIVERED -> ordered.indexOf(ShipmentStatus.COMPLETED)
             else -> -1

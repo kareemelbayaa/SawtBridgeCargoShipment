@@ -52,8 +52,7 @@ import com.tajalhowah.myapplication.R
 import com.tajalhowah.myapplication.data.notification.TripNotificationHelper
 import com.tajalhowah.myapplication.domain.model.GeoPoint
 import com.tajalhowah.myapplication.domain.model.Shipment
-import com.tajalhowah.myapplication.domain.model.TripNotificationPayload
-import com.tajalhowah.myapplication.domain.model.label
+import com.tajalhowah.myapplication.domain.model.ShipmentStatus
 import com.tajalhowah.myapplication.ui.components.ErrorState
 import com.tajalhowah.myapplication.ui.components.LoadingState
 import com.tajalhowah.myapplication.ui.map.EgyptDefaults
@@ -75,14 +74,10 @@ fun DriverDirectionsScreen(
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     var recenterKey by remember { mutableIntStateOf(0) }
-    var pendingNotificationPayload by remember { mutableStateOf<TripNotificationPayload?>(null) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
-        if (granted) {
-            pendingNotificationPayload?.let { TripNotificationHelper.post(context, it) }
-        }
-        pendingNotificationPayload = null
+        viewModel.startNavigation(postAlert = granted && TripNotificationHelper.hasPermission(context))
     }
 
     val shipment = state.shipment
@@ -270,49 +265,42 @@ fun DriverDirectionsScreen(
                         }
 
                         val action = state.action
+                        if (
+                            BuildConfig.DEBUG &&
+                            BuildConfig.USE_DEMO_DATA &&
+                            state.isAssignedDriver &&
+                            shipment.status in setOf(
+                                ShipmentStatus.EN_ROUTE_TO_PICKUP,
+                                ShipmentStatus.PICKUP_SCHEDULED,
+                                ShipmentStatus.IN_TRANSIT,
+                            ) &&
+                            !state.hasArrived
+                        ) {
+                            OutlinedButton(
+                                onClick = viewModel::simulateArrival,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(stringResource(R.string.directions_simulate_arrival))
+                            }
+                        }
+
                         if (state.isAssignedDriver && action != null) {
                             val arrivalRequired = action == DriverDirectionsAction.START_LOADING ||
                                 action == DriverDirectionsAction.END_TRIP
-                            if (
-                                BuildConfig.DEBUG &&
-                                BuildConfig.USE_DEMO_DATA &&
-                                arrivalRequired &&
-                                !state.hasArrived
-                            ) {
-                                OutlinedButton(
-                                    onClick = viewModel::simulateArrival,
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text(stringResource(R.string.directions_simulate_arrival))
-                                }
-                            }
 
                             Button(
                                 onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     if (action == DriverDirectionsAction.START_NAVIGATION) {
-                                        viewModel.startNavigation()
-                                        val session = state.session
-                                        if (session != null) {
-                                            val profile = session.driverProfile
-                                            val rating = session.user.rating ?: profile?.rating
-                                            val payload = TripNotificationPayload(
-                                                shipmentId = shipment.id,
-                                                driverName = session.user.name,
-                                                driverRating = rating?.let { String.format(Locale.US, "%.1f", it) } ?: "—",
-                                                vehicleType = profile?.vehicleType?.label ?: "—",
-                                                plateNumber = profile?.vehiclePlate ?: "—",
-                                                phoneNumber = session.user.phone ?: "—",
+                                        if (
+                                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                            !TripNotificationHelper.hasRuntimePermission(context)
+                                        ) {
+                                            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                        } else {
+                                            viewModel.startNavigation(
+                                                postAlert = TripNotificationHelper.hasPermission(context),
                                             )
-                                            if (
-                                                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                                                !TripNotificationHelper.hasRuntimePermission(context)
-                                            ) {
-                                                pendingNotificationPayload = payload
-                                                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                            } else {
-                                                TripNotificationHelper.post(context, payload)
-                                            }
                                         }
                                     } else {
                                         viewModel.advanceTrip(onTripCompleted = onOpenReceipt)
@@ -348,6 +336,20 @@ fun DriverDirectionsScreen(
                         if (state.statusUpdateError) {
                             Text(
                                 text = stringResource(R.string.directions_status_update_error),
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        if (state.alertUnavailable) {
+                            Text(
+                                text = stringResource(R.string.directions_notification_unavailable),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        if (state.demoLocationUpdateError) {
+                            Text(
+                                text = stringResource(R.string.directions_demo_location_error),
                                 color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.bodySmall,
                             )

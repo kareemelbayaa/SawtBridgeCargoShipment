@@ -70,7 +70,7 @@ class PresentationTest {
     fun `tracking steps reachability follows lifecycle order`() {
         assertTrue(TrackingSteps.isReached(0, ShipmentStatus.IN_TRANSIT))
         assertTrue(TrackingSteps.isReached(3, ShipmentStatus.IN_TRANSIT))
-        assertFalse(TrackingSteps.isReached(4, ShipmentStatus.IN_TRANSIT))
+        assertFalse(TrackingSteps.isReached(5, ShipmentStatus.IN_TRANSIT))
         assertEquals(
             TrackingSteps.ordered.indexOf(ShipmentStatus.IN_TRANSIT),
             TrackingSteps.indexOf(ShipmentStatus.OUT_FOR_DELIVERY),

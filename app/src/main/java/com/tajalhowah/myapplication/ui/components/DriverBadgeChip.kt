@@ -31,10 +31,18 @@ fun DriverBadgeChip(
     completedShipments: Int = 0,
     modifier: Modifier = Modifier,
 ) {
-    val (badgeColor, label) = when (tier) {
-        DriverBadgeTier.NONE -> Color.Transparent to null
-        DriverBadgeTier.VERIFIED -> Color(0xFF0F5E68) to stringResource(R.string.badge_verified)
-        DriverBadgeTier.CERTIFIED -> Color(0xFFB86A0A) to stringResource(R.string.badge_certified)
+    val (badgeColor, badgeContentColor, label) = when (tier) {
+        DriverBadgeTier.NONE -> Triple(Color.Transparent, Color.Transparent, null)
+        DriverBadgeTier.VERIFIED -> Triple(
+            MaterialTheme.colorScheme.primary,
+            MaterialTheme.colorScheme.onPrimary,
+            stringResource(R.string.badge_verified),
+        )
+        DriverBadgeTier.CERTIFIED -> Triple(
+            MaterialTheme.colorScheme.tertiary,
+            MaterialTheme.colorScheme.onTertiary,
+            stringResource(R.string.badge_certified),
+        )
     }
 
     if (tier == DriverBadgeTier.NONE) return
@@ -54,14 +62,14 @@ fun DriverBadgeChip(
                 Icon(
                     imageVector = if (tier == DriverBadgeTier.CERTIFIED) Icons.Default.Star else Icons.Default.Shield,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = badgeContentColor,
                     modifier = Modifier.size(16.dp),
                 )
                 Spacer(Modifier.width(4.dp))
                 Text(
                     text = label ?: "",
                     style = MaterialTheme.typography.labelMedium,
-                    color = Color.White,
+                    color = badgeContentColor,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     softWrap = false,

@@ -7,6 +7,8 @@ enum class ShipmentStatus(val labelAr: String, val labelEn: String) {
     ACCEPTED("تم قبول عرض", "Bid accepted"),
     ASSIGNED("تم التعيين", "Assigned"),
     PICKUP_SCHEDULED("استلام مجدول", "Pickup scheduled"),
+    EN_ROUTE_TO_PICKUP("في الطريق للاستلام", "On the way to pickup"),
+    ARRIVED_AT_PICKUP("وصل لموقع الاستلام", "Arrived at pickup"),
     LOADING("جارٍ التحميل", "Loading"),
     IN_TRANSIT("في الطريق", "In transit"),
     OUT_FOR_DELIVERY("في طريقه للتسليم", "Out for delivery"),
@@ -21,7 +23,8 @@ enum class ShipmentStatus(val labelAr: String, val labelEn: String) {
 
     val isActive: Boolean
         get() = this in setOf(
-            ACCEPTED, ASSIGNED, PICKUP_SCHEDULED, LOADING,
+            ACCEPTED, ASSIGNED, PICKUP_SCHEDULED, EN_ROUTE_TO_PICKUP,
+            ARRIVED_AT_PICKUP, LOADING,
             IN_TRANSIT, OUT_FOR_DELIVERY,
         )
 
@@ -33,6 +36,12 @@ enum class ShipmentStatus(val labelAr: String, val labelEn: String) {
         fun fromWire(value: String?): ShipmentStatus? =
             entries.firstOrNull { it.name.equals(value?.trim(), ignoreCase = true) }
     }
+}
+
+fun ShipmentStatus.asCurrentTripStatus(): ShipmentStatus = when (this) {
+    ShipmentStatus.ASSIGNED -> ShipmentStatus.ACCEPTED
+    ShipmentStatus.PICKUP_SCHEDULED -> ShipmentStatus.EN_ROUTE_TO_PICKUP
+    else -> this
 }
 
 val ShipmentStatus.label: String

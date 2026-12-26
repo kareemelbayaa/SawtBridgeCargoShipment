@@ -8,6 +8,7 @@ import com.tajalhowah.myapplication.data.location.AndroidDeviceLocationRepositor
 import com.tajalhowah.myapplication.data.location.AndroidGeocodingService
 import com.tajalhowah.myapplication.data.location.GeocodingService
 import com.tajalhowah.myapplication.data.location.OsrmRouteRepository
+import com.tajalhowah.myapplication.data.notification.LocalShipmentAlertNotifier
 import com.tajalhowah.myapplication.data.remote.datasource.BidRemoteDataSource
 import com.tajalhowah.myapplication.data.remote.datasource.InMemoryBidDataSource
 import com.tajalhowah.myapplication.data.remote.datasource.InMemoryShipmentDataSource
@@ -23,6 +24,7 @@ import com.tajalhowah.myapplication.domain.repository.DeviceLocationRepository
 import com.tajalhowah.myapplication.domain.repository.DriverRatingRepository
 import com.tajalhowah.myapplication.domain.repository.OnboardingStore
 import com.tajalhowah.myapplication.domain.repository.RouteRepository
+import com.tajalhowah.myapplication.domain.repository.ShipmentAlertNotifier
 import com.tajalhowah.myapplication.domain.repository.SessionStore
 import com.tajalhowah.myapplication.domain.repository.ShipmentRepository
 import dagger.Lazy
@@ -86,6 +88,10 @@ object DataModule {
     @Provides
     @Singleton
     fun provideRouteRepository(client: OkHttpClient): RouteRepository = OsrmRouteRepository(client)
+
+    @Provides
+    @Singleton
+    fun provideShipmentAlertNotifier(impl: LocalShipmentAlertNotifier): ShipmentAlertNotifier = impl
 
     @Provides
     @Singleton

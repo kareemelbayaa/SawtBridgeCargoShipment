@@ -65,7 +65,18 @@ fun CustomerNavHost(
                                 }
                             }
                         },
-                        icon = { Icon(painter = painterResource(R.drawable.ic_nav_home), contentDescription = null, modifier = Modifier.size(24.dp)) },
+                        icon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_nav_home),
+                                contentDescription = null,
+                                modifier = Modifier.size(24.dp),
+                                tint = if (currentRoute == "customer/home") {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
+                        },
                         label = { Text(stringResource(R.string.nav_home)) },
                     )
                     NavigationBarItem(
@@ -79,7 +90,18 @@ fun CustomerNavHost(
                                 }
                             }
                         },
-                        icon = { Icon(painter = painterResource(R.drawable.ic_nav_shipments), contentDescription = null, modifier = Modifier.size(24.dp)) },
+                        icon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_nav_shipments),
+                                contentDescription = null,
+                                modifier = Modifier.size(24.dp),
+                                tint = if (currentRoute == "customer/shipments") {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
+                        },
                         label = { Text(stringResource(R.string.nav_shipments)) },
                     )
                     NavigationBarItem(
@@ -93,7 +115,18 @@ fun CustomerNavHost(
                                 }
                             }
                         },
-                        icon = { Icon(painter = painterResource(R.drawable.ic_nav_account), contentDescription = null, modifier = Modifier.size(24.dp)) },
+                        icon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_nav_account),
+                                contentDescription = null,
+                                modifier = Modifier.size(24.dp),
+                                tint = if (currentRoute == "customer/account") {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
+                        },
                         label = { Text(stringResource(R.string.nav_account)) },
                     )
                 }

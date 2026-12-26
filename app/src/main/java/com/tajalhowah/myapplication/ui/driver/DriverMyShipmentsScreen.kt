@@ -43,12 +43,15 @@ fun DriverMyShipmentsScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        stringResource(R.string.driver_my_trips_title),
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            stringResource(R.string.driver_my_shipments_title),
+                            modifier = Modifier.weight(1f),
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 },
                 actions = {
                     LanguageMenu()
@@ -111,6 +114,8 @@ fun DriverMyShipmentsScreen(
                                     ShipmentStatus.ACCEPTED,
                                     ShipmentStatus.ASSIGNED,
                                     ShipmentStatus.PICKUP_SCHEDULED,
+                                    ShipmentStatus.EN_ROUTE_TO_PICKUP,
+                                    ShipmentStatus.ARRIVED_AT_PICKUP,
                                     ShipmentStatus.LOADING,
                                     ShipmentStatus.IN_TRANSIT,
                                     ShipmentStatus.OUT_FOR_DELIVERY,
@@ -134,6 +139,8 @@ fun DriverMyShipmentsScreen(
                                             ShipmentStatus.ACCEPTED,
                                             ShipmentStatus.ASSIGNED,
                                             ShipmentStatus.PICKUP_SCHEDULED,
+                                            ShipmentStatus.EN_ROUTE_TO_PICKUP,
+                                            ShipmentStatus.ARRIVED_AT_PICKUP,
                                             ShipmentStatus.LOADING,
                                             ShipmentStatus.IN_TRANSIT,
                                             ShipmentStatus.OUT_FOR_DELIVERY,
@@ -190,13 +197,15 @@ fun DriverActiveShipmentCard(
     onStartTrip: () -> Unit,
 ) {
     val actionLabel = when (shipment.status) {
-        ShipmentStatus.ACCEPTED, ShipmentStatus.ASSIGNED -> stringResource(R.string.start_trip)
-        ShipmentStatus.PICKUP_SCHEDULED -> stringResource(R.string.action_start_loading)
-        ShipmentStatus.LOADING -> stringResource(R.string.action_start_transit)
+        ShipmentStatus.ACCEPTED, ShipmentStatus.ASSIGNED -> stringResource(R.string.action_start_navigation)
+        ShipmentStatus.PICKUP_SCHEDULED,
+        ShipmentStatus.EN_ROUTE_TO_PICKUP,
         ShipmentStatus.IN_TRANSIT,
         ShipmentStatus.OUT_FOR_DELIVERY,
         ShipmentStatus.DELIVERED,
-        -> stringResource(R.string.action_end_trip)
+        -> stringResource(R.string.driver_action_continue_trip)
+        ShipmentStatus.ARRIVED_AT_PICKUP -> stringResource(R.string.action_start_loading)
+        ShipmentStatus.LOADING -> stringResource(R.string.action_start_transit)
         else -> null
     }
 

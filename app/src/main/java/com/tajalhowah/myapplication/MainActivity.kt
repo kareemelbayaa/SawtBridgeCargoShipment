@@ -73,7 +73,7 @@ class MainActivity : AppCompatActivity() {
 
                         var minimumSplashDurationElapsed by rememberSaveable { mutableStateOf(false) }
                         var startupSplashDismissed by rememberSaveable { mutableStateOf(false) }
-                        var driverInitialDataReady by remember { mutableStateOf(false) }
+                        var driverInitialDataReady by rememberSaveable { mutableStateOf(false) }
 
                         LaunchedEffect(startupSplashDismissed) {
                             if (!startupSplashDismissed && !minimumSplashDurationElapsed) {

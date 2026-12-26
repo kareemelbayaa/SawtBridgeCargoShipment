@@ -46,6 +46,7 @@ import androidx.core.os.LocaleListCompat
 import java.util.Locale
 import com.tajalhowah.myapplication.R
 import com.tajalhowah.myapplication.domain.model.ShipmentStatus
+import com.tajalhowah.myapplication.domain.model.asCurrentTripStatus
 import com.tajalhowah.myapplication.domain.model.label
 
 @Composable
@@ -78,17 +79,19 @@ fun LanguageMenu() {
 
 @Composable
 fun StatusChip(status: ShipmentStatus) {
-    val (container, label) = when (status) {
-        ShipmentStatus.DRAFT -> MaterialTheme.colorScheme.surfaceVariant to status.label
-        ShipmentStatus.PENDING_BIDS -> MaterialTheme.colorScheme.tertiary to status.label
-        ShipmentStatus.COMPLETED -> MaterialTheme.colorScheme.primaryContainer to status.label
+    val currentStatus = status.asCurrentTripStatus()
+    val (container, label) = when (currentStatus) {
+        ShipmentStatus.DRAFT -> MaterialTheme.colorScheme.surfaceVariant to currentStatus.label
+        ShipmentStatus.PENDING_BIDS -> MaterialTheme.colorScheme.tertiary to currentStatus.label
+        ShipmentStatus.COMPLETED -> MaterialTheme.colorScheme.primaryContainer to currentStatus.label
         ShipmentStatus.CANCELLED, ShipmentStatus.FAILED ->
-            MaterialTheme.colorScheme.errorContainer to status.label
+            MaterialTheme.colorScheme.errorContainer to currentStatus.label
         ShipmentStatus.DELIVERED, ShipmentStatus.IN_TRANSIT, ShipmentStatus.OUT_FOR_DELIVERY,
         ShipmentStatus.ACCEPTED, ShipmentStatus.ASSIGNED, ShipmentStatus.PICKUP_SCHEDULED,
+        ShipmentStatus.EN_ROUTE_TO_PICKUP, ShipmentStatus.ARRIVED_AT_PICKUP,
         ShipmentStatus.LOADING, ShipmentStatus.BIDS_CLOSED ->
-            MaterialTheme.colorScheme.secondaryContainer to status.label
-        ShipmentStatus.DISPUTED -> MaterialTheme.colorScheme.errorContainer to status.label
+            MaterialTheme.colorScheme.secondaryContainer to currentStatus.label
+        ShipmentStatus.DISPUTED -> MaterialTheme.colorScheme.errorContainer to currentStatus.label
     }
     Surface(
         color = container,
@@ -100,7 +103,7 @@ fun StatusChip(status: ShipmentStatus) {
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             softWrap = false,
-            color = when (status) {
+            color = when (currentStatus) {
                 ShipmentStatus.PENDING_BIDS -> MaterialTheme.colorScheme.onTertiary
                 ShipmentStatus.COMPLETED -> MaterialTheme.colorScheme.onPrimaryContainer
                 ShipmentStatus.CANCELLED, ShipmentStatus.FAILED, ShipmentStatus.DISPUTED ->

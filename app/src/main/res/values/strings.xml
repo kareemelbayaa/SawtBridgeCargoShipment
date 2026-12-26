@@ -35,6 +35,8 @@
     <string name="trip_notification_channel">Trip updates</string>
     <string name="trip_started_notification_title">Your driver is on the way</string>
     <string name="trip_started_notification_body">%1$s (rating %2$s) is on the way in a %3$s, plate %4$s. Call %5$s.</string>
+    <string name="driver_arrived_notification_title">Driver has arrived at pickup</string>
+    <string name="driver_arrived_notification_body">Your driver has arrived at the pickup location.</string>
     <string name="driver_action_open_tracking">Open tracking</string>
     <string name="driver_action_continue_trip">Continue trip</string>
     <string name="driver_action_complete_shipment">Complete shipment</string>
@@ -52,6 +54,13 @@
     <string name="directions_load_error">Failed to load trip directions</string>
     <string name="directions_status_update_error">Could not update shipment status</string>
     <string name="directions_driver_location_unavailable">Driver location unavailable</string>
+    <string name="directions_notification_unavailable">Notifications are disabled; shipment status still updates.</string>
+    <string name="directions_demo_location_error">Could not update the demo tracking location.</string>
+    <string name="tracking_demo_badge">Demo tracking</string>
+    <string name="tracking_service_notification_channel">Driver location sharing</string>
+    <string name="tracking_service_notification_title">Trip location sharing</string>
+    <string name="tracking_service_notification_active">Sharing the latest trip location</string>
+    <string name="tracking_service_notification_retrying">Location update paused; retrying</string>
     <string name="bids_received_label">Offers</string>
     <string name="language">Language / اللغة</string>
     <string name="arabic">العربية</string>
@@ -82,7 +91,6 @@
     <string name="no_available_shipments">No available shipments currently</string>
     <string name="available_shipments_sub">New shipments for bidding will appear here</string>
     <string name="driver_my_shipments_title">My trips</string>
-    <string name="driver_my_trips_title">My trips</string>
     <string name="no_assigned_shipments">No shipments assigned to you</string>
     <string name="assigned_shipments_sub">Accept offers on available shipments to see them here</string>
     <string name="place_bid_title">Place bid (bidding)</string>
@@ -148,7 +156,7 @@
     <string name="publishing">Publishing…</string>
     <string name="nav_home">Home</string>
     <string name="nav_available">Available</string>
-    <string name="nav_driver_trips">My trips</string>
+    <string name="nav_trips">My trips</string>
     <string name="nav_shipments">My shipments</string>
     <string name="already_submitted_bid">You have already submitted a bid for this shipment. Wait for the customer\'s response.</string>
     <string name="select_on_map">Select on map</string>
