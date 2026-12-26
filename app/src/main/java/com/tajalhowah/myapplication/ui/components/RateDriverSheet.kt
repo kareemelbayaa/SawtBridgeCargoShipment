@@ -9,32 +9,30 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tajalhowah.myapplication.R
-import com.tajalhowah.myapplication.domain.model.DriverBadgeTier
+import com.tajalhowah.myapplication.domain.model.DriverRatingTag
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RateDriverSheet(
-    driverName: String = "Ahmed M.",
-    badgeTier: DriverBadgeTier = DriverBadgeTier.CERTIFIED,
-    rating: Float = 4.9f,
-    completedTrips: Int = 124,
+    driverName: String,
     onDismiss: () -> Unit,
-    onSubmit: (Int, List<String>, String) -> Unit,
+    isSubmitting: Boolean,
+    errorMessage: String?,
+    onSubmit: (Int, Set<DriverRatingTag>, String) -> Unit,
 ) {
     var selectedStars by remember { mutableIntStateOf(5) }
-    val selectedTags = remember { mutableStateMapOf<String, Boolean>() }
+    val selectedTags = remember { mutableStateMapOf<DriverRatingTag, Boolean>() }
     var note by remember { mutableStateOf("") }
 
     val tags = listOf(
-        stringResource(R.string.tag_on_time),
-        stringResource(R.string.tag_careful_cargo),
-        stringResource(R.string.tag_fair_price),
-        stringResource(R.string.tag_polite),
+        DriverRatingTag.ON_TIME to R.string.tag_on_time,
+        DriverRatingTag.CAREFUL_CARGO to R.string.tag_careful_cargo,
+        DriverRatingTag.FAIR_PRICE to R.string.tag_fair_price,
+        DriverRatingTag.POLITE to R.string.tag_polite,
     )
 
     ModalBottomSheet(
@@ -60,7 +58,6 @@ fun RateDriverSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            // Driver header + DriverBadgeChip
             Surface(
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 shape = RoundedCornerShape(16.dp),
@@ -73,13 +70,10 @@ fun RateDriverSheet(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(text = driverName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.height(4.dp))
-                        DriverBadgeChip(tier = badgeTier, rating = rating, completedShipments = completedTrips)
                     }
                 }
             }
 
-            // Interactive 1-5 amber star selector
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -88,50 +82,63 @@ fun RateDriverSheet(
                     IconButton(onClick = { selectedStars = star }) {
                         Icon(
                             imageVector = if (star <= selectedStars) Icons.Filled.Star else Icons.Outlined.Star,
-                            contentDescription = null,
-                            tint = Color(0xFFFFB77A),
+                            contentDescription = stringResource(R.string.rate_star_description, star),
+                            tint = MaterialTheme.colorScheme.secondary,
                             modifier = Modifier.size(36.dp),
                         )
                     }
                 }
             }
 
-            // Toggleable quick feedback tags
             androidx.compose.foundation.layout.FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                tags.forEach { tag ->
+                tags.forEach { (tag, labelRes) ->
                     val isSelected = selectedTags[tag] == true
                     FilterChip(
                         selected = isSelected,
                         onClick = { selectedTags[tag] = !isSelected },
-                        label = { Text(tag) },
+                        label = { Text(stringResource(labelRes)) },
                     )
                 }
             }
 
-            // Optional note field
             OutlinedTextField(
                 value = note,
-                onValueChange = { note = it },
+                onValueChange = { note = it.take(500) },
                 label = { Text(stringResource(R.string.rate_note_hint)) },
                 modifier = Modifier.fillMaxWidth(),
                 maxLines = 3,
             )
 
-            // Submit Rating button
+            errorMessage?.let { message ->
+                Text(
+                    text = message,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+
             Button(
                 onClick = {
-                    onSubmit(selectedStars, selectedTags.filterValues { it }.keys.toList(), note)
-                    onDismiss()
+                    onSubmit(selectedStars, selectedTags.filterValues { it }.keys, note)
                 },
+                enabled = !isSubmitting,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
             ) {
-                Text(stringResource(R.string.submit_rating), style = MaterialTheme.typography.titleMedium)
+                if (isSubmitting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(22.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp,
+                    )
+                } else {
+                    Text(stringResource(R.string.submit_rating), style = MaterialTheme.typography.titleMedium)
+                }
             }
         }
     }

@@ -1,21 +1,30 @@
 package com.tajalhowah.myapplication.data.location
 
 import android.content.Context
+import android.location.Address
 import android.location.Geocoder
 import android.location.LocationManager
+import android.os.Build
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
 import com.tajalhowah.myapplication.domain.model.GeoPoint
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import org.json.JSONArray
 import java.io.IOException
 import java.util.Locale
 import javax.inject.Inject
+import javax.inject.Named
 import javax.inject.Singleton
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -34,127 +43,175 @@ interface GeocodingService {
 @Singleton
 class AndroidGeocodingService @Inject constructor(
     @ApplicationContext private val context: Context,
+    @Named("geocoding") private val httpClient: OkHttpClient,
 ) : GeocodingService {
 
-    private val geocoder: Geocoder = Geocoder(context, Locale.forLanguageTag("ar-EG"))
     private val fusedClient: FusedLocationProviderClient =
         LocationServices.getFusedLocationProviderClient(context)
-    private val httpClient = OkHttpClient.Builder().build()
 
     override suspend fun searchPlaces(query: String, limit: Int): List<PlaceSuggestion> {
         val trimmed = query.trim()
         if (trimmed.length < 2) return emptyList()
-        return withContext(Dispatchers.IO) {
-            val suggestions = mutableListOf<PlaceSuggestion>()
-
-            // 1. Query OpenStreetMap Nominatim API (covers every street, neighborhood, city, and landmark in Egypt)
-            try {
-                val encodedQuery = java.net.URLEncoder.encode(trimmed, "UTF-8")
-                val url = "https://nominatim.openstreetmap.org/search?q=$encodedQuery&countrycodes=eg&format=json&addressdetails=1&limit=$limit"
-                val request = Request.Builder()
-                    .url(url)
-                    .header("User-Agent", "SawtBridgeCargoApp/1.0 (contact@sawtbridge.app)")
-                    .build()
-
-                httpClient.newCall(request).execute().use { response ->
-                    if (response.isSuccessful) {
-                        val body = response.body?.string()
-                        if (body != null) {
-                            val jsonArray = JSONArray(body)
-                            for (i in 0 until jsonArray.length()) {
-                                val item = jsonArray.getJSONObject(i)
-                                val lat = item.optDouble("lat", 0.0)
-                                val lon = item.optDouble("lon", 0.0)
-                                val displayName = item.optString("display_name", trimmed)
-                                if (lat != 0.0 || lon != 0.0) {
-                                    suggestions.add(
-                                        PlaceSuggestion(
-                                            label = displayName,
-                                            point = GeoPoint(lat, lon, displayName)
-                                        )
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            } catch (e: Exception) {
-                // Fallback to Geocoder on network failure
-            }
-
-            // 2. Fallback to Android Geocoder if Nominatim is empty
-            if (suggestions.isEmpty()) {
-                try {
-                    @Suppress("DEPRECATION")
-                    var results = geocoder.getFromLocationName(trimmed, limit)
-                    if (results.isNullOrEmpty() && !trimmed.contains("مصر") && !trimmed.contains("Egypt", ignoreCase = true)) {
-                        @Suppress("DEPRECATION")
-                        results = geocoder.getFromLocationName("$trimmed, Egypt", limit)
-                    }
-                    results.orEmpty().mapNotNull { address ->
-                        if (address.latitude != 0.0 || address.longitude != 0.0) {
-                            val line = runCatching { address.getAddressLine(0) }.getOrNull()
-                            val label = line ?: listOfNotNull(
-                                address.locality, address.subAdminArea, address.adminArea,
-                            ).joinToString("، ").ifBlank { trimmed }
-                            suggestions.add(
-                                PlaceSuggestion(
-                                    label = label,
-                                    point = GeoPoint(
-                                        latitude = address.latitude,
-                                        longitude = address.longitude,
-                                        addressLabel = line ?: label,
-                                    ),
-                                )
-                            )
-                        } else null
-                    }
-                } catch (e: Exception) {
-                    // ignore
-                }
-            }
-
-            suggestions.distinctBy { "${it.point.latitude},${it.point.longitude}" }
-        }
-    }
-
-    override suspend fun reverseGeocode(point: GeoPoint): String? = withContext(Dispatchers.IO) {
-        try {
-            @Suppress("DEPRECATION")
-            val results = geocoder.getFromLocation(point.latitude, point.longitude, 1)
-            results.orEmpty().firstOrNull()?.let { runCatching { it.getAddressLine(0) }.getOrNull() }
+        var nominatimError: IOException? = null
+        val nominatimResults = try {
+            lookupNominatim(trimmed, limit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: IOException) {
-            null
-        } catch (e: IllegalArgumentException) {
-            null
+            nominatimError = e
+            emptyList()
         }
+        if (nominatimResults.isNotEmpty()) return nominatimResults
+
+        val geocoder = newGeocoder()
+        val locale = appLocale()
+        var addresses = geocodeName(geocoder, trimmed, limit)
+        if (addresses.isEmpty() && !trimmed.contains("مصر") && !trimmed.contains("Egypt", ignoreCase = true)) {
+            addresses = geocodeName(geocoder, "$trimmed, Egypt", limit)
+        }
+        val results = addresses.mapNotNull { address ->
+            if (address.latitude == 0.0 && address.longitude == 0.0) return@mapNotNull null
+            val line = address.getAddressLine(0)
+            val label = line ?: listOfNotNull(
+                address.locality,
+                address.subAdminArea,
+                address.adminArea,
+            ).joinToString(if (locale.language == "ar") "، " else ", ").ifBlank { trimmed }
+            PlaceSuggestion(
+                label = label,
+                point = GeoPoint(address.latitude, address.longitude, line ?: label),
+            )
+        }.distinctBy { "${it.point.latitude},${it.point.longitude}" }
+
+        if (results.isEmpty() && nominatimError != null) {
+            throw IOException("Geocoding providers are unavailable", nominatimError)
+        }
+        return results
     }
+
+    override suspend fun reverseGeocode(point: GeoPoint): String? =
+        geocodePoint(newGeocoder(), point.latitude, point.longitude, 1)
+            .firstOrNull()
+            ?.getAddressLine(0)
 
     override suspend fun currentLocation(): GeoPoint? {
-        val fromGms = runCatching {
-            suspendCancellableCoroutine { cont ->
-                fusedClient.lastLocation
-                    .addOnSuccessListener { location ->
-                        if (location != null) {
-                            cont.resume(GeoPoint(location.latitude, location.longitude))
-                        } else {
-                            cont.resume(null)
-                        }
+        val fromGms = suspendCancellableCoroutine { cont ->
+            fusedClient.lastLocation
+                .addOnSuccessListener { location ->
+                    if (cont.isActive) {
+                        cont.resume(location?.let { GeoPoint(it.latitude, it.longitude) })
                     }
-                    .addOnFailureListener { e -> cont.resumeWithException(e) }
-                    .addOnCanceledListener { cont.cancel() }
-            }
-        }.getOrNull()
+                }
+                .addOnFailureListener { e ->
+                    if (cont.isActive) cont.resumeWithException(e)
+                }
+                .addOnCanceledListener {
+                    if (cont.isActive) cont.cancel()
+                }
+        }
         if (fromGms != null) return fromGms
 
         val manager = context.getSystemService(LocationManager::class.java) ?: return null
-        val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)
+        val providers = listOf(
+            LocationManager.GPS_PROVIDER,
+            LocationManager.NETWORK_PROVIDER,
+            LocationManager.PASSIVE_PROVIDER,
+        )
         for (provider in providers) {
-            val last = runCatching { manager.getLastKnownLocation(provider) }.getOrNull() ?: continue
+            val last = manager.getLastKnownLocation(provider) ?: continue
             return GeoPoint(last.latitude, last.longitude)
         }
         return null
     }
+
+    private fun newGeocoder(): Geocoder {
+        return Geocoder(context, appLocale())
+    }
+
+    private fun appLocale(): Locale {
+        val locales = context.resources.configuration.locales
+        return if (locales.isEmpty) Locale.getDefault() else locales[0]
+    }
+
+    private suspend fun lookupNominatim(query: String, limit: Int): List<PlaceSuggestion> {
+        val encodedQuery = java.net.URLEncoder.encode(query, "UTF-8")
+        val url = "https://nominatim.openstreetmap.org/search?q=$encodedQuery&countrycodes=eg&format=json&addressdetails=1&limit=$limit"
+        val request = Request.Builder()
+            .url(url)
+            .header("User-Agent", "SawtBridgeCargoApp/1.0 (contact@sawtbridge.app)")
+            .build()
+        val response = httpClient.newCall(request).await()
+        response.use {
+            if (!it.isSuccessful) throw IOException("Nominatim returned HTTP ${it.code}")
+            val body = it.body?.string() ?: return emptyList()
+            val jsonArray = JSONArray(body)
+            return buildList {
+                for (i in 0 until jsonArray.length()) {
+                    val item = jsonArray.getJSONObject(i)
+                    val latitude = item.optDouble("lat", 0.0)
+                    val longitude = item.optDouble("lon", 0.0)
+                    if (latitude != 0.0 || longitude != 0.0) {
+                        val label = item.optString("display_name", query)
+                        add(PlaceSuggestion(label, GeoPoint(latitude, longitude, label)))
+                    }
+                }
+            }.distinctBy { "${it.point.latitude},${it.point.longitude}" }
+        }
+    }
+
+    private suspend fun geocodeName(
+        geocoder: Geocoder,
+        query: String,
+        limit: Int,
+    ): List<Address> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        suspendCancellableCoroutine { continuation ->
+            geocoder.getFromLocationName(query, limit) { addresses ->
+                if (continuation.isActive) continuation.resume(addresses.orEmpty())
+            }
+        }
+    } else {
+        withContext(Dispatchers.IO) {
+            currentCoroutineContext().ensureActive()
+            @Suppress("DEPRECATION")
+            geocoder.getFromLocationName(query, limit).orEmpty()
+        }
+    }
+
+    private suspend fun geocodePoint(
+        geocoder: Geocoder,
+        latitude: Double,
+        longitude: Double,
+        maxResults: Int,
+    ): List<Address> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        suspendCancellableCoroutine { continuation ->
+            geocoder.getFromLocation(latitude, longitude, maxResults) { addresses ->
+                if (continuation.isActive) continuation.resume(addresses.orEmpty())
+            }
+        }
+    } else {
+        withContext(Dispatchers.IO) {
+            currentCoroutineContext().ensureActive()
+            @Suppress("DEPRECATION")
+            geocoder.getFromLocation(latitude, longitude, maxResults).orEmpty()
+        }
+    }
+}
+
+private suspend fun Call.await(): Response = suspendCancellableCoroutine { continuation ->
+    continuation.invokeOnCancellation { cancel() }
+    enqueue(object : Callback {
+        override fun onFailure(call: Call, e: IOException) {
+            if (continuation.isActive) continuation.resumeWithException(e)
+        }
+
+        override fun onResponse(call: Call, response: Response) {
+            if (continuation.isActive) {
+                continuation.resume(response)
+            } else {
+                response.close()
+            }
+        }
+    })
 }
 
 object GeoMath {

@@ -22,6 +22,17 @@
     <string name="already_have_account">لديك حساب بالفعل؟</string>
     <string name="back">رجوع</string>
     <string name="logout">خروج</string>
+    <string name="session_restore_failed">تعذر استعادة جلستك. تحقق من الاتصال وحاول مرة أخرى.</string>
+    <string name="geocoding_search_failed">تعذر البحث عن المواقع. تحقق من الاتصال وحاول مرة أخرى.</string>
+    <string name="tracking_schedule_pickup">اسحب لجدولة الاستلام</string>
+    <string name="tracking_confirm_loading">اسحب لتأكيد التحميل</string>
+    <string name="tracking_start_transit">اسحب لبدء الرحلة</string>
+    <string name="tracking_confirm_delivery">اسحب لتأكيد التسليم</string>
+    <string name="tracking_complete_shipment">اسحب لإكمال الشحنة</string>
+    <string name="driver_action_open_tracking">فتح التتبع</string>
+    <string name="driver_action_continue_trip">متابعة الرحلة</string>
+    <string name="driver_action_complete_shipment">إكمال الشحنة</string>
+    <string name="bids_received_label">العروض</string>
     <string name="language">Language / اللغة</string>
     <string name="english">English</string>
     <string name="arabic">العربية</string>
@@ -236,7 +247,7 @@
     <string name="onboarding_scene_4_title">الخريطة المباشرة والتحكم في الرحلة</string>
     <string name="onboarding_scene_4_desc">تابع شحنتك مباشرة على الخريطة من الاستلام حتى التسليم، وتواصل مع السائق، وافتح الطريق في خرائط جوجل.</string>
     <string name="onboarding_scene_5_title">شاشة واحدة وتنبيهات ذكية</string>
-    <string name="onboarding_scene_5_desc">أدِر كل شحناتك وطلبات الونش من شاشة واحدة واضحة مع تنبيهات فورية، ودعم كامل للعربية والإنجليزية، وتسجيل دخول سريع برقم الهاتف المصري.</string>
+    <string name="onboarding_scene_5_desc">أدِر كل شحناتك وطلبات الونش من شاشة واحدة واضحة مع تنبيهات فورية، ودعم كامل للغة العربية والإنجليزية، وتسجيل دخول سريع برقم الهاتف .</string>
     <string name="skip">تخطي</string>
     <string name="next">التالي</string>
     <string name="get_started">ابدأ الآن</string>
@@ -296,6 +307,9 @@
     <string name="rate_note_hint">أضف ملاحظة (اختياري)</string>
     <string name="submit_rating">إرسال التقييم</string>
     <string name="rate_driver_cta">قيّم السائق</string>
+    <string name="assigned_driver">السائق المعيّن</string>
+    <string name="rate_star_description">التقييم %1$d من النجوم</string>
+    <string name="driver_rating_submitted">شكراً لتقييم السائق.</string>
     <string name="wizard_step_1">1. المسار والوقت</string>
     <string name="wizard_step_2">2. البضاعة والمركبة</string>
     <string name="wizard_step_3">3. الميزانية والمراجعة</string>

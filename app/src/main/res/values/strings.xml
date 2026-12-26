@@ -22,6 +22,17 @@
     <string name="already_have_account">Already have an account?</string>
     <string name="back">Back</string>
     <string name="logout">Logout</string>
+    <string name="session_restore_failed">Could not restore your session. Check your connection and try again.</string>
+    <string name="geocoding_search_failed">Could not search locations. Check your connection and retry.</string>
+    <string name="tracking_schedule_pickup">Slide to schedule pickup</string>
+    <string name="tracking_confirm_loading">Slide to confirm loading</string>
+    <string name="tracking_start_transit">Slide to start transit</string>
+    <string name="tracking_confirm_delivery">Slide to confirm delivery</string>
+    <string name="tracking_complete_shipment">Slide to complete shipment</string>
+    <string name="driver_action_open_tracking">Open tracking</string>
+    <string name="driver_action_continue_trip">Continue trip</string>
+    <string name="driver_action_complete_shipment">Complete shipment</string>
+    <string name="bids_received_label">Offers</string>
     <string name="language">Language / اللغة</string>
     <string name="arabic">العربية</string>
 <string name="english">English</string>
@@ -298,6 +309,9 @@
 <string name="rate_note_hint">Add a note or compliment (optional)</string>
 <string name="submit_rating">Submit Rating</string>
 <string name="rate_driver_cta">Rate Driver</string>
+<string name="assigned_driver">Assigned driver</string>
+<string name="rate_star_description">Rate %1$d stars</string>
+<string name="driver_rating_submitted">Thanks for rating your driver.</string>
 <string name="wizard_step_1">1. Route &amp; Time</string>
 <string name="wizard_step_2">2. Cargo &amp; Vehicle</string>
 <string name="wizard_step_3">3. Budget &amp; Review</string>

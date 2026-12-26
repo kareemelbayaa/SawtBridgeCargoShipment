@@ -5,10 +5,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.viewModels
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeOut
-import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -18,23 +14,32 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import com.tajalhowah.myapplication.R
 import com.tajalhowah.myapplication.ui.auth.AuthDestination
 import com.tajalhowah.myapplication.ui.auth.AuthViewModel
 import com.tajalhowah.myapplication.ui.auth.LoginScreen
 import com.tajalhowah.myapplication.ui.auth.RegisterScreen
+import com.tajalhowah.myapplication.ui.components.ErrorState
 import com.tajalhowah.myapplication.ui.onboarding.OnboardingScreen
 import com.tajalhowah.myapplication.ui.onboarding.OnboardingViewModel
 import com.tajalhowah.myapplication.ui.theme.MyApplicationTheme
 import com.tajalhowah.myapplication.ui.BrandSplashScreen
 import dagger.hilt.android.AndroidEntryPoint
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
@@ -43,9 +48,7 @@ class MainActivity : AppCompatActivity() {
     private val onboardingViewModel: OnboardingViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        val splash = installSplashScreen()
-        splash.setKeepOnScreenCondition { false }
-        splash.setOnExitAnimationListener { provider -> provider.remove() }
+        installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
@@ -59,57 +62,106 @@ class MainActivity : AppCompatActivity() {
                         val onboarding by onboardingViewModel.completed.collectAsStateWithLifecycle()
                         val navController = rememberNavController()
 
-                        var showBrandSplash by remember { mutableStateOf(true) }
+                        var minimumSplashDurationElapsed by remember { mutableStateOf(false) }
+                        var startupSplashDismissed by remember { mutableStateOf(false) }
+                        var driverInitialDataReady by remember { mutableStateOf(false) }
+
                         LaunchedEffect(Unit) {
-                            delay(5000L)
-                            showBrandSplash = false
+                            delay(5000L.milliseconds)
+                            minimumSplashDurationElapsed = true
                         }
 
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            when (state.destination) {
-                                is AuthDestination.Login -> {
-                                    if (onboarding == false) {
-                                        OnboardingScreen(
-                                            onComplete = { onboardingViewModel.complete() },
-                                            onReset = { onboardingViewModel.reset() },
-                                        )
-                                    } else {
-                                        NavHost(
-                                            navController = navController,
-                                            startDestination = "login",
-                                        ) {
-                                            composable("login") {
-                                                LoginScreen(
-                                                    onLoginSuccess = {},
-                                                    onRegisterClick = { navController.navigate("register") },
-                                                )
-                                            }
-                                            composable("register") {
-                                                RegisterScreen(
-                                                    onBackToLogin = { navController.popBackStack() },
-                                                    onRegisterSuccess = {},
-                                                )
+                        val startupStateReady = !state.isLoadingSession && onboarding != null
+                        val initialDestinationDataReady = when {
+                            !startupStateReady || state.sessionError != null -> true
+                            state.destination is AuthDestination.DriverHome -> driverInitialDataReady
+                            else -> true
+                        }
+
+                        LaunchedEffect(
+                            minimumSplashDurationElapsed,
+                            startupStateReady,
+                            initialDestinationDataReady,
+                        ) {
+                            if (
+                                minimumSplashDurationElapsed &&
+                                startupStateReady &&
+                                initialDestinationDataReady
+                            ) {
+                                startupSplashDismissed = true
+                            }
+                        }
+
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (startupStateReady && state.sessionError == null) {
+                                when (state.destination) {
+                                    is AuthDestination.Login -> {
+                                        if (onboarding == false) {
+                                            // Keep the persisted first-run walkthrough gate easy to revise.
+                                            OnboardingScreen(
+                                                onComplete = { onboardingViewModel.complete() },
+                                                onReset = { onboardingViewModel.reset() },
+                                            )
+                                        } else {
+                                            NavHost(
+                                                navController = navController,
+                                                startDestination = "login",
+                                            ) {
+                                                composable("login") {
+                                                    LoginScreen(
+                                                        onLoginSuccess = {},
+                                                        onRegisterClick = { navController.navigate("register") },
+                                                    )
+                                                }
+                                                composable("register") {
+                                                    RegisterScreen(
+                                                        onBackToLogin = { navController.popBackStack() },
+                                                        onRegisterSuccess = {},
+                                                    )
+                                                }
                                             }
                                         }
                                     }
-                                }
-                                is AuthDestination.CustomerHome -> {
-                                    CustomerNavHost(
-                                        onLogout = { authViewModel.logoutNow() },
-                                    )
-                                }
-                                is AuthDestination.DriverHome -> {
-                                    DriverNavHost(
-                                        onLogout = { authViewModel.logoutNow() }
-                                    )
+                                    is AuthDestination.CustomerHome -> {
+                                        CustomerNavHost(
+                                            onLogout = { authViewModel.logoutNow() },
+                                        )
+                                    }
+                                    is AuthDestination.DriverHome -> {
+                                        DriverNavHost(
+                                            onLogout = { authViewModel.logoutNow() },
+                                            onInitialDataReady = { driverInitialDataReady = true },
+                                        )
+                                    }
                                 }
                             }
 
-                            AnimatedVisibility(
-                                visible = showBrandSplash || state.isLoadingSession || onboarding == null,
-                                exit = fadeOut(tween(350)),
-                            ) {
-                                BrandSplashScreen()
+                            if (startupSplashDismissed && state.sessionError != null) {
+                                ErrorState(
+                                    message = stringResource(R.string.session_restore_failed),
+                                    onRetry = authViewModel::retrySession,
+                                )
+                            }
+
+                            if (!startupSplashDismissed) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .pointerInput(Unit) {
+                                            awaitPointerEventScope {
+                                                while (true) {
+                                                    awaitPointerEvent(PointerEventPass.Initial)
+                                                        .changes
+                                                        .forEach { it.consume() }
+                                                }
+                                            }
+                                        },
+                                ) {
+                                    BrandSplashScreen()
+                                }
                             }
                         }
                     }

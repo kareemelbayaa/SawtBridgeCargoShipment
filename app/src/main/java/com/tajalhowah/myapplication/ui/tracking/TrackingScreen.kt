@@ -3,7 +3,9 @@ package com.tajalhowah.myapplication.ui.tracking
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -16,12 +18,24 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Check
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tajalhowah.myapplication.R
@@ -43,6 +57,7 @@ fun TrackingScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val hapticFeedback = LocalHapticFeedback.current
 
     Scaffold(
         topBar = {
@@ -231,11 +246,33 @@ fun TrackingScreen(
                                 }
                             }
 
-                            // Bottom Slide-to-Confirm status action bar
-                            SlideToConfirmBar(
-                                text = stringResource(R.string.slide_to_confirm),
-                                onConfirm = {},
-                            )
+                            if (state.statusUpdateErrorMessage != null) {
+                                Text(
+                                    text = state.statusUpdateErrorMessage.orEmpty(),
+                                    color = MaterialTheme.colorScheme.error,
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                            val nextStatus = state.nextStatus
+                            if (state.isAssignedDriver && nextStatus != null) {
+                                val actionText = when (nextStatus) {
+                                    ShipmentStatus.PICKUP_SCHEDULED -> stringResource(R.string.tracking_schedule_pickup)
+                                    ShipmentStatus.LOADING -> stringResource(R.string.tracking_confirm_loading)
+                                    ShipmentStatus.IN_TRANSIT -> stringResource(R.string.tracking_start_transit)
+                                    ShipmentStatus.DELIVERED -> stringResource(R.string.tracking_confirm_delivery)
+                                    ShipmentStatus.COMPLETED -> stringResource(R.string.tracking_complete_shipment)
+                                    else -> stringResource(R.string.slide_to_confirm)
+                                }
+                                SlideToConfirmBar(
+                                    text = actionText,
+                                    onConfirm = {
+                                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        viewModel.confirmNextStatus()
+                                    },
+                                    enabled = !state.isUpdatingStatus,
+                                    isLoading = state.isUpdatingStatus,
+                                )
+                            }
                         }
                     }
                 }
@@ -249,27 +286,101 @@ fun SlideToConfirmBar(
     text: String,
     onConfirm: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    isLoading: Boolean = false,
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.primaryContainer,
-        shape = RoundedCornerShape(50.dp),
+    var dragDistance by remember { mutableFloatStateOf(0f) }
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    val isRtl = layoutDirection == LayoutDirection.Rtl
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .height(56.dp)
-            .clickable(onClick = onConfirm),
+            .semantics {
+                role = Role.Button
+                onClick(label = text) {
+                    if (enabled) onConfirm()
+                    enabled
+                }
+            },
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp),
-            contentAlignment = Alignment.Center,
+        val thumbSize = 48.dp
+        val sidePadding = 4.dp
+        val maxDragDistance = with(density) {
+            (constraints.maxWidth.toFloat() - thumbSize.toPx() - sidePadding.toPx() * 2)
+                .coerceAtLeast(0f)
+        }
+        val dragState = rememberDraggableState { delta ->
+            if (enabled) {
+                dragDistance = (dragDistance + delta).coerceIn(0f, maxDragDistance)
+            }
+        }
+        Surface(
+            color = MaterialTheme.colorScheme.primaryContainer,
+            shape = RoundedCornerShape(50.dp),
+            modifier = Modifier.fillMaxSize(),
         ) {
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+        }
+        Surface(
+            color = MaterialTheme.colorScheme.primary,
+            shape = CircleShape,
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .padding(start = sidePadding)
+                .offset {
+                    IntOffset(
+                        x = (dragDistance * if (isRtl) -1 else 1).toInt(),
+                        y = 0,
+                    )
+                }
+                .size(thumbSize)
+                .draggable(
+                    state = dragState,
+                    orientation = Orientation.Horizontal,
+                    reverseDirection = isRtl,
+                    enabled = enabled,
+                    onDragStopped = {
+                        if (dragDistance >= maxDragDistance * 0.85f) onConfirm()
+                        dragDistance = 0f
+                    },
+                ),
+        ) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(22.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp,
+                    )
+                } else {
+                    Icon(
+                        imageVector = if (dragDistance >= maxDragDistance * 0.85f) {
+                            Icons.Filled.Check
+                        } else {
+                            Icons.AutoMirrored.Filled.ArrowForward
+                        },
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                    )
+                }
+            }
         }
     }
 }

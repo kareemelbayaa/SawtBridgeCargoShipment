@@ -57,6 +57,11 @@ object NetworkModule {
 
     @Provides
     @Singleton
+    @Named("geocoding")
+    fun provideGeocodingOkHttpClient(): OkHttpClient = OkHttpClient.Builder().build()
+
+    @Provides
+    @Singleton
     fun provideRetrofit(
         @Named("baseUrl") baseUrl: String,
         okHttpClient: OkHttpClient,

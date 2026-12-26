@@ -164,7 +164,13 @@ fun DriverActiveShipmentCard(
     onClick: () -> Unit,
     onStartTrip: () -> Unit,
 ) {
-    val isActive = shipment.status == ShipmentStatus.ACCEPTED || shipment.status == ShipmentStatus.IN_TRANSIT || shipment.status == ShipmentStatus.ASSIGNED
+    val actionLabel = when (shipment.status) {
+        ShipmentStatus.ACCEPTED, ShipmentStatus.ASSIGNED -> stringResource(R.string.start_trip)
+        ShipmentStatus.PICKUP_SCHEDULED, ShipmentStatus.LOADING -> stringResource(R.string.driver_action_open_tracking)
+        ShipmentStatus.IN_TRANSIT, ShipmentStatus.OUT_FOR_DELIVERY -> stringResource(R.string.driver_action_continue_trip)
+        ShipmentStatus.DELIVERED -> stringResource(R.string.driver_action_complete_shipment)
+        else -> null
+    }
 
     Card(
         modifier = Modifier
@@ -217,9 +223,9 @@ fun DriverActiveShipmentCard(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
                 )
-                if (isActive) {
+                if (actionLabel != null) {
                     Button(onClick = onStartTrip) {
-                        Text(stringResource(R.string.start_trip))
+                        Text(actionLabel)
                     }
                 }
             }

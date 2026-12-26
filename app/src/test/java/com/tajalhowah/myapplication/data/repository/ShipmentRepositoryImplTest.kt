@@ -2,6 +2,7 @@ package com.tajalhowah.myapplication.data.repository
 
 import com.tajalhowah.myapplication.data.remote.datasource.InMemoryBidDataSource
 import com.tajalhowah.myapplication.data.remote.datasource.InMemoryShipmentDataSource
+import com.tajalhowah.myapplication.data.remote.datasource.BidRemoteDataSource
 import com.tajalhowah.myapplication.data.remote.dto.BidDto
 import com.tajalhowah.myapplication.data.remote.dto.GeoPointDto
 import com.tajalhowah.myapplication.data.remote.dto.MoneyDto
@@ -11,7 +12,10 @@ import com.tajalhowah.myapplication.data.remote.mapper.toDomain
 import com.tajalhowah.myapplication.domain.model.Money
 import com.tajalhowah.myapplication.domain.model.ShipmentStatus
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
+import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -57,6 +61,36 @@ class ShipmentRepositoryImplTest {
         val repo = ShipmentRepositoryImpl(newStore())
         val result = repo.getShipment("does-not-exist")
         assertTrue(result.isFailure)
+    }
+
+    @Test
+    fun `observe driver shipments passes driver filter to remote source`() = runTest {
+        val repo = ShipmentRepositoryImpl(newStore())
+
+        val shipments = repo.observeDriverShipments("driver-demo").first()
+
+        assertTrue(shipments.isNotEmpty())
+        assertTrue(shipments.all { it.assignedDriverId == "driver-demo" })
+    }
+
+    @Test
+    fun `observe bids propagates remote failures`() = runTest {
+        val remote = object : BidRemoteDataSource {
+            override fun observeBidsForShipment(shipmentId: String) = flow<List<BidDto>> {
+                throw IOException("network unavailable")
+            }
+
+            override fun observeBid(bidId: String) = flowOf(null)
+            override suspend fun getBid(bidId: String): BidDto = error("Not used")
+            override suspend fun placeBid(bid: BidDto): BidDto = error("Not used")
+            override suspend fun withdrawBid(bidId: String): BidDto = error("Not used")
+            override suspend fun rejectBid(bidId: String): BidDto = error("Not used")
+        }
+
+        val failure = runCatching { BidRepositoryImpl(remote).observeBidsForShipment("ship-1").first() }
+            .exceptionOrNull()
+
+        assertTrue(failure is IOException)
     }
 
     @Test

@@ -3,10 +3,17 @@ package com.tajalhowah.myapplication.ui.tracking
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tajalhowah.myapplication.domain.model.AuthSession
 import com.tajalhowah.myapplication.domain.model.Shipment
 import com.tajalhowah.myapplication.domain.model.ShipmentStatus
+import com.tajalhowah.myapplication.domain.repository.AuthRepository
 import com.tajalhowah.myapplication.domain.usecase.TrackShipmentUseCase
+import com.tajalhowah.myapplication.domain.usecase.UpdateShipmentStatusUseCase
+import com.tajalhowah.myapplication.ui.components.LocaleHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,12 +26,31 @@ data class TrackingUiState(
     val isLoading: Boolean = true,
     val shipment: Shipment? = null,
     val errorMessage: String? = null,
-)
+    val currentSession: AuthSession? = null,
+    val isUpdatingStatus: Boolean = false,
+    val statusUpdateErrorMessage: String? = null,
+) {
+    val isAssignedDriver: Boolean
+        get() = currentSession?.isDriver == true &&
+            shipment?.assignedDriverId == currentSession.userId
+
+    val nextStatus: ShipmentStatus?
+        get() = when (shipment?.status) {
+            ShipmentStatus.ACCEPTED, ShipmentStatus.ASSIGNED -> ShipmentStatus.PICKUP_SCHEDULED
+            ShipmentStatus.PICKUP_SCHEDULED -> ShipmentStatus.LOADING
+            ShipmentStatus.LOADING -> ShipmentStatus.IN_TRANSIT
+            ShipmentStatus.IN_TRANSIT, ShipmentStatus.OUT_FOR_DELIVERY -> ShipmentStatus.DELIVERED
+            ShipmentStatus.DELIVERED -> ShipmentStatus.COMPLETED
+            else -> null
+        }
+}
 
 @HiltViewModel
 class TrackingViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val trackShipment: TrackShipmentUseCase,
+    private val authRepository: AuthRepository,
+    private val updateShipmentStatus: UpdateShipmentStatusUseCase,
 ) : ViewModel() {
 
     private val shipmentId: String = checkNotNull(savedStateHandle["shipmentId"])
@@ -32,23 +58,76 @@ class TrackingViewModel @Inject constructor(
     private val _state = MutableStateFlow(TrackingUiState())
     val state: StateFlow<TrackingUiState> = _state.asStateFlow()
 
+    private var loadJob: Job? = null
+
     init {
         loadShipment()
     }
 
     private fun loadShipment() {
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             _state.update { it.copy(isLoading = true, errorMessage = null) }
-            trackShipment(shipmentId)
-                .catch { e -> _state.update { it.copy(isLoading = false, errorMessage = e.message) } }
-                .collect { shipment ->
-                    _state.update { TrackingUiState(isLoading = false, shipment = shipment) }
+            combine(authRepository.session, trackShipment(shipmentId)) { session, shipment ->
+                TrackingUiState(isLoading = false, shipment = shipment, currentSession = session)
+            }
+                .catch { e ->
+                    if (e is CancellationException) throw e
+                    _state.update {
+                        it.copy(
+                            isLoading = false,
+                            errorMessage = if (LocaleHelper.isArabicLocale()) {
+                                "تعذر تحميل بيانات التتبع"
+                            } else {
+                                "Failed to load tracking details"
+                            },
+                        )
+                    }
+                }
+                .collect { updated ->
+                    _state.update { current ->
+                        updated.copy(
+                            isUpdatingStatus = current.isUpdatingStatus,
+                            statusUpdateErrorMessage = current.statusUpdateErrorMessage,
+                        )
+                    }
                 }
         }
     }
 
-    fun retry() {
-        loadShipment()
+    fun retry() = loadShipment()
+
+    fun confirmNextStatus() {
+        val current = _state.value
+        val shipment = current.shipment ?: return
+        val nextStatus = current.nextStatus ?: return
+        if (!current.isAssignedDriver || current.isUpdatingStatus) return
+        if (
+            !_state.compareAndSet(
+                current,
+                current.copy(isUpdatingStatus = true, statusUpdateErrorMessage = null),
+            )
+        ) return
+
+        viewModelScope.launch {
+            updateShipmentStatus(shipment.id, nextStatus)
+                .onFailure { error ->
+                    if (error is CancellationException) throw error
+                    _state.update {
+                        it.copy(
+                            isUpdatingStatus = false,
+                            statusUpdateErrorMessage = if (LocaleHelper.isArabicLocale()) {
+                                "تعذر تحديث حالة الشحنة"
+                            } else {
+                                "Could not update shipment status"
+                            },
+                        )
+                    }
+                }
+                .onSuccess {
+                    _state.update { it.copy(isUpdatingStatus = false, statusUpdateErrorMessage = null) }
+                }
+        }
     }
 }
 

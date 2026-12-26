@@ -69,16 +69,17 @@ fun ShipmentDetailsScreen(
 
     var bidAmountText by remember { mutableStateOf("") }
     var bidMessageText by remember { mutableStateOf("") }
-    var pendingStatusChange by remember { mutableStateOf<ShipmentStatus?>(null) }
     var showCancelDialog by remember { mutableStateOf(false) }
     var cancelReasonText by remember { mutableStateOf("") }
-    var showStartTripDialog by remember { mutableStateOf(false) }
     var showRateDriverSheet by remember { mutableStateOf(false) }
 
     if (showRateDriverSheet) {
         RateDriverSheet(
+            driverName = stringResource(R.string.assigned_driver),
             onDismiss = { showRateDriverSheet = false },
-            onSubmit = { _, _, _ -> showRateDriverSheet = false }
+            isSubmitting = state.isSubmittingRating,
+            errorMessage = state.ratingSubmissionErrorMessage ?: state.ratingLoadErrorMessage,
+            onSubmit = viewModel::submitRating,
         )
     }
 
@@ -88,63 +89,14 @@ fun ShipmentDetailsScreen(
                 is ShipmentDetailsEvent.NavigateToTracking -> {
                     state.shipment?.id?.let { onOpenTracking(it) }
                 }
+                ShipmentDetailsEvent.RatingSubmitted -> {
+                    showRateDriverSheet = false
+                }
                 is ShipmentDetailsEvent.ShowMessage -> {
                     snackbarHostState.showSnackbar(event.message)
                 }
             }
         }
-    }
-
-    if (showStartTripDialog && state.shipment != null) {
-        val shipment = state.shipment!!
-        AlertDialog(
-            onDismissRequest = { showStartTripDialog = false },
-            title = { Text(stringResource(R.string.start_trip)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.confirm_status_change_title))
-                    Text("• ${stringResource(R.string.pickup)}: ${shipment.pickupLocation.point.addressLabel ?: "Pickup location"}")
-                    Text("• ${stringResource(R.string.dropoff)}: ${shipment.dropoffLocation.point.addressLabel ?: "Dropoff location"}")
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    showStartTripDialog = false
-                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                    launchGoogleMapsNavigation(context, shipment.pickupLocation.point.latitude, shipment.pickupLocation.point.longitude)
-                    pendingStatusChange = ShipmentStatus.LOADING
-                }) {
-                    Text(stringResource(R.string.confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showStartTripDialog = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            }
-        )
-    }
-
-    if (pendingStatusChange != null) {
-        val target = pendingStatusChange!!
-        AlertDialog(
-            onDismissRequest = { pendingStatusChange = null },
-            title = { Text(stringResource(R.string.confirm_status_change_title)) },
-            text = { Text(stringResource(R.string.status_transition_confirm_fmt, state.shipment?.status?.label ?: "", target.label)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    pendingStatusChange = null
-                    viewModel.updateStatus(target)
-                }) {
-                    Text(stringResource(R.string.confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingStatusChange = null }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            }
-        )
     }
 
     if (showCancelDialog) {
@@ -320,7 +272,7 @@ fun ShipmentDetailsScreen(
                             }
                         }
 
-                        if (!state.isDriver && (shipment.status == ShipmentStatus.DELIVERED || shipment.status == ShipmentStatus.COMPLETED)) {
+                        if (state.canRateDriver && !state.hasRatedDriver) {
                             Button(
                                 onClick = { showRateDriverSheet = true },
                                 modifier = Modifier.fillMaxWidth(),
@@ -329,6 +281,12 @@ fun ShipmentDetailsScreen(
                                 Spacer(Modifier.width(8.dp))
                                 Text(stringResource(R.string.rate_driver_cta))
                             }
+                        } else if (state.canRateDriver && state.hasRatedDriver) {
+                            Text(
+                                stringResource(R.string.driver_rating_submitted),
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.SemiBold,
+                            )
                         }
 
                         // --- Driver Actions: Place Bid or Update Status ---
@@ -396,78 +354,22 @@ fun ShipmentDetailsScreen(
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.Bold,
                                         )
-                                        when (shipment.status) {
-                                            ShipmentStatus.ACCEPTED, ShipmentStatus.ASSIGNED, ShipmentStatus.PICKUP_SCHEDULED -> {
+                                        when {
+                                            shipment.status.isActive || shipment.status == ShipmentStatus.DELIVERED -> {
                                                 Button(
-                                                    onClick = {
-                                                        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                                                        showStartTripDialog = true
-                                                    },
-                                                    enabled = !state.isMutating,
+                                                    onClick = { onOpenTracking(shipment.id) },
                                                     modifier = Modifier.fillMaxWidth(),
                                                 ) {
-                                                    if (state.isMutating) {
-                                                        CircularProgressIndicator(modifier = Modifier.size(18.dp).padding(end = 8.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-                                                    }
-                                                    Icon(Icons.Filled.Navigation, contentDescription = null)
-                                                    Spacer(Modifier.width(8.dp))
-                                                    Text(stringResource(R.string.start_trip))
+                                                    Text(stringResource(R.string.driver_action_open_tracking))
                                                 }
                                             }
-                                            ShipmentStatus.LOADING -> {
-                                                Button(
-                                                    onClick = {
-                                                        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                                                        launchGoogleMapsNavigation(context, shipment.dropoffLocation.point.latitude, shipment.dropoffLocation.point.longitude)
-                                                        pendingStatusChange = ShipmentStatus.IN_TRANSIT
-                                                    },
-                                                    enabled = !state.isMutating,
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                ) {
-                                                    if (state.isMutating) {
-                                                        CircularProgressIndicator(modifier = Modifier.size(18.dp).padding(end = 8.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-                                                    }
-                                                    Icon(Icons.Filled.Navigation, contentDescription = null)
-                                                    Spacer(Modifier.width(8.dp))
-                                                    Text(stringResource(R.string.start_transit))
-                                                }
-                                            }
-                                            ShipmentStatus.IN_TRANSIT, ShipmentStatus.OUT_FOR_DELIVERY -> {
-                                                Button(
-                                                    onClick = {
-                                                        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                                                        pendingStatusChange = ShipmentStatus.DELIVERED
-                                                    },
-                                                    enabled = !state.isMutating,
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                ) {
-                                                    if (state.isMutating) {
-                                                        CircularProgressIndicator(modifier = Modifier.size(18.dp).padding(end = 8.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-                                                    }
-                                                    Text(stringResource(R.string.confirm_delivery))
-                                                }
-                                            }
-                                            ShipmentStatus.DELIVERED -> {
-                                                Button(
-                                                    onClick = { pendingStatusChange = ShipmentStatus.COMPLETED },
-                                                    enabled = !state.isMutating,
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                ) {
-                                                    if (state.isMutating) {
-                                                        CircularProgressIndicator(modifier = Modifier.size(18.dp).padding(end = 8.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-                                                    }
-                                                    Text(stringResource(R.string.complete_shipment))
-                                                }
-                                            }
-                                            ShipmentStatus.COMPLETED -> {
+                                            shipment.status == ShipmentStatus.COMPLETED -> {
                                                 Text(stringResource(R.string.shipment_completed_msg), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                             }
-                                            ShipmentStatus.CANCELLED -> {
+                                            shipment.status == ShipmentStatus.CANCELLED -> {
                                                 Text(stringResource(R.string.shipment_cancelled_msg), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
                                             }
-                                            else -> {
-                                                StatusChip(status = shipment.status)
-                                            }
+                                            else -> StatusChip(status = shipment.status)
                                         }
                                     }
                                 }
@@ -476,8 +378,18 @@ fun ShipmentDetailsScreen(
 
                         // --- Customer Actions: View, Accept & Reject Bids ---
                         if (!state.isDriver && state.showBiddingSection) {
-                            InfoCard(title = stringResource(R.string.bids_received, state.bids.size)) {
-                                if (state.bids.isEmpty()) {
+                            val bidsTitle = if (state.bidsErrorMessage != null) {
+                                stringResource(R.string.bids_received_label)
+                            } else {
+                                stringResource(R.string.bids_received, state.bids.size)
+                            }
+                            InfoCard(title = bidsTitle) {
+                                if (state.bidsErrorMessage != null) {
+                                    ErrorState(
+                                        message = state.bidsErrorMessage.orEmpty(),
+                                        onRetry = viewModel::retry,
+                                    )
+                                } else if (state.bids.isEmpty()) {
                                     Column(
                                         modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,

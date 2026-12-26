@@ -116,11 +116,12 @@ class InMemoryShipmentDataSource @Inject constructor() : ShipmentRemoteDataSourc
         return shipments.map { list -> list.firstOrNull { it.id == shipmentId } }
     }
 
-    override fun observeShipments(customerId: String?, status: String?): Flow<List<ShipmentDto>> {
+    override fun observeShipments(customerId: String?, status: String?, driverId: String?): Flow<List<ShipmentDto>> {
         seedIfNeeded()
         return shipments.map { list ->
             list.filter { shipment ->
                 (customerId == null || shipment.customerId == customerId) &&
+                    (driverId == null || shipment.assignedDriverId == driverId) &&
                     (status == null || shipment.status.equals(status, ignoreCase = true))
             }
         }

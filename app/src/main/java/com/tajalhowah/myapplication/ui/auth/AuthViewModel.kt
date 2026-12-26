@@ -14,6 +14,8 @@ import com.tajalhowah.myapplication.domain.usecase.RegisterUseCase
 import com.tajalhowah.myapplication.ui.components.LocaleHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,6 +35,7 @@ data class AuthUiState(
     val isLoadingSession: Boolean = true,
     val session: AuthSession? = null,
     val destination: AuthDestination = AuthDestination.Login,
+    val sessionError: Throwable? = null,
 )
 
 data class LoginFormState(
@@ -42,6 +45,7 @@ data class LoginFormState(
     val phoneError: String? = null,
     val passwordError: String? = null,
     val formError: String? = null,
+    val formErrorCause: Throwable? = null,
 )
 
 data class RegisterFormState(
@@ -58,6 +62,7 @@ data class RegisterFormState(
     val passwordError: String? = null,
     val confirmError: String? = null,
     val formError: String? = null,
+    val formErrorCause: Throwable? = null,
 )
 
 sealed interface AuthEvent {
@@ -67,8 +72,6 @@ sealed interface AuthEvent {
 @HiltViewModel
 class AuthViewModel @Inject constructor(
     private val observeSession: ObserveSessionUseCase,
-    private val loginWithPhone: LoginWithPhoneUseCase,
-    private val register: RegisterUseCase,
     private val logout: LogoutUseCase,
 ) : ViewModel() {
 
@@ -78,12 +81,28 @@ class AuthViewModel @Inject constructor(
     private val _events = Channel<AuthEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
 
+    private var sessionJob: Job? = null
+
     init {
-        viewModelScope.launch {
+        startObservingSession()
+    }
+
+    fun retrySession() = startObservingSession()
+
+    private fun startObservingSession() {
+        sessionJob?.cancel()
+        _state.update { it.copy(isLoadingSession = true, sessionError = null) }
+        sessionJob = viewModelScope.launch {
             observeSession()
                 .catch { e ->
+                    if (e is CancellationException) throw e
                     _state.update {
-                        it.copy(isLoadingSession = false, session = null, destination = AuthDestination.Login)
+                        it.copy(
+                            isLoadingSession = false,
+                            session = null,
+                            destination = AuthDestination.Login,
+                            sessionError = e,
+                        )
                     }
                 }
                 .collect { session ->
@@ -93,7 +112,12 @@ class AuthViewModel @Inject constructor(
                         else -> AuthDestination.CustomerHome
                     }
                     _state.update {
-                        it.copy(isLoadingSession = false, session = session, destination = destination)
+                        it.copy(
+                            isLoadingSession = false,
+                            session = session,
+                            destination = destination,
+                            sessionError = null,
+                        )
                     }
                 }
         }
@@ -114,8 +138,8 @@ class LoginViewModel @Inject constructor(
     private val _form = MutableStateFlow(LoginFormState())
     val form: StateFlow<LoginFormState> = _form.asStateFlow()
 
-    fun onPhoneChange(value: String) = _form.update { it.copy(phone = value, phoneError = null, formError = null) }
-    fun onPasswordChange(value: String) = _form.update { it.copy(password = value, passwordError = null, formError = null) }
+    fun onPhoneChange(value: String) = _form.update { it.copy(phone = value, phoneError = null, formError = null, formErrorCause = null) }
+    fun onPasswordChange(value: String) = _form.update { it.copy(password = value, passwordError = null, formError = null, formErrorCause = null) }
 
     fun submit(onSuccess: () -> Unit = {}) {
         val current = _form.value
@@ -126,15 +150,22 @@ class LoginViewModel @Inject constructor(
             _form.update { it.copy(phoneError = phoneError, passwordError = passwordError) }
             return
         }
-        _form.update { it.copy(isSubmitting = true, formError = null) }
+        _form.update { it.copy(isSubmitting = true, formError = null, formErrorCause = null) }
         viewModelScope.launch {
             loginWithPhone(current.phone, current.password)
                 .onSuccess {
-                    _form.update { it.copy(isSubmitting = false) }
+                    _form.update { it.copy(isSubmitting = false, formErrorCause = null) }
                     onSuccess()
                 }
                 .onFailure { e ->
-                    _form.update { it.copy(isSubmitting = false, formError = if (LocaleHelper.isArabicLocale()) "تعذر تسجيل الدخول" else "Failed to sign in") }
+                    if (e is CancellationException) throw e
+                    _form.update {
+                        it.copy(
+                            isSubmitting = false,
+                            formError = if (LocaleHelper.isArabicLocale()) "تعذر تسجيل الدخول" else "Failed to sign in",
+                            formErrorCause = e,
+                        )
+                    }
                 }
         }
     }
@@ -147,13 +178,21 @@ class RegisterViewModel @Inject constructor(
     private val _form = MutableStateFlow(RegisterFormState())
     val form: StateFlow<RegisterFormState> = _form.asStateFlow()
 
-    fun onNameChange(v: String) = _form.update { it.copy(name = v, nameError = null, formError = null) }
-    fun onPhoneChange(v: String) = _form.update { it.copy(phone = v, phoneError = null, formError = null) }
-    fun onPasswordChange(v: String) = _form.update { it.copy(password = v, passwordError = null, confirmError = null, formError = null) }
-    fun onConfirmChange(v: String) = _form.update { it.copy(confirmPassword = v, confirmError = null, formError = null) }
-    fun onIsDriverChange(v: Boolean) = _form.update { it.copy(isDriver = v, formError = null) }
-    fun onVehicleTypeChange(v: VehicleType?) = _form.update { it.copy(vehicleType = v, formError = null) }
-    fun onVehiclePlateChange(v: String) = _form.update { it.copy(vehiclePlate = v, formError = null) }
+    fun onNameChange(v: String) = _form.update { it.copy(name = v, nameError = null, formError = null, formErrorCause = null) }
+    fun onPhoneChange(v: String) = _form.update { it.copy(phone = v, phoneError = null, formError = null, formErrorCause = null) }
+    fun onPasswordChange(v: String) = _form.update { it.copy(password = v, passwordError = null, confirmError = null, formError = null, formErrorCause = null) }
+    fun onConfirmChange(v: String) = _form.update { it.copy(confirmPassword = v, confirmError = null, formError = null, formErrorCause = null) }
+    fun onIsDriverChange(v: Boolean) = _form.update {
+        it.copy(
+            isDriver = v,
+            vehicleType = if (v) it.vehicleType else null,
+            vehiclePlate = if (v) it.vehiclePlate else "",
+            formError = null,
+            formErrorCause = null,
+        )
+    }
+    fun onVehicleTypeChange(v: VehicleType?) = _form.update { it.copy(vehicleType = v, formError = null, formErrorCause = null) }
+    fun onVehiclePlateChange(v: String) = _form.update { it.copy(vehiclePlate = v, formError = null, formErrorCause = null) }
 
     fun submit(onSuccess: () -> Unit = {}) {
         val current = _form.value
@@ -183,7 +222,7 @@ class RegisterViewModel @Inject constructor(
             }
             return
         }
-        _form.update { it.copy(isSubmitting = true, formError = null) }
+        _form.update { it.copy(isSubmitting = true, formError = null, formErrorCause = null) }
         viewModelScope.launch {
             register(
                 name = current.name,
@@ -193,10 +232,17 @@ class RegisterViewModel @Inject constructor(
                 vehicleType = current.vehicleType,
                 vehiclePlate = current.vehiclePlate.ifBlank { null },
             ).onSuccess {
-                _form.update { it.copy(isSubmitting = false) }
+                _form.update { it.copy(isSubmitting = false, formErrorCause = null) }
                 onSuccess()
             }.onFailure { e ->
-                _form.update { it.copy(isSubmitting = false, formError = if (LocaleHelper.isArabicLocale()) "تعذر إنشاء الحساب" else "Failed to create account") }
+                if (e is CancellationException) throw e
+                _form.update {
+                    it.copy(
+                        isSubmitting = false,
+                        formError = if (LocaleHelper.isArabicLocale()) "تعذر إنشاء الحساب" else "Failed to create account",
+                        formErrorCause = e,
+                    )
+                }
             }
         }
     }

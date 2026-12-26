@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Person
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
@@ -33,6 +31,7 @@ import com.tajalhowah.myapplication.ui.tracking.TrackingScreen
 fun DriverNavHost(
     onLogout: () -> Unit = {},
     navController: NavHostController = rememberNavController(),
+    onInitialDataReady: () -> Unit = {},
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
@@ -83,7 +82,7 @@ fun DriverNavHost(
                                 }
                             }
                         },
-                        icon = { Icon(imageVector = Icons.Rounded.Person, contentDescription = null, modifier = Modifier.size(24.dp)) },
+                        icon = { Image(painter = painterResource(R.drawable.ic_nav_account), contentDescription = null, modifier = Modifier.size(24.dp)) },
                         label = { Text(stringResource(R.string.nav_account)) },
                     )
                 }
@@ -99,6 +98,7 @@ fun DriverNavHost(
                 DriverAvailableScreen(
                     onOpenDetails = { id -> navController.navigate("shipments/$id") },
                     onLogout = onLogout,
+                    onInitialDataReady = onInitialDataReady,
                 )
             }
             composable("driver/my-shipments") {

@@ -5,7 +5,11 @@ import kotlinx.coroutines.flow.Flow
 
 interface ShipmentRemoteDataSource {
     fun observeShipment(shipmentId: String): Flow<ShipmentDto?>
-    fun observeShipments(customerId: String? = null, status: String? = null): Flow<List<ShipmentDto>>
+    fun observeShipments(
+        customerId: String? = null,
+        status: String? = null,
+        driverId: String? = null,
+    ): Flow<List<ShipmentDto>>
     fun observeAllShipments(): Flow<List<ShipmentDto>> = observeShipments()
     fun observeDriverBids(driverId: String): Flow<List<com.tajalhowah.myapplication.data.remote.dto.BidDto>> =
         kotlinx.coroutines.flow.flowOf(emptyList())

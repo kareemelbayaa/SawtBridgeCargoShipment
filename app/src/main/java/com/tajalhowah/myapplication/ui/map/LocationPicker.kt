@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,13 +39,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tajalhowah.myapplication.R
-import com.tajalhowah.myapplication.data.location.AndroidGeocodingService
-import com.tajalhowah.myapplication.data.location.PlaceSuggestion
 import com.tajalhowah.myapplication.domain.model.GeoPoint
 import kotlinx.coroutines.delay
 
@@ -54,24 +54,19 @@ fun LocationPickerScreen(
     initialPoint: GeoPoint?,
     onPointSelected: (GeoPoint) -> Unit,
     onBack: () -> Unit,
+    viewModel: LocationPickerViewModel = hiltViewModel(),
 ) {
-    val context = LocalContext.current
-    val geocoding = remember { AndroidGeocodingService(context) }
+    val searchState by viewModel.state.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
-    var suggestions by remember { mutableStateOf<List<PlaceSuggestion>>(emptyList()) }
     var selectedPoint by remember { mutableStateOf(initialPoint) }
-    var isSearching by remember { mutableStateOf(false) }
 
     LaunchedEffect(query) {
-        if (query.length < 2) {
-            suggestions = emptyList()
-            isSearching = false
+        if (query.trim().length < 2) {
+            viewModel.search(query)
             return@LaunchedEffect
         }
-        isSearching = true
         delay(300)
-        suggestions = geocoding.searchPlaces(query)
-        isSearching = false
+        viewModel.search(query)
     }
 
     Scaffold(
@@ -132,7 +127,29 @@ fun LocationPickerScreen(
                     )
                 }
 
-                if (suggestions.isNotEmpty()) {
+                if (searchState.isSearching) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                    )
+                }
+                if (searchState.hasError) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            stringResource(R.string.geocoding_search_failed),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        TextButton(onClick = { viewModel.search(query) }) {
+                            Text(stringResource(R.string.retry))
+                        }
+                    }
+                }
+
+                if (searchState.suggestions.isNotEmpty()) {
                     Card(
                         shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -146,7 +163,10 @@ fun LocationPickerScreen(
                                 .padding(vertical = 8.dp),
                             contentPadding = PaddingValues(horizontal = 12.dp),
                         ) {
-                            items(suggestions) { item ->
+                            items(
+                                items = searchState.suggestions,
+                                key = { "${it.point.latitude},${it.point.longitude}" },
+                            ) { item ->
                                 Surface(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -154,7 +174,6 @@ fun LocationPickerScreen(
                                             val point = GeoPoint(item.point.latitude, item.point.longitude, item.label)
                                             selectedPoint = point
                                             query = item.label
-                                            suggestions = emptyList()
                                         },
                                     color = MaterialTheme.colorScheme.surfaceVariant,
                                     shape = RoundedCornerShape(8.dp),

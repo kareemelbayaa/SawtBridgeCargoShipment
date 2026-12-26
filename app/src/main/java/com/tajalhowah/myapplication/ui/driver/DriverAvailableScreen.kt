@@ -31,8 +31,13 @@ fun DriverAvailableScreen(
     onOpenDetails: (String) -> Unit,
     onLogout: () -> Unit,
     viewModel: DriverAvailableViewModel = hiltViewModel(),
+    onInitialDataReady: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(state.isLoading) {
+        if (!state.isLoading) onInitialDataReady()
+    }
 
     Scaffold(
         topBar = {

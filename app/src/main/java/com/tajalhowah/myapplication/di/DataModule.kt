@@ -4,6 +4,8 @@ import com.tajalhowah.myapplication.BuildConfig
 import com.tajalhowah.myapplication.data.auth.InMemoryAuthRepository
 import com.tajalhowah.myapplication.data.local.DataStoreOnboardingStore
 import com.tajalhowah.myapplication.data.local.SessionStoreImpl
+import com.tajalhowah.myapplication.data.location.AndroidGeocodingService
+import com.tajalhowah.myapplication.data.location.GeocodingService
 import com.tajalhowah.myapplication.data.remote.datasource.BidRemoteDataSource
 import com.tajalhowah.myapplication.data.remote.datasource.InMemoryBidDataSource
 import com.tajalhowah.myapplication.data.remote.datasource.InMemoryShipmentDataSource
@@ -11,9 +13,11 @@ import com.tajalhowah.myapplication.data.remote.datasource.RetrofitBidDataSource
 import com.tajalhowah.myapplication.data.remote.datasource.RetrofitShipmentDataSource
 import com.tajalhowah.myapplication.data.remote.datasource.ShipmentRemoteDataSource
 import com.tajalhowah.myapplication.data.repository.BidRepositoryImpl
+import com.tajalhowah.myapplication.data.repository.InMemoryDriverRatingRepository
 import com.tajalhowah.myapplication.data.repository.ShipmentRepositoryImpl
 import com.tajalhowah.myapplication.domain.repository.AuthRepository
 import com.tajalhowah.myapplication.domain.repository.BidRepository
+import com.tajalhowah.myapplication.domain.repository.DriverRatingRepository
 import com.tajalhowah.myapplication.domain.repository.OnboardingStore
 import com.tajalhowah.myapplication.domain.repository.SessionStore
 import com.tajalhowah.myapplication.domain.repository.ShipmentRepository
@@ -65,4 +69,12 @@ object DataModule {
     @Provides
     @Singleton
     fun provideAuthRepository(impl: InMemoryAuthRepository): AuthRepository = impl
+
+    @Provides
+    @Singleton
+    fun provideGeocodingService(impl: AndroidGeocodingService): GeocodingService = impl
+
+    @Provides
+    @Singleton
+    fun provideDriverRatingRepository(impl: InMemoryDriverRatingRepository): DriverRatingRepository = impl
 }

@@ -12,7 +12,6 @@ import com.tajalhowah.myapplication.domain.repository.BidRepository
 import com.tajalhowah.myapplication.domain.repository.ShipmentRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
@@ -30,9 +29,7 @@ class ShipmentRepositoryImpl @Inject constructor(
         remote.observeShipments(status = status.name).map { list -> list.map { it.toDomain() } }
 
     override fun observeDriverShipments(driverId: String): Flow<List<Shipment>> =
-        remote.observeAllShipments().map { list ->
-            list.map { it.toDomain() }.filter { it.assignedDriverId == driverId }
-        }
+        remote.observeShipments(driverId = driverId).map { list -> list.map { it.toDomain() } }
 
     override fun observeAllShipments(): Flow<List<Shipment>> =
         remote.observeAllShipments().map { list -> list.map { it.toDomain() } }
@@ -71,7 +68,6 @@ class BidRepositoryImpl @Inject constructor(
     override fun observeBidsForShipment(shipmentId: String): Flow<List<Bid>> =
         remote.observeBidsForShipment(shipmentId)
             .map { list -> list.map { it.toDomain() } }
-            .catch { e -> if (e is CancellationException) throw e else emit(emptyList()) }
 
     override fun observeBid(bidId: String): Flow<Bid?> =
         remote.observeBid(bidId).map { dto -> dto?.toDomain() }

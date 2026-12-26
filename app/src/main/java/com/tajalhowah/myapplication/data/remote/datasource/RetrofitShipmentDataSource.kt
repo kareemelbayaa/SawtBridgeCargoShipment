@@ -21,8 +21,12 @@ class RetrofitShipmentDataSource @Inject constructor(
         emit(api.getShipment(shipmentId))
     }
 
-    override fun observeShipments(customerId: String?, status: String?): Flow<List<ShipmentDto>> = flow {
-        emit(api.getShipments(customerId = customerId, status = status))
+    override fun observeShipments(
+        customerId: String?,
+        status: String?,
+        driverId: String?,
+    ): Flow<List<ShipmentDto>> = flow {
+        emit(api.getShipments(customerId = customerId, status = status, driverId = driverId))
     }
 
     override suspend fun getShipment(shipmentId: String): ShipmentDto = api.getShipment(shipmentId)

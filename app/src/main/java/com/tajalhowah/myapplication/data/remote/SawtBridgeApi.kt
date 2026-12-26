@@ -21,6 +21,7 @@ interface SawtBridgeApi {
     suspend fun getShipments(
         @Query("customer_id") customerId: String? = null,
         @Query("status") status: String? = null,
+        @Query("driver_id") driverId: String? = null,
     ): List<ShipmentDto>
 
     @POST("shipments")
