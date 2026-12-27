@@ -199,8 +199,16 @@ class InMemoryShipmentDataSource @Inject constructor() : ShipmentRemoteDataSourc
         delay(SIMULATED_LATENCY_MS)
         val bid = bids.value.firstOrNull { it.id == bidId && it.shipmentId == shipmentId }
             ?: throw NoSuchElementException("Bid not found for shipment: $bidId")
-        bids.update { list -> list.map { if (it.id == bidId) it.copy(status = "ACCEPTED", updatedAtEpochMs = System.currentTimeMillis()) else it } }
         val now = System.currentTimeMillis()
+        bids.update { list ->
+            list.map { bid ->
+                if (bid.id == bidId) {
+                    bid.copy(status = "ACCEPTED", updatedAtEpochMs = now)
+                } else if (bid.shipmentId == shipmentId && bid.status == "PENDING") {
+                    bid.copy(status = "REJECTED", updatedAtEpochMs = now)
+                } else bid
+            }
+        }
         var updated: ShipmentDto? = null
         shipments.update { list ->
             list.map { s ->

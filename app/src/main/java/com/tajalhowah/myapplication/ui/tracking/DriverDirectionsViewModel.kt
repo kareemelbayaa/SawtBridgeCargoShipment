@@ -429,7 +429,7 @@ internal fun driverDirectionsAction(status: ShipmentStatus): DriverDirectionsAct
     when (status.asCurrentTripStatus()) {
         ShipmentStatus.ACCEPTED -> DriverDirectionsAction.START_NAVIGATION
         ShipmentStatus.ASSIGNED -> DriverDirectionsAction.START_NAVIGATION
-        ShipmentStatus.PICKUP_SCHEDULED -> null
+        ShipmentStatus.PICKUP_SCHEDULED -> DriverDirectionsAction.START_NAVIGATION
         ShipmentStatus.ARRIVED_AT_PICKUP -> DriverDirectionsAction.START_LOADING
         ShipmentStatus.LOADING -> DriverDirectionsAction.START_TRANSIT
         ShipmentStatus.IN_TRANSIT,
