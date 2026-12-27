@@ -173,6 +173,7 @@ fun LocationPickerScreen(
                                         .fillMaxWidth()
                                         .clickable {
                                             val point = GeoPoint(item.point.latitude, item.point.longitude, item.label)
+                                            viewModel.skipNextSearch()
                                             selectedPoint = point
                                             query = item.label
                                         },

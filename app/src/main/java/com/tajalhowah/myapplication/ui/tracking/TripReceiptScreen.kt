@@ -90,9 +90,9 @@ fun TripReceiptScreen(
             }
         }
 
+        val shareText = stringResource(R.string.trip_receipt_share_format, priceText, pickupAddress, dropoffAddress)
         OutlinedButton(
             onClick = {
-                val shareText = "SawtBridge Receipt\nPrice: $priceText\nPickup: $pickupAddress\nDropoff: $dropoffAddress"
                 val intent = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
                     putExtra(Intent.EXTRA_TEXT, shareText)

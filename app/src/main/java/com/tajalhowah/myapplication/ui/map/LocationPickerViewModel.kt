@@ -29,9 +29,19 @@ class LocationPickerViewModel @Inject constructor(
     val state: StateFlow<LocationSearchUiState> = _state.asStateFlow()
 
     private var searchJob: Job? = null
+    private var skipNext = false
+
+    fun skipNextSearch() {
+        skipNext = true
+        _state.value = LocationSearchUiState()
+    }
 
     fun search(query: String) {
         searchJob?.cancel()
+        if (skipNext) {
+            skipNext = false
+            return
+        }
         if (query.trim().length < 1) {
             _state.value = LocationSearchUiState()
             return

@@ -54,6 +54,7 @@ class AndroidGeocodingService @Inject constructor(
         if (trimmed.length < 1) return emptyList()
 
         val localMatches = getEgyptianPlaceSuggestions(trimmed, limit)
+        if (trimmed.length < 2) return localMatches
 
         var nominatimError: IOException? = null
         val nominatimResults = try {

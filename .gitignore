@@ -17,6 +17,7 @@ google-services.json
 
 # User-specific IDE settings
 /.idea/
+/.claude/
 
 # Android / NDK
 /captures
