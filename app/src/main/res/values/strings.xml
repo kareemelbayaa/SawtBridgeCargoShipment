@@ -37,7 +37,16 @@
     <string name="trip_receipt_driver">Driver</string>
     <string name="trip_receipt_vehicle_plate">Vehicle plate</string>
     <string name="bid_status_rejected">Rejected</string>
-    <string name="trip_receipt_share_format">SawtBridge Receipt\nPrice: %1$s\nPickup: %2$s\nDropoff: %3$s</string>
+    <string name="trip_receipt_share_format">Sawt Bridge Receipt — #%1$s\nDate: %2$s\nService: %3$s\nFrom: %4$s\nTo: %5$s\nTotal: %6$s</string>
+    <string name="trip_receipt_delivered">Shipment delivered</string>
+    <string name="trip_receipt_winch_done">Winch rescue completed</string>
+    <string name="trip_receipt_winch_service">Winch rescue</string>
+    <string name="trip_receipt_direct_settlement">Direct settlement to driver</string>
+    <string name="trip_receipt_service_label">Service</string>
+    <string name="trip_receipt_cargo_label">Cargo</string>
+    <string name="trip_receipt_vehicle_id_label">Vehicle ID</string>
+    <string name="trip_receipt_total">Total</string>
+    <string name="trip_receipt_id_copied">Receipt ID copied</string>
     <string name="directions_simulate_arrival">Simulate arrival</string>
     <string name="trip_notification_channel">Trip updates</string>
     <string name="trip_started_notification_title">Your driver is on the way</string>
@@ -268,7 +277,7 @@
 <string name="error_invalid_rating">Invalid rating input</string>
 <string name="rating_submitted">Rating submitted</string>
 <string name="error_submit_rating">Could not submit rating</string>
-<string name="error_accept_offer">Failed to accept offer</string>
+<string name="error_accept_offer">You have an active shipment</string>
 <string name="error_reject_offer">Failed to reject offer</string>
 <string name="error_place_bid">Failed to place offer</string>
 <string name="error_cancel_shipment">Failed to cancel shipment</string>

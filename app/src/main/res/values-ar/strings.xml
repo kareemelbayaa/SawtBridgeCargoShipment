@@ -37,7 +37,16 @@
     <string name="trip_receipt_driver">السائق</string>
     <string name="trip_receipt_vehicle_plate">رقم لوحة المركبة</string>
     <string name="bid_status_rejected">مرفوض</string>
-    <string name="trip_receipt_share_format">إيصال صوت بريدج\nالسعر: %1$s\nالتحرك: %2$s\nالوصول: %3$s</string>
+    <string name="trip_receipt_share_format">إيصال صوت بريدج — #%1$s\nالتاريخ: %2$s\nالخدمة: %3$s\nمن: %4$s\nإلى: %5$s\nالإجمالي: %6$s</string>
+    <string name="trip_receipt_delivered">تم تسليم الشحنة</string>
+    <string name="trip_receipt_winch_done">تم إنهاء طلب الونش</string>
+    <string name="trip_receipt_winch_service">ونش إنقاذ</string>
+    <string name="trip_receipt_direct_settlement">تسوية مباشرة مع السائق</string>
+    <string name="trip_receipt_service_label">الخدمة والوزن</string>
+    <string name="trip_receipt_cargo_label">الوصف</string>
+    <string name="trip_receipt_vehicle_id_label">معرف المركبة</string>
+    <string name="trip_receipt_total">الإجمالي</string>
+    <string name="trip_receipt_id_copied">تم نسخ رقم الإيصال</string>
     <string name="directions_simulate_arrival">محاكاة الوصول</string>
     <string name="trip_notification_channel">تحديثات الرحلة</string>
     <string name="trip_started_notification_title">السائق في الطريق إليك</string>
@@ -266,7 +275,7 @@
     <string name="error_invalid_rating">قيمة التقييم غير صحيحة</string>
     <string name="rating_submitted">تم إرسال التقييم</string>
     <string name="error_submit_rating">تعذر إرسال التقييم</string>
-    <string name="error_accept_offer">تعذر قبول العرض</string>
+    <string name="error_accept_offer">تعذر قبول العرض هناك شحنة قيد التنفيذ</string>
     <string name="error_reject_offer">تعذر رفض العرض</string>
     <string name="error_place_bid">تعذر تقديم العرض</string>
     <string name="error_cancel_shipment">تعذر إلغاء الشحنة</string>
