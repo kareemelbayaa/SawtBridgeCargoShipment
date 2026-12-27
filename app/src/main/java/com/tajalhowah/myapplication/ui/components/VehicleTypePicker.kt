@@ -160,7 +160,7 @@ fun VehicleTypePicker(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         items(
-                            items = VehicleType.entries.filter { it != VehicleType.OTHER },
+                            items = VehicleType.entries.filter { it != VehicleType.OTHER && it != VehicleType.WINCH },
                             key = { it.name },
                         ) { type ->
                             VehicleTypeGridItem(
@@ -231,5 +231,6 @@ private fun capacityHint(type: VehicleType): String = when (type) {
     VehicleType.TANKER -> stringResource(R.string.capacity_tanker)
     VehicleType.CONTAINER_TRUCK -> stringResource(R.string.capacity_container_truck)
     VehicleType.CRANE_TRUCK -> stringResource(R.string.capacity_crane_truck)
+    VehicleType.WINCH -> stringResource(R.string.express_winch)
     VehicleType.OTHER -> stringResource(R.string.capacity_other)
 }

@@ -341,6 +341,12 @@
 <string name="home_hero_title">Ship faster · 0% fee</string>
 <string name="express_winch">Express Winch</string>
 <string name="winch_dispatch_sub">&lt; 90s dispatch</string>
+<string name="winch_send_request">Send Winch Request</string>
+<string name="winch_live_tracking">Live Winch Tracking</string>
+<string name="winch_place_bid">Place Bid</string>
+<string name="winch_decline">Decline</string>
+<string name="winch_start_trip">Start Trip</string>
+<string name="winch_complete_trip">Complete Trip</string>
 <string name="post_cargo_load">Post Cargo Load</string>
 <string name="one_tap_rebook">1-Tap Rebook</string>
 <string name="earnings_today">Today</string>

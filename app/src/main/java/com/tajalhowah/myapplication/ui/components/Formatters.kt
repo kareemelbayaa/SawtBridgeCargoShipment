@@ -108,7 +108,15 @@ object Formatters {
             else -> {
                 val arKey = R.string.hours_minutes_ar
                 val enKey = R.string.hours_minutes_en
-                if (isAr()) stringResource(arKey, it / 60, it % 60) else stringResource(enKey, it / 60, it % 60)
+                if (isAr()) {
+                    stringResource(arKey, it / 60, it % 60)
+                } else {
+                    val hours = it / 60
+                    val minutes = it % 60
+                    val hourLabel = if (hours == 1) "hour" else "hours"
+                    val minuteLabel = if (minutes == 1) "minute" else "minutes"
+                    "$hours $hourLabel and $minutes $minuteLabel"
+                }
             }
         }
     } ?: "—"

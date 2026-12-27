@@ -339,6 +339,12 @@
     <string name="home_hero_title">صوت بريدج — الرئيسية</string>
     <string name="express_winch">ونش سريع</string>
     <string name="winch_dispatch_sub">أقل من 90 ثانية للطلب</string>
+    <string name="winch_send_request">إرسال طلب الونش</string>
+    <string name="winch_live_tracking">تتبع الونش المباشر</string>
+    <string name="winch_place_bid">تقديم عرض</string>
+    <string name="winch_decline">رفض</string>
+    <string name="winch_start_trip">بدء الرحلة</string>
+    <string name="winch_complete_trip">إكمال الرحلة</string>
     <string name="post_cargo_load">طلب نقل بضاعة</string>
     <string name="one_tap_rebook">إعادة حجز بضغطة واحدة</string>
     <string name="earnings_today">اليوم</string>

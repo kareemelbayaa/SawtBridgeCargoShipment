@@ -239,7 +239,10 @@ fun LocationSummaryCard(
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onSelectClick) {
+                Button(
+                    onClick = onSelectClick,
+                    shape = RoundedCornerShape(14.dp),
+                ) {
                     Text(if (point == null) stringResource(R.string.select_on_map) else stringResource(R.string.change_location))
                 }
                 if (point != null && onClearClick != null) {

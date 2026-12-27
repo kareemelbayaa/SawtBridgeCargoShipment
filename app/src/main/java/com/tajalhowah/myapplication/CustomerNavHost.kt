@@ -31,6 +31,9 @@ import com.tajalhowah.myapplication.ui.onboarding.OnboardingViewModel
 import com.tajalhowah.myapplication.ui.shipments.ShipmentsScreen
 import com.tajalhowah.myapplication.ui.tracking.TrackingScreen
 import kotlinx.coroutines.launch
+import com.tajalhowah.myapplication.ui.winch.WinchRequestScreen
+import com.tajalhowah.myapplication.ui.winch.WinchRequestViewModel
+import com.tajalhowah.myapplication.ui.winch.WinchTrackingScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,8 +69,17 @@ fun CustomerNavHost(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ) {
                     NavigationBarItem(
+                        colors = NavigationBarItemDefaults.colors(
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
                         selected = currentRoute == "customer/home",
                         onClick = {
                             if (currentRoute != "customer/home") {
@@ -93,6 +105,13 @@ fun CustomerNavHost(
                         label = { Text(stringResource(R.string.nav_home)) },
                     )
                     NavigationBarItem(
+                        colors = NavigationBarItemDefaults.colors(
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
                         selected = currentRoute == "customer/shipments",
                         onClick = {
                             if (currentRoute != "customer/shipments") {
@@ -118,6 +137,13 @@ fun CustomerNavHost(
                         label = { Text(stringResource(R.string.nav_shipments)) },
                     )
                     NavigationBarItem(
+                        colors = NavigationBarItemDefaults.colors(
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
                         selected = currentRoute == "customer/account",
                         onClick = {
                             if (currentRoute != "customer/account") {
@@ -155,6 +181,7 @@ fun CustomerNavHost(
                 CustomerHomeScreen(
                     onCreateShipmentClick = { navController.navigate("shipments/create") },
                     onViewShipmentsClick = { navController.navigate("customer/shipments") },
+                    onWinchClick = { navController.navigate("winch/request") },
                     onLogout = onLogout,
                 )
             }
@@ -238,6 +265,44 @@ fun CustomerNavHost(
                         if (pendingTrackingShipmentId != null) onTrackingDismissed()
                     },
                 )
+            }
+            composable("winch/request") { backStackEntry ->
+                val parentEntry = remember(backStackEntry) { navController.getBackStackEntry("winch/request") }
+                val winchViewModel = hiltViewModel<WinchRequestViewModel>(parentEntry)
+                WinchRequestScreen(
+                    onBack = { navController.popBackStack() },
+                    onRequestCreated = { id ->
+                        navController.navigate("winch/$id/tracking") {
+                            popUpTo("winch/request") { inclusive = true }
+                        }
+                    },
+                    onPickPickup = { navController.navigate("winch/location/pickup") },
+                    onPickDropoff = { navController.navigate("winch/location/dropoff") },
+                    viewModel = winchViewModel,
+                )
+            }
+            composable("winch/location/pickup") { backStackEntry ->
+                val parentEntry = remember(backStackEntry) { navController.getBackStackEntry("winch/request") }
+                val winchViewModel = hiltViewModel<WinchRequestViewModel>(parentEntry)
+                val state by winchViewModel.state.collectAsStateWithLifecycle()
+                LocationPickerScreen(
+                    initialPoint = state.pickupPoint,
+                    onPointSelected = { winchViewModel.onPickupSelected(it); navController.popBackStack() },
+                    onBack = { navController.popBackStack() },
+                )
+            }
+            composable("winch/location/dropoff") { backStackEntry ->
+                val parentEntry = remember(backStackEntry) { navController.getBackStackEntry("winch/request") }
+                val winchViewModel = hiltViewModel<WinchRequestViewModel>(parentEntry)
+                val state by winchViewModel.state.collectAsStateWithLifecycle()
+                LocationPickerScreen(
+                    initialPoint = state.dropoffPoint,
+                    onPointSelected = { winchViewModel.onDropoffSelected(it); navController.popBackStack() },
+                    onBack = { navController.popBackStack() },
+                )
+            }
+            composable("winch/{requestId}/tracking") {
+                WinchTrackingScreen(onBack = { navController.popBackStack() })
             }
         }
     }

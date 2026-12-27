@@ -28,6 +28,7 @@ import com.tajalhowah.myapplication.ui.components.LoadingState
 import com.tajalhowah.myapplication.ui.components.RoutePreview
 import com.tajalhowah.myapplication.ui.components.StatusChip
 import com.tajalhowah.myapplication.ui.components.VehicleTypeBadge
+import com.tajalhowah.myapplication.ui.winch.WinchDriverViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -35,9 +36,13 @@ fun DriverMyShipmentsScreen(
     onOpenTracking: (String) -> Unit,
     onOpenDirections: (String) -> Unit,
     onOpenDetails: (String) -> Unit,
+    onOpenWinchDirections: (String) -> Unit = {},
+    onOpenWinchReceipt: (String) -> Unit = {},
     viewModel: DriverMyShipmentsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val winchViewModel: WinchDriverViewModel = hiltViewModel()
+    val winchRequests by winchViewModel.requests.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
@@ -64,10 +69,16 @@ fun DriverMyShipmentsScreen(
                 .fillMaxSize()
                 .padding(padding),
         ) {
+            Text(
+                text = if (com.tajalhowah.myapplication.ui.components.LocaleHelper.isArabicLocale()) "أحمد م." else "Ahmed M.",
+                modifier = Modifier.padding(horizontal = 20.dp),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
             DriverBadgeChip(
                 tier = DriverBadgeTier.CERTIFIED,
-                rating = 4.9f,
-                completedShipments = 124,
+                rating = 4.8f,
+                completedShipments = 42,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp, vertical = 12.dp),
@@ -93,6 +104,47 @@ fun DriverMyShipmentsScreen(
                     modifier = Modifier.weight(1f),
                 )
             }
+
+                winchRequests.filter { it.status == com.tajalhowah.myapplication.domain.model.WinchStatus.ACCEPTED || it.status == com.tajalhowah.myapplication.domain.model.WinchStatus.IN_TRANSIT }.forEach { request ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text(
+                                text = "${stringResource(R.string.express_winch)} · ${request.status.label}",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                text = request.pickupLocation.point.addressLabel ?: stringResource(R.string.pickup),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            if (request.status == com.tajalhowah.myapplication.domain.model.WinchStatus.ACCEPTED) {
+                                Button(
+                                    onClick = { winchViewModel.start(request.id); onOpenWinchDirections(request.id) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(14.dp),
+                                ) {
+                                    Text(stringResource(R.string.winch_start_trip))
+                                }
+                            } else {
+                                Button(
+                                    onClick = { winchViewModel.complete(request.id); onOpenWinchReceipt(request.id) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(14.dp),
+                                ) {
+                                    Text(stringResource(R.string.winch_complete_trip))
+                                }
+                            }
+                        }
+                    }
+                }
 
             Box(
                 modifier = Modifier
@@ -241,8 +293,12 @@ fun DriverActiveShipmentCard(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
                     )
                 }
+                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.weight(1f))
                 StatusChip(status = shipment.status)
             }
             RoutePreview(

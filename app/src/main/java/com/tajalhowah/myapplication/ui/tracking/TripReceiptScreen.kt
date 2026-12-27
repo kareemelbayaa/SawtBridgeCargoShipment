@@ -25,6 +25,7 @@ import java.util.Locale
 @Composable
 fun TripReceiptScreen(
     onDone: () -> Unit,
+    tripPrice: String? = null,
     viewModel: TripReceiptViewModel = hiltViewModel(),
 ) {
     val state = viewModel.state.collectAsStateWithLifecycle().value
@@ -38,7 +39,7 @@ fun TripReceiptScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = formatReceiptPrice(price),
+            text = tripPrice ?: formatReceiptPrice(price),
             modifier = Modifier.padding(bottom = 32.dp),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,

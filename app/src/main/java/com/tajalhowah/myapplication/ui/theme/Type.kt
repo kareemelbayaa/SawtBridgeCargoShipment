@@ -4,11 +4,27 @@ import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.unit.sp
+import com.tajalhowah.myapplication.R
+
+val PlusJakartaSansFamily = FontFamily(
+    Font(R.font.plus_jakarta_sans_regular, FontWeight.Normal),
+    Font(R.font.plus_jakarta_sans_medium, FontWeight.Medium),
+    Font(R.font.plus_jakarta_sans_semibold, FontWeight.SemiBold),
+    Font(R.font.plus_jakarta_sans_bold, FontWeight.Bold),
+)
+
+val IBMPlexSansArabicFamily = FontFamily(
+    Font(R.font.ibm_plex_sans_arabic_regular, FontWeight.Normal),
+    Font(R.font.ibm_plex_sans_arabic_medium, FontWeight.Medium),
+    Font(R.font.ibm_plex_sans_arabic_semibold, FontWeight.SemiBold),
+    Font(R.font.ibm_plex_sans_arabic_bold, FontWeight.Bold),
+)
 
 val Typography = Typography(
     displayLarge = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 57.sp,
         lineHeight = 64.sp,
@@ -16,7 +32,7 @@ val Typography = Typography(
         fontFeatureSettings = "tnum"
     ),
     displayMedium = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 45.sp,
         lineHeight = 52.sp,
@@ -24,7 +40,7 @@ val Typography = Typography(
         fontFeatureSettings = "tnum"
     ),
     displaySmall = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 36.sp,
         lineHeight = 44.sp,
@@ -32,7 +48,7 @@ val Typography = Typography(
         fontFeatureSettings = "tnum"
     ),
     headlineLarge = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 32.sp,
         lineHeight = 40.sp,
@@ -40,7 +56,7 @@ val Typography = Typography(
         fontFeatureSettings = "tnum"
     ),
     headlineMedium = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 28.sp,
         lineHeight = 36.sp,
@@ -48,7 +64,7 @@ val Typography = Typography(
         fontFeatureSettings = "tnum"
     ),
     headlineSmall = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 24.sp,
         lineHeight = 32.sp,
@@ -56,7 +72,7 @@ val Typography = Typography(
         fontFeatureSettings = "tnum"
     ),
     titleLarge = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 22.sp,
         lineHeight = 28.sp,
@@ -64,7 +80,7 @@ val Typography = Typography(
         fontFeatureSettings = "tnum"
     ),
     titleMedium = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 16.sp,
         lineHeight = 24.sp,
@@ -72,7 +88,7 @@ val Typography = Typography(
         fontFeatureSettings = "tnum"
     ),
     titleSmall = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 14.sp,
         lineHeight = 20.sp,
@@ -80,7 +96,7 @@ val Typography = Typography(
         fontFeatureSettings = "tnum"
     ),
     bodyLarge = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 16.sp,
         lineHeight = 24.sp,
@@ -88,7 +104,7 @@ val Typography = Typography(
         fontFeatureSettings = "tnum"
     ),
     bodyMedium = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
         lineHeight = 20.sp,
@@ -96,7 +112,7 @@ val Typography = Typography(
         fontFeatureSettings = "tnum"
     ),
     bodySmall = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 12.sp,
         lineHeight = 16.sp,
@@ -104,7 +120,7 @@ val Typography = Typography(
         fontFeatureSettings = "tnum"
     ),
     labelLarge = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 14.sp,
         lineHeight = 20.sp,
@@ -112,7 +128,7 @@ val Typography = Typography(
         fontFeatureSettings = "tnum"
     ),
     labelMedium = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 12.sp,
         lineHeight = 16.sp,
@@ -120,11 +136,29 @@ val Typography = Typography(
         fontFeatureSettings = "tnum"
     ),
     labelSmall = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 11.sp,
         lineHeight = 16.sp,
         letterSpacing = 0.5.sp,
         fontFeatureSettings = "tnum"
     )
+)
+
+val ArabicTypography = Typography(
+        displayLarge = Typography.displayLarge.copy(fontFamily = IBMPlexSansArabicFamily, letterSpacing = 0.sp),
+        displayMedium = Typography.displayMedium.copy(fontFamily = IBMPlexSansArabicFamily, letterSpacing = 0.sp),
+        displaySmall = Typography.displaySmall.copy(fontFamily = IBMPlexSansArabicFamily, letterSpacing = 0.sp),
+        headlineLarge = Typography.headlineLarge.copy(fontFamily = IBMPlexSansArabicFamily, letterSpacing = 0.sp),
+        headlineMedium = Typography.headlineMedium.copy(fontFamily = IBMPlexSansArabicFamily, letterSpacing = 0.sp),
+        headlineSmall = Typography.headlineSmall.copy(fontFamily = IBMPlexSansArabicFamily, letterSpacing = 0.sp),
+        titleLarge = Typography.titleLarge.copy(fontFamily = IBMPlexSansArabicFamily, letterSpacing = 0.sp),
+        titleMedium = Typography.titleMedium.copy(fontFamily = IBMPlexSansArabicFamily, letterSpacing = 0.sp),
+        titleSmall = Typography.titleSmall.copy(fontFamily = IBMPlexSansArabicFamily, letterSpacing = 0.sp),
+        bodyLarge = Typography.bodyLarge.copy(fontFamily = IBMPlexSansArabicFamily, letterSpacing = 0.sp),
+        bodyMedium = Typography.bodyMedium.copy(fontFamily = IBMPlexSansArabicFamily, letterSpacing = 0.sp),
+        bodySmall = Typography.bodySmall.copy(fontFamily = IBMPlexSansArabicFamily, letterSpacing = 0.sp),
+        labelLarge = Typography.labelLarge.copy(fontFamily = IBMPlexSansArabicFamily, letterSpacing = 0.sp),
+        labelMedium = Typography.labelMedium.copy(fontFamily = IBMPlexSansArabicFamily, letterSpacing = 0.sp),
+        labelSmall = Typography.labelSmall.copy(fontFamily = IBMPlexSansArabicFamily, letterSpacing = 0.sp),
 )

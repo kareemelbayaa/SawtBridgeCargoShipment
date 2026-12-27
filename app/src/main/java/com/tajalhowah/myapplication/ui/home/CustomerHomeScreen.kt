@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tajalhowah.myapplication.R
@@ -31,6 +32,7 @@ import com.tajalhowah.myapplication.ui.theme.BridgePrimaryContainer
 fun CustomerHomeScreen(
     onCreateShipmentClick: () -> Unit,
     onViewShipmentsClick: () -> Unit,
+    onWinchClick: () -> Unit,
     onLogout: () -> Unit,
 ) {
     Scaffold(
@@ -38,6 +40,21 @@ fun CustomerHomeScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.home_title), fontWeight = FontWeight.Bold) },
                 actions = {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary),
+                        modifier = Modifier.size(44.dp),
+                    ) {
+                        IconButton(onClick = onWinchClick) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_vehicle_flatbed),
+                                contentDescription = stringResource(R.string.express_winch),
+                                tint = MaterialTheme.colorScheme.tertiary,
+                                modifier = Modifier.size(26.dp),
+                            )
+                        }
+                    }
                     TextButton(onClick = onLogout) { Text(stringResource(R.string.logout)) }
                     LanguageMenu()
                 },
@@ -81,30 +98,15 @@ fun CustomerHomeScreen(
                 }
             }
 
-            // Two bold side-by-side action cards: Post Cargo Load & Express Winch
-            Row(
+            ActionCard(
+                title = stringResource(R.string.post_cargo_load),
+                subtitle = stringResource(R.string.create_shipment_card_sub),
+                icon = Icons.Filled.Add,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                onClick = onCreateShipmentClick,
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                ActionCard(
-                    title = stringResource(R.string.post_cargo_load),
-                    subtitle = stringResource(R.string.create_shipment_card_sub),
-                    icon = Icons.Filled.Add,
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    onClick = onCreateShipmentClick,
-                    modifier = Modifier.weight(1f),
-                )
-                ActionCard(
-                    title = stringResource(R.string.express_winch),
-                    subtitle = stringResource(R.string.winch_dispatch_sub),
-                    icon = Icons.Filled.LocalShipping,
-                    containerColor = MaterialTheme.colorScheme.tertiary,
-                    contentColor = MaterialTheme.colorScheme.onTertiary,
-                    onClick = onCreateShipmentClick,
-                    modifier = Modifier.weight(1f),
-                )
-            }
+            )
 
             // Clean 1-Tap Rebook saved-route card
             Card(

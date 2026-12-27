@@ -28,6 +28,7 @@ import com.tajalhowah.myapplication.ui.onboarding.OnboardingViewModel
 import com.tajalhowah.myapplication.ui.tracking.DriverDirectionsScreen
 import com.tajalhowah.myapplication.ui.tracking.TripReceiptScreen
 import kotlinx.coroutines.launch
+import com.tajalhowah.myapplication.ui.winch.WinchTrackingScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,8 +55,17 @@ fun DriverNavHost(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ) {
                     NavigationBarItem(
+                        colors = NavigationBarItemDefaults.colors(
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
                         selected = currentRoute == "driver/available",
                         onClick = {
                             if (currentRoute != "driver/available") {
@@ -81,6 +91,13 @@ fun DriverNavHost(
                         label = { Text(stringResource(R.string.nav_available)) },
                     )
                     NavigationBarItem(
+                        colors = NavigationBarItemDefaults.colors(
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
                         selected = currentRoute == "driver/my-shipments",
                         onClick = {
                             if (currentRoute != "driver/my-shipments") {
@@ -106,6 +123,13 @@ fun DriverNavHost(
                         label = { Text(stringResource(R.string.nav_trips)) },
                     )
                     NavigationBarItem(
+                        colors = NavigationBarItemDefaults.colors(
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
                         selected = currentRoute == "driver/account",
                         onClick = {
                             if (currentRoute != "driver/account") {
@@ -151,6 +175,8 @@ fun DriverNavHost(
                     onOpenTracking = { id -> navController.navigate("shipments/$id/tracking") },
                     onOpenDirections = { id -> navController.navigate("shipments/$id/directions") },
                     onOpenDetails = { id -> navController.navigate("shipments/$id") },
+                    onOpenWinchDirections = { id -> navController.navigate("winch/$id/tracking") },
+                    onOpenWinchReceipt = { id -> navController.navigate("winch/$id/receipt") },
                 )
             }
             composable("driver/account") {
@@ -200,6 +226,17 @@ fun DriverNavHost(
                                 launchSingleTop = true
                             }
                         }
+                    },
+                )
+            }
+            composable("winch/{requestId}/tracking") {
+                WinchTrackingScreen(onBack = { navController.popBackStack() })
+            }
+            composable("winch/{requestId}/receipt") { backStackEntry ->
+                TripReceiptScreen(
+                    tripPrice = "450 EGP",
+                    onDone = {
+                        navController.navigate("driver/my-shipments") { launchSingleTop = true }
                     },
                 )
             }

@@ -6,6 +6,7 @@ import com.tajalhowah.myapplication.domain.model.VehicleType
 
 @DrawableRes
 fun VehicleType.iconRes(): Int = when (this) {
+    VehicleType.WINCH -> R.drawable.ic_vehicle_flatbed
     VehicleType.PICKUP -> R.drawable.ic_vehicle_pickup
     VehicleType.VAN -> R.drawable.ic_vehicle_van
     VehicleType.BOX_TRUCK -> R.drawable.ic_vehicle_box_truck

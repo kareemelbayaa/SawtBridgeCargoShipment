@@ -18,6 +18,7 @@ import com.tajalhowah.myapplication.data.remote.datasource.ShipmentRemoteDataSou
 import com.tajalhowah.myapplication.data.repository.BidRepositoryImpl
 import com.tajalhowah.myapplication.data.repository.InMemoryDriverRatingRepository
 import com.tajalhowah.myapplication.data.repository.ShipmentRepositoryImpl
+import com.tajalhowah.myapplication.data.repository.InMemoryWinchRepository
 import com.tajalhowah.myapplication.domain.repository.AuthRepository
 import com.tajalhowah.myapplication.domain.repository.BidRepository
 import com.tajalhowah.myapplication.domain.repository.DeviceLocationRepository
@@ -27,6 +28,7 @@ import com.tajalhowah.myapplication.domain.repository.RouteRepository
 import com.tajalhowah.myapplication.domain.repository.ShipmentAlertNotifier
 import com.tajalhowah.myapplication.domain.repository.SessionStore
 import com.tajalhowah.myapplication.domain.repository.ShipmentRepository
+import com.tajalhowah.myapplication.domain.repository.WinchRepository
 import dagger.Lazy
 import dagger.Module
 import dagger.Provides
@@ -96,4 +98,9 @@ object DataModule {
     @Provides
     @Singleton
     fun provideDriverRatingRepository(impl: InMemoryDriverRatingRepository): DriverRatingRepository = impl
+
+    @Provides
+    @Singleton
+    fun provideWinchRepository(impl: InMemoryWinchRepository): WinchRepository =
+        if (BuildConfig.USE_DEMO_DATA) impl else impl
 }

@@ -6,6 +6,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import java.util.Locale
 
 private val DarkColorScheme = darkColorScheme(
     primary = BridgePrimaryDark,
@@ -13,16 +14,24 @@ private val DarkColorScheme = darkColorScheme(
     primaryContainer = BridgePrimaryContainerDark,
     onPrimaryContainer = BridgeOnPrimaryContainerDark,
     secondary = BridgeSecondaryDark,
+    onSecondary = BridgeOnSecondaryDark,
+    secondaryContainer = BridgeSecondaryContainerDark,
+    onSecondaryContainer = BridgeOnSecondaryContainerDark,
     tertiary = BridgeTertiaryDark,
-    onTertiary = Color(0xFF3E2200),
+    onTertiary = BridgeOnTertiaryDark,
     background = BridgeBackgroundDark,
     onBackground = BridgeOnSurfaceDark,
     surface = BridgeSurfaceDark,
     onSurface = BridgeOnSurfaceDark,
+    surfaceContainerLowest = BridgeSurfaceContainerLowestDark,
+    surfaceContainerLow = BridgeSurfaceContainerLowDark,
+    surfaceContainer = BridgeSurfaceContainerDark,
+    surfaceContainerHigh = BridgeSurfaceContainerHighDark,
+    surfaceContainerHighest = BridgeSurfaceContainerHighestDark,
     surfaceVariant = BridgeSurfaceVariantDark,
     onSurfaceVariant = BridgeOnSurfaceVariantDark,
-    outlineVariant = BridgeSurfaceVariantDark,
-    error = Color(0xFFFFB4AB),
+    outlineVariant = BridgeOutlineVariantDark,
+    error = BridgeErrorDark,
 )
 
 private val LightColorScheme = lightColorScheme(
@@ -49,9 +58,11 @@ fun MyApplicationTheme(
     content: @Composable () -> Unit,
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    val isArabic = Locale.getDefault().language.lowercase(Locale.US) == "ar"
+    val typography = if (isArabic) ArabicTypography else Typography
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = Typography,
+        typography = typography,
         content = content,
     )
 }

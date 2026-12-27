@@ -24,6 +24,8 @@ import com.tajalhowah.myapplication.ui.components.LoadingState
 import com.tajalhowah.myapplication.ui.components.RoutePreview
 import com.tajalhowah.myapplication.ui.components.StatusChip
 import com.tajalhowah.myapplication.ui.components.VehicleTypeBadge
+import com.tajalhowah.myapplication.ui.winch.WinchAvailableCard
+import com.tajalhowah.myapplication.ui.winch.WinchAvailableViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -34,6 +36,8 @@ fun DriverAvailableScreen(
     onInitialDataReady: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val winchViewModel: WinchAvailableViewModel = hiltViewModel()
+    val winchRequests by winchViewModel.requests.collectAsStateWithLifecycle(initialValue = emptyList())
 
     LaunchedEffect(state.isLoading) {
         if (!state.isLoading) onInitialDataReady()
@@ -42,7 +46,17 @@ fun DriverAvailableScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.driver_available_title), fontWeight = FontWeight.Bold) },
+                title = {
+                    Text(
+                        text = if (com.tajalhowah.myapplication.ui.components.LocaleHelper.isArabicLocale())
+                            "الحمولات المتاحة"
+                        else
+                            "Available loads",
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                },
                 actions = {
                     TextButton(onClick = onLogout) { Text(stringResource(R.string.logout)) }
                     LanguageMenu()
@@ -61,7 +75,7 @@ fun DriverAvailableScreen(
                     message = stringResource(state.errorMessage!!),
                     onRetry = viewModel::retry,
                 )
-                state.shipments.isEmpty() -> EmptyState(
+                state.shipments.isEmpty() && winchRequests.isEmpty() -> EmptyState(
                     title = stringResource(R.string.no_available_shipments),
                     message = stringResource(R.string.available_shipments_sub),
                 )
@@ -71,6 +85,13 @@ fun DriverAvailableScreen(
                         contentPadding = PaddingValues(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
+                        items(winchRequests, key = { "winch-${it.id}" }) { request ->
+                            WinchAvailableCard(
+                                request = request,
+                                onPlaceBid = { winchViewModel.placeBid(request.id) },
+                                onDecline = { winchViewModel.decline(request.id) },
+                            )
+                        }
                         items(state.shipments, key = { it.id }) { shipment ->
                             DriverShipmentCard(
                                 shipment = shipment,
@@ -124,6 +145,8 @@ fun DriverShipmentCard(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
                     )
                 }
                 StatusChip(status = shipment.status)

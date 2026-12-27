@@ -65,6 +65,7 @@ val CargoType.label: String
     get() = if (com.tajalhowah.myapplication.ui.components.LocaleHelper.isArabicLocale()) labelAr else labelEn
 
 enum class VehicleType(val labelAr: String, val labelEn: String) {
+    WINCH("ونش", "Winch"),
     PICKUP("بيك أب", "Pickup"),
     VAN("فان", "Van"),
     BOX_TRUCK("شاحنة صندوق", "Box truck"),

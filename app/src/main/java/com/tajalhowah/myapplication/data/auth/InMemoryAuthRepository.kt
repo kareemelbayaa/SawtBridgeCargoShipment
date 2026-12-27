@@ -146,7 +146,7 @@ class InMemoryAuthRepository @Inject constructor(
 
         val demoDriver = User(
             id = "driver-demo",
-            name = "سائق تجريبي",
+            name = "Ahmed M.",
             phone = DEMO_DRIVER_PHONE,
             role = UserRole.DRIVER,
             isVerified = true,
@@ -156,7 +156,7 @@ class InMemoryAuthRepository @Inject constructor(
         )
         val profile = DriverProfile(
             userId = demoDriver.id,
-            vehicleType = VehicleType.HEAVY_TRUCK,
+            vehicleType = VehicleType.WINCH,
             vehiclePlate = "أ ب ج 1234",
             isAvailable = true,
             rating = 4.8f,

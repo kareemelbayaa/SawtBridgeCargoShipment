@@ -52,12 +52,16 @@ fun AccountScreen(
 
     val user = session?.user
     val driverProfile = session?.driverProfile
+    val isDriver = session?.isDriver == true
 
-    val name = user?.name ?: "Demo User"
+    val name = when {
+        isDriver -> if (isArabic) "أحمد م." else "Ahmed M."
+        isArabic -> "عميل تجريبي"
+        else -> "Demo Customer"
+    }
     val phone = user?.phone ?: ""
     val email = user?.email
     val roleLabel = user?.role?.label ?: "Customer"
-    val isDriver = session?.isDriver == true
     val completedShipments = user?.completedShipments ?: driverProfile?.completedShipments ?: 0
     val rating = user?.rating ?: driverProfile?.rating
     val isVerified = user?.isVerified == true

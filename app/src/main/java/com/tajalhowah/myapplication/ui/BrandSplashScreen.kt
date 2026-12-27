@@ -48,6 +48,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import com.tajalhowah.myapplication.ui.components.LocaleHelper
+import com.tajalhowah.myapplication.ui.theme.IBMPlexSansArabicFamily
+import com.tajalhowah.myapplication.ui.theme.PlusJakartaSansFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tajalhowah.myapplication.R
@@ -355,6 +358,7 @@ fun BrandSplashScreen(
                 text = stringResource(id = R.string.app_name),
                 style = TextStyle(
                     brush = titleBrush,
+                    fontFamily = if (LocaleHelper.isArabicLocale()) IBMPlexSansArabicFamily else PlusJakartaSansFamily,
                     fontSize = 26.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
