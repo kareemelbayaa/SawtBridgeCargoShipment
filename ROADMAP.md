@@ -36,7 +36,7 @@
 - [x] GitHub Actions Android CI passing (`./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon`, JDK 17) — *Done*
 
 ### Sprint 2A — Structural Fixes & Cleanup (13/14)
-> *Note: Keep intentional demo/test strings and `MainActivity.kt` `5000L` splash animation delay until Sprint 5.*
+> *Note: Keep intentional demo/test strings until Sprint 5.*
 
 - [x] Exclude `sawt_bridge_session` in `res/xml/backup_rules.xml` — *Claude*
 - [x] Exclude `sawt_bridge_session` in `res/xml/data_extraction_rules.xml` — *Claude*
@@ -58,15 +58,14 @@
 - [x] Fix `winch/{requestId}/receipt` crash (`TripReceiptViewModel` must support both `shipmentId` and `requestId`, remove hardcoded `"450 EGP"`) — *Done (working tree, `TripReceiptViewModelTest`, 49/49 tests passing)*
 - [x] Fix `ShipmentsViewModel` grouped status filters (`ACTIVE` / `DONE` / `CANCELLED` instead of exact equality) — *Done (working tree, `ShipmentsFilterTest`, 54/54 tests passing)*
 - [x] Fix `CancellationException` swallowing, discarded `flowOf(emptyList())` in `.catch`, hardcoded error strings, and uncancelled `retry()` jobs in `ShipmentsViewModel`, `DriverMyShipmentsViewModel`, and `ShipmentDetailsViewModel` — *Done (working tree)*
-- [ ] Close/reject competing `PENDING` bids in `InMemoryShipmentDataSource.acceptBid`
-- [ ] Fix `DriverDirectionsViewModel` `PICKUP_SCHEDULED` `null` action fallback
-- [ ] Fix `ShipmentDetailsScreen` `CountryColumn` bid header row (`DriverBadgeChip.fillMaxWidth()`), hardcoded `"Rejected"`, and `DriverMyShipmentsScreen` double `Spacer`
+- [x] Close/reject competing `PENDING` bids in `InMemoryShipmentDataSource.acceptBid`
+- [x] Fix `DriverDirectionsViewModel` `PICKUP_SCHEDULED` `null` action fallback
+- [x] Fix `ShipmentDetailsScreen` `CountryColumn` bid header row (`DriverBadgeChip.fillMaxWidth()`), hardcoded `"Rejected"`, and `DriverMyShipmentsScreen` double `Spacer`
 
-#### P0 Hotfix Wave 1B (Real-Device Bugs)
 - [ ] Enforce single accepted bid per shipment/winch & single active trip per driver (InMemoryShipmentDataSource, InMemoryWinchRepository, ShipmentDetailsViewModel/Screen) + unit tests
 - [ ] Redesign TripReceiptScreen using loaded shipment/winchRequest details and add Share Receipt (Intent.ACTION_SEND text/plain) with EN/AR strings
 - [ ] Add instant 1-character Egyptian places autocomplete merged ahead of Nominatim/Geocoder, send Accept-Language header, fix re-search on suggestion tap, and use rememberSaveable in LocationPicker
-- [ ] Shorten MainActivity.kt splash delay from 5000L to 1200L with a safety timeout and sync BrandSplashScreen CYCLE_MS to 1200
+- [ ] Shorten `MainActivity.kt` splash delay from `5000L` to `1500L` with a safety timeout and sync `BrandSplashScreen` `CYCLE_MS` to `1500`
 
 ### Sprint 2B — Workflow Completion & Backend Readiness (0/14)
 > Complete after Sprint 2A and before backend project/schema setup. Keep demo behavior clearly separate from production guarantees.
@@ -198,7 +197,7 @@
 ### Sprint 5 — Hardening, QA & Soft Launch Gate (0/11)
 
 **Android release and CI — Gradle, R8, GitHub Actions**
-- [ ] Flip `USE_DEMO_DATA = false` in release build, remove temporary mock strings, shorten `MainActivity.kt` `5000L` splash delay — *Claude*
+- [ ] Flip `USE_DEMO_DATA = false` in release build, remove temporary mock strings — *Claude*
 - [ ] Add R8/ProGuard keep rules (`kotlinx.serialization`, Ktor, `supabase-kt`, Hilt, osmdroid) — *Claude*
 - [ ] Add `:app:lintDebug` + release build check to `.github/workflows/android-ci.yml` — *Claude*
 
@@ -276,7 +275,7 @@
   - Update latest verified commit SHA in `ROADMAP.md` only after CI passes.
 - **2.3 Respect intentional dev items:**
   - Leave temporary demo/test names, mock earnings, and placeholder ratings alone until Sprint 5.
-  - Leave the `5000L` splash animation delay in `MainActivity.kt` alone until Sprint 5 (only fix `rememberSaveable` and loading overlay state).
+  - Fix `rememberSaveable` and loading overlay state.
 - **2.4 Safe, small diffs:**
   - Scope each edit strictly to the requested file(s) and sprint task.
   - Never rewrite or erase completed milestone history in `ROADMAP.md`.

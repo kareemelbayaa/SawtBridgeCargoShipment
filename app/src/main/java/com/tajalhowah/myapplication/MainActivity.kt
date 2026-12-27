@@ -89,6 +89,13 @@ class MainActivity : AppCompatActivity() {
                             else -> true
                         }
 
+                        LaunchedEffect(startupStateReady) {
+                            if (startupStateReady && !startupSplashDismissed) {
+                                delay(3000L.milliseconds)
+                                startupSplashDismissed = true
+                            }
+                        }
+
                         LaunchedEffect(
                             minimumSplashDurationElapsed,
                             startupStateReady,

@@ -61,7 +61,7 @@ import kotlin.math.pow
 
 private const val HERO_W = 768f
 private const val HERO_H = 1376f
-private const val CYCLE_MS = 5000
+private const val CYCLE_MS = 1500
 
 private val TealPrimary = Color(0xFF0F5E68)
 private val TealLight = Color(0xFF9AD1D9)
@@ -80,7 +80,7 @@ fun BrandSplashScreen(
 
     val infinite = rememberInfiniteTransition(label = "SawtSplash")
 
-    // Master 5-second cycle driving both roads, upper truck, title shimmer & progress bar
+    // Master 1.5-second cycle driving both roads, upper truck, title shimmer & progress bar
     val cycle by infinite.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
@@ -385,7 +385,7 @@ fun BrandSplashScreen(
             )
         }
 
-        // Layer D: 5-second bottom progress bar
+        // Layer D: 1.5-second bottom progress bar
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
