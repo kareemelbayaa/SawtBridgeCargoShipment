@@ -43,18 +43,31 @@ class InMemoryWinchRepository @Inject constructor() : WinchRepository {
         Result.success(Unit)
 
     override suspend fun acceptBid(requestId: String, bidId: String): Result<WinchRequest> {
+        val request = requests.value.firstOrNull { it.id == requestId }
+            ?: return Result.failure(IllegalArgumentException("Winch request not found"))
+        if (request.status != WinchStatus.PENDING_BIDS || request.acceptedBidId != null) {
+            return Result.failure(IllegalStateException("Winch request is not pending or already has an accepted bid"))
+        }
         val bid = bids.value.firstOrNull { it.id == bidId && it.requestId == requestId }
             ?: return Result.failure(IllegalArgumentException("Winch bid not found"))
-        val updated = requests.value.firstOrNull { it.id == requestId }
-            ?.copy(
-                status = WinchStatus.ACCEPTED,
-                acceptedBidId = bidId,
-                assignedDriverId = bid.driverId,
-                finalPrice = bid.amount,
-                updatedAtEpochMs = System.currentTimeMillis(),
-            )
-            ?: return Result.failure(IllegalArgumentException("Winch request not found"))
+
+        val driverHasActiveWinch = requests.value.any { r ->
+            r.assignedDriverId == bid.driverId && r.id != requestId &&
+            r.status != WinchStatus.PENDING_BIDS && r.status != WinchStatus.COMPLETED && r.status != WinchStatus.CANCELLED
+        }
+        if (driverHasActiveWinch) {
+            return Result.failure(IllegalStateException("Driver already has an active winch request"))
+        }
+
+        val updated = request.copy(
+            status = WinchStatus.ACCEPTED,
+            acceptedBidId = bidId,
+            assignedDriverId = bid.driverId,
+            finalPrice = bid.amount,
+            updatedAtEpochMs = System.currentTimeMillis(),
+        )
         requests.update { list -> list.map { if (it.id == requestId) updated else it } }
+        bids.update { list -> list.filter { it.requestId != requestId || it.id == bidId } }
         return Result.success(updated)
     }
 

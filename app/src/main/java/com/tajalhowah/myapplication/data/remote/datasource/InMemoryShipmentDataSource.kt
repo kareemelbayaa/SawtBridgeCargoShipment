@@ -26,6 +26,8 @@ class InMemoryShipmentDataSource @Inject constructor() : ShipmentRemoteDataSourc
     private val bids = MutableStateFlow<List<BidDto>>(emptyList())
     private var seeded = false
 
+    private val ACTIVE_STATUSES = setOf("ACCEPTED", "ASSIGNED", "EN_ROUTE_TO_PICKUP", "PICKUP_SCHEDULED", "ARRIVED_AT_PICKUP", "LOADING", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED")
+
     private fun seedIfNeeded() {
         if (seeded) return
         seeded = true
@@ -197,16 +199,30 @@ class InMemoryShipmentDataSource @Inject constructor() : ShipmentRemoteDataSourc
     override suspend fun acceptBid(shipmentId: String, bidId: String): ShipmentDto {
         seedIfNeeded()
         delay(SIMULATED_LATENCY_MS)
+        val shipment = shipments.value.firstOrNull { it.id == shipmentId }
+            ?: throw NoSuchElementException("Shipment not found: $shipmentId")
+        if (shipment.status != "PENDING_BIDS" || shipment.acceptedBidId != null) {
+            throw IllegalStateException("Shipment is not pending or already has an accepted bid")
+        }
         val bid = bids.value.firstOrNull { it.id == bidId && it.shipmentId == shipmentId }
             ?: throw NoSuchElementException("Bid not found for shipment: $bidId")
+        if (bid.status != "PENDING") {
+            throw IllegalStateException("Bid is not pending")
+        }
+        val driverHasActive = shipments.value.any { s ->
+            s.assignedDriverId == bid.driverId && s.id != shipmentId && ACTIVE_STATUSES.contains(s.status.uppercase())
+        }
+        if (driverHasActive) {
+            throw IllegalStateException("Driver already has an active shipment")
+        }
         val now = System.currentTimeMillis()
         bids.update { list ->
-            list.map { bid ->
-                if (bid.id == bidId) {
-                    bid.copy(status = "ACCEPTED", updatedAtEpochMs = now)
-                } else if (bid.shipmentId == shipmentId && bid.status == "PENDING") {
-                    bid.copy(status = "REJECTED", updatedAtEpochMs = now)
-                } else bid
+            list.map { b ->
+                if (b.id == bidId) {
+                    b.copy(status = "ACCEPTED", updatedAtEpochMs = now)
+                } else if (b.shipmentId == shipmentId && b.status == "PENDING") {
+                    b.copy(status = "REJECTED", updatedAtEpochMs = now)
+                } else b
             }
         }
         var updated: ShipmentDto? = null
@@ -219,6 +235,7 @@ class InMemoryShipmentDataSource @Inject constructor() : ShipmentRemoteDataSourc
                         finalPrice = bid.amount,
                         assignedDriverId = bid.driverId,
                         assignedVehicleId = bid.vehicleId,
+                        bidCount = 0,
                         updatedAtEpochMs = now,
                         acceptedAtEpochMs = now,
                     ).also { updated = it }
@@ -261,6 +278,24 @@ class InMemoryShipmentDataSource @Inject constructor() : ShipmentRemoteDataSourc
     suspend fun placeBid(bid: BidDto): BidDto {
         seedIfNeeded()
         delay(SIMULATED_LATENCY_MS)
+        val shipment = shipments.value.firstOrNull { it.id == bid.shipmentId }
+            ?: throw NoSuchElementException("Shipment not found: ${bid.shipmentId}")
+        if (shipment.status != "PENDING_BIDS" || shipment.acceptedBidId != null) {
+            throw IllegalStateException("Shipment is not accepting bids")
+        }
+        val driverHasActive = shipments.value.any { s ->
+            s.assignedDriverId == bid.driverId && ACTIVE_STATUSES.contains(s.status.uppercase())
+        }
+        if (driverHasActive) {
+            throw IllegalStateException("Driver already has an active shipment")
+        }
+        val existingPendingBid = bids.value.any { b ->
+            b.shipmentId == bid.shipmentId && b.driverId == bid.driverId && b.status == "PENDING"
+        }
+        if (existingPendingBid) {
+            throw IllegalStateException("Driver already has a pending bid on this shipment")
+        }
+
         val toStore = if (bid.id.isBlank()) bid.copy(id = UUID.randomUUID().toString()) else bid
         bids.update { it + toStore }
         // تحديث عدّاد الشحنة وأقل سعر

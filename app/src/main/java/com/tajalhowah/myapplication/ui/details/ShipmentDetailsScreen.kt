@@ -420,6 +420,7 @@ fun ShipmentDetailsScreen(
                                                 onReject = { viewModel.rejectBid(bid.id) },
                                                 isMutating = state.isMutating,
                                                 isCustomer = !state.isDriver,
+                                                canRespondToBid = !state.isDriver && shipment.status == ShipmentStatus.PENDING_BIDS && shipment.acceptedBidId == null,
                                             )
                                         }
                                     }
@@ -451,6 +452,7 @@ fun BidCard(
     onReject: () -> Unit,
     isMutating: Boolean,
     isCustomer: Boolean,
+    canRespondToBid: Boolean = isCustomer,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -463,6 +465,7 @@ fun BidCard(
             onReject = onReject,
             isMutating = isMutating,
             isCustomer = isCustomer,
+            canRespondToBid = canRespondToBid,
         )
     }
 }
@@ -475,6 +478,7 @@ fun CountryColumn(
     onReject: () -> Unit,
     isMutating: Boolean,
     isCustomer: Boolean,
+    canRespondToBid: Boolean = isCustomer,
 ) {
     var showRejectDialog by remember { mutableStateOf(false) }
 
@@ -514,7 +518,6 @@ fun CountryColumn(
                 tier = bid.driverBadgeTier,
                 rating = bid.driverRating,
                 completedShipments = bid.driverCompletedShipments,
-                modifier = Modifier.fillMaxWidth(),
             )
             if (isLowest) {
                 Surface(
@@ -541,7 +544,7 @@ fun CountryColumn(
         }
         when (bid.status) {
             com.tajalhowah.myapplication.domain.model.BidStatus.PENDING -> {
-                if (isCustomer) {
+                if (canRespondToBid) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -572,7 +575,7 @@ fun CountryColumn(
                     shape = RoundedCornerShape(50),
                 ) {
                     Text(
-                        text = "Rejected",
+                        text = stringResource(R.string.bid_status_rejected),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onErrorContainer,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
