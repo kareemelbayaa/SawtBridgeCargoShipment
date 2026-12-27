@@ -6,12 +6,12 @@
     android:viewportHeight="24">
     <path
         android:pathData="M3,16 A9,8 0 0,1 21,16"
-        android:strokeColor="#FF0F5E68"
+        android:strokeColor="#FF000000"
         android:strokeWidth="2"
         android:strokeLineCap="round" />
     <path
         android:pathData="M3,16 L21,16 M8,11 L8,16 M12,8.5 L12,16 M16,11 L16,16"
-        android:strokeColor="#FF0F5E68"
+        android:strokeColor="#FF000000"
         android:strokeWidth="1.8"
         android:strokeLineCap="round" />
 </vector>

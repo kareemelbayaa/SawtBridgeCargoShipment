@@ -2,11 +2,11 @@
 
 - **Product:** Single Android app (Kotlin, Jetpack Compose, Hilt) for both **Shippers** and **Drivers**, plus an internal operations dashboard — Cargo Shipments + Winch Service in Egypt (`+20`).
 - **Business Model:** Flat monthly driver subscription (**0% commission**, no prepaid wallet).
-- **Backend:** **Supabase** (PostgreSQL + PostGIS, Auth, Realtime, Storage, Edge Functions, RLS).
+- **Backend:** PostgreSQL + PostGIS schema/RLS/subscription design; Supabase, Realtime, Storage, Edge Functions, and separate hosting options remain under architecture review.
   - *Pivot note:* Moved from a planned separate Spring Boot 3 repo to Supabase for faster solo development and lower soft-launch cost. Standard Postgres schema keeps future migration open.
-- **Package ID:** `com.tajalhowah.myapplication` *(rename at Brand Lock before Firebase/Play Console).*
+- **Package ID:** `com.tajalhowah.myapplication` *(unchanged for now).*
 - **Working slogan:** EN: `Ship smarter. Arrive faster.` | AR: `اشحن أذكى. اوصل أسرع.`
-- **Latest verified commit:** `d1c54d8` on `master` (Sprint 2A hardening completed successfully).
+- **Latest verified commit:** `fbed126` on `feature/sprint-2a-workflow-completion`; Gradle `:app:compileDebugKotlin :app:testDebugUnitTest` passing 46/46.
 - **Active Sprint:** `Sprint 2A — Structural Fixes & Cleanup`
 
 ---
@@ -15,6 +15,7 @@
 
 | Commit | Summary |
 | --- | --- |
+| `fbed126` | Verified build: Gradle `:app:compileDebugKotlin :app:testDebugUnitTest` passing 46/46 |
 | `d1c54d8` | Sprint 2A hardening: excluded `sawt_bridge_session` in backup/data extraction rules, hardened `SessionStoreImpl` against plaintext fallback & JSON parse errors, and removed dead `AuthNavHost.kt` stub |
 | `a13a71c` | Replaced onboarding Canvas with 5 illustration images + splash update |
 | `b7855fb` | Prior verified `master` baseline |
@@ -27,7 +28,7 @@
 ### Stage 0–1 — Completed Foundation (8/8 ✅)
 - [x] Dual-role single-app navigation (`CustomerNavHost`, `DriverNavHost`) — *Done*
 - [x] 5-screen illustrated onboarding + `DataStoreOnboardingStore` (`a13a71c`) — *Done*
-- [x] EN/AR localization parity (`268 / 268` unique keys, 0 missing, 0 duplicates) — *Done*
+- [x] EN/AR localization parity (`336 / 336` unique keys, 0 missing, 0 duplicates) — *Done*
 - [x] `osmdroid` + Nominatim (`countrycodes=eg`) + Android `Geocoder` fallback (`Geocoding.kt`) — *Done*
 - [x] `TrackingScreen` `"LIVE"` badge localized (`R.string.tracking_live_badge`) — *Done*
 - [x] `DriverBadgeEvaluator` (`NONE`, `VERIFIED`, `CERTIFIED`) — *Done*
@@ -51,6 +52,15 @@
 - [x] Unify bottom nav vector icons in `CustomerNavHost.kt` & `DriverNavHost.kt` — *Claude*
 - [x] Delete approved dead/duplicate files (`ui/navigation/AuthNavHost.kt`) — *Claude*
 - [ ] Review Sprint 2A diff/PR & smoke-test rotation, EN/AR toggle, and onboarding on device — *Gemini + You*
+
+#### P0 Audit Fixes (Wave 1)
+- [x] Fix Driver notification cold-start infinite splash deadlock (`MainActivity.kt` `initialDestinationDataReady`) — *Done (working tree, 49/49 tests passing)*
+- [x] Fix `winch/{requestId}/receipt` crash (`TripReceiptViewModel` must support both `shipmentId` and `requestId`, remove hardcoded `"450 EGP"`) — *Done (working tree, `TripReceiptViewModelTest`, 49/49 tests passing)*
+- [x] Fix `ShipmentsViewModel` grouped status filters (`ACTIVE` / `DONE` / `CANCELLED` instead of exact equality) — *Done (working tree, `ShipmentsFilterTest`, 54/54 tests passing)*
+- [ ] Fix `CancellationException` swallowing, discarded `flowOf(emptyList())` in `.catch`, hardcoded error strings, and uncancelled `retry()` jobs in `ShipmentsViewModel` *(done)*, `DriverMyShipmentsViewModel`, and `ShipmentDetailsViewModel`
+- [ ] Close/reject competing `PENDING` bids in `InMemoryShipmentDataSource.acceptBid`
+- [ ] Fix `DriverDirectionsViewModel` `PICKUP_SCHEDULED` `null` action fallback
+- [ ] Fix `ShipmentDetailsScreen` `CountryColumn` bid header row (`DriverBadgeChip.fillMaxWidth()`), hardcoded `"Rejected"`, and `DriverMyShipmentsScreen` double `Spacer`
 
 ### Sprint 2B — Workflow Completion & Backend Readiness (0/14)
 > Complete after Sprint 2A and before backend project/schema setup. Keep demo behavior clearly separate from production guarantees.
@@ -77,38 +87,62 @@
 
 **Exit gate:** Complete the demo journey, resolve the listed human-owned product rules, and review the backend/admin acceptance criteria before starting Sprint 2C. Do not treat demo checks as proof of production authorization or atomicity.
 
+#### Express Winch Workflow Completion (Mandatory Contract)
+- [ ] Launched ONLY from dedicated `48dp` Winch TopAppBar button in `CustomerHomeScreen` (no body card, do not reuse `CreateShipmentScreen`)
+- [ ] Single winch type `VehicleType.WINCH` ("Winch" / "ونش") — no sub-picker; re-enable `VehicleType.WINCH` in `VehicleTypePicker` for driver registration (`includeWinch = false` on Cargo create screen)
+- [ ] Repository-level filtering (`observePendingRequestsForDriver`) so ONLY `vehicleType == VehicleType.WINCH` drivers receive winch requests
+- [ ] Persisted driver decline state in `InMemoryWinchRepository`
+- [ ] Custom EGP amount bid dialog (`> 0`, no hardcoded `450 EGP`) with explicit customer approval (remove auto-accept inside `placeBid`)
+- [ ] Customer cancel allowed in `PENDING_BIDS` and `ACCEPTED` (confirmation dialog; blocked once `IN_TRANSIT`/`COMPLETED`)
+- [ ] Live customer tracking with ONLY 3 winch statuses (`ACCEPTED -> IN_TRANSIT -> COMPLETED`) + `CANCELLED`, live map, driver controls, and real-price `TripReceiptScreen` (Western digits + Done)
+
 ### Sprint 2C — Brand Lock, Typography & Supabase Setup (0/10)
 
 **Brand and Android identity — Android Gradle/Kotlin/Compose**
 - [ ] Lock final brand name & buy domain (~$10–$12/yr on Cloudflare Registrar) — *You*
-- [ ] Rename `applicationId`, `namespace`, and Kotlin packages from `com.tajalhowah.myapplication` — *Claude*
+- [ ] Keep `applicationId`, `namespace`, and Kotlin packages unchanged at `com.tajalhowah.myapplication` for now — *Claude*
 - [ ] Update Nominatim `User-Agent` contact email in `Geocoding.kt` — *Claude*
-- [ ] Add static `Plus Jakarta Sans` + `IBM Plex Sans Arabic` `.ttf` files to `app/src/main/res/font/` — *You*
-- [ ] Wire fonts into Compose `Typography`; enforce Western digits (`0-9`), LTR isolation for `+20`/plates, and `Formatters.money(...)` — *Claude*
+- [x] Stage static `Plus Jakarta Sans` + `IBM Plex Sans Arabic` `.ttf` files in `app/src/main/res/font/` — *Done*
+- [ ] Fix `Theme.kt` locale check to use `LocaleHelper.isArabicLocale()`, apply Arabic font to `BrandSplashScreen` slogan, enforce Western digits (`0-9`) in `Formatters`, and migrate `hour_*` / `minute_*` / `since_*` to Android `<plurals>` — *Claude*
+
+#### Midnight Nile Design System & Assets (Waves 2–3)
+- [ ] Apply **Option A — Midnight Nile** full Light & Dark M3 tokens (including `surfaceContainerLowest..Highest`, `secondaryContainer`/`onSecondaryContainer`, `tertiaryContainer`/`onTertiaryContainer`, `errorContainer`/`onErrorContainer`) to eliminate all default M3 purple leaks
+- [ ] Standardize `RoundedCornerShape(14.dp)` buttons via `SawtShapes`, fix `DriverDirectionsScreen` oval spinner (`Modifier.size(20.dp)`), `AuthScreens`/`WinchRequestScreen` spinner tints, `RateDriverSheet` amber stars, `CreateShipmentScreen` `rememberSaveable` step, and `BrandSplashScreen` insets + non-looping progress bar
+- [ ] Tune offline osmdroid Dark `ColorMatrix` to `#091114` + theme-aware route polylines
+- [ ] Integrate user-supplied Light (`drawable/`) + Dark (`drawable-night/`) assets, including all 15 vehicle icons, monochrome `ic_nav_*`, `ic_winch_topbar`, `ic_vehicle_winch`, transparent empty-state WebPs, and high-res `bg_splash_hero` (`1080×2400` Light + Dark) — *Assets extracted & validated (2 duplicate JPGs removed); awaiting Compose wiring + `BrandSplashScreen` `1080×2400` curve recalibration*
+- [ ] Unify `findStartDestination()` bottom-bar `popUpTo` across both NavHosts (`winch/{requestId}/receipt` Done `popUpTo` already fixed in Wave 1A-2)
+
+#### Adaptive & Configuration-Change Resilience (Wave 2 — `targetSdk = 37`)
+- [ ] Replace `remember` with `rememberSaveable` (+ `Saver` where needed) across `CreateShipmentScreen`, `ShipmentDetailsScreen`, `RateDriverSheet`, `LocationPicker`, and `VehicleTypePicker` so rotation, fold, and EN↔AR locale switches keep user state
+- [ ] Replace fixed card heights (`CustomerHomeScreen` `160dp`/`150dp`) with `heightIn(min = ...)` so Arabic `fontScale 1.3×` never clips
+- [ ] Fix landscape/short-height map & sheet layout in `DriverDirectionsScreen` (anchor recenter button above sheet instead of hardcoded `bottom = 292.dp`), `TrackingScreen` (eliminate `0.5f`/`0.58f` overlap; side-by-side when `maxWidth >= 600.dp`), and `OnboardingScreen` (side-by-side when `maxWidth >= 600.dp`)
+- [ ] Constrain single-column form/feed screens with `Modifier.widthIn(max = 600.dp)` centered on tablets/foldables + add multi-form-factor & AR RTL `@Preview`s (no `screenOrientation` or `configChanges` locks in Manifest)
 
 **Backend foundation — Supabase/PostgreSQL/PostGIS**
 - [ ] Create Supabase project for development/beta and configure separate environments — *You*
 - [ ] Draft and audit versioned `supabase/migrations/*.sql` (tables, PostGIS RPCs/views, RLS, private buckets, Realtime) — *Gemini*
 - [ ] Apply and verify migrations with Supabase CLI/local database workflow; avoid an untracked SQL-Editor-only schema — *You + Claude*
 
-**Firebase and secrets — FCM/Crashlytics + CI secrets**
-- [ ] Create Firebase project (FCM + Crashlytics) using final package ID and place `google-services.json` — *You*
-- [ ] Save `SUPABASE_URL` & public `SUPABASE_ANON_KEY` in local/CI configuration; keep privileged keys server-side — *You*
+**Architecture exclusions / TBD — pending architecture decision**
+- Firebase, FCM, `google-services.json`, Crashlytics, and Supabase Auth are **Excluded / TBD — Pending Architecture Decision**.
+- Do not add these integrations in Sprint 2C, 3, 4, or 5; this is a hard boundary until the architecture decision is approved.
+- Keep PostgreSQL + PostGIS schema/RLS/subscription design rules intact.
+- Clean up the stale `app/build.gradle.kts:23` comment ("Stage 4 Spring Boot backend") later.
 
-### Sprint 3 — Supabase Integration, Live Auth & Dashboard Foundation (0/13)
+### Sprint 3 — Backend Integration & Dashboard Foundation (0/13)
 
 **Android/backend integration — Kotlin + `supabase-kt`/Ktor OkHttp + Supabase**
 - [ ] Add `supabase-kt` + Ktor OkHttp deps and `di/SupabaseModule.kt` — *Claude*
 - [ ] Gate Auth, shipment, and bid implementations by build variant in `DataModule.kt`; remove stale Spring Boot and `.example` endpoint assumptions — *Claude*
 - [ ] Add `@SerialName` mappings on `ShipmentDto` / `BidDto` and cross-check against versioned Postgres schema — *Claude + Gemini*
-- [ ] Enable Email/Password or Google Sign-In in Supabase Auth for beta; defer paid SMS OTP until approved — *You*
-- [ ] Build Supabase auth/shipment/bid/ratings implementations using repository interfaces, `selectAsFlow`, and atomic `rpc("accept_bid")` — *Claude*
+- Supabase Auth is **Excluded / TBD — Pending Architecture Decision**; do not implement Email/Password or Google Sign-In now.
+- [ ] Build shipment/bid/ratings implementations using repository interfaces, `selectAsFlow`, and an atomic bid-acceptance contract; authentication implementation remains excluded until architecture approval — *Claude*
 - [ ] Add notification/location foreground-service permissions only for approved, implemented use cases — *Claude*
 - [ ] Build account-deletion Edge Function and wire `onDeleteAccount` in both NavHosts — *Claude*
 
 **Internal dashboard foundation — React + TypeScript + Vite + Supabase JS**
 - [ ] Scaffold `dashboard/` with typecheck/lint/build scripts and a Cloudflare Pages preview deployment — *Claude*
-- [ ] Add staff sign-in and least-privilege admin roles using Supabase Auth/RLS; keep service-role credentials out of browser code — *Claude + Gemini*
+- Defer staff sign-in and Supabase Auth/RLS role setup until the architecture decision; keep PostgreSQL RLS and service-role boundaries intact.
 - [ ] Add a minimal authorized shipment/driver lookup shell and record admin access/actions for audit — *Claude*
 
 **Live integration verification — local Supabase + device tests**
@@ -121,20 +155,20 @@
 **Business decisions**
 - [ ] Finalize cancellation/no-show rules, flat monthly EGP price, and Instapay / Vodafone Cash receiving number — *You*
 
-**Android Cargo/Winch and field UX — Kotlin/Compose, Supabase Storage, FCM**
+**Android Cargo/Winch and field UX — Kotlin/Compose**
 - [ ] Build Driver KYC upload UI (compressed ~200–400 KB WebP/JPEG → `kyc-docs`; browse-only while pending) — *Claude*
 - [ ] Build subscription status banner + manual Instapay / Vodafone Cash renewal UI — *Claude*
 - [ ] Build Winch vertical (`ServiceType.WINCH`, flatbed/wheel-lift) + fast-track "Emergency Winch" shipper flow — *Claude*
 - [ ] Build Saved Addresses CRUD + Postgres geocoding cache for Cairo/New Capital districts — *Claude*
 - [ ] Build cancellation/no-show flow + POD photo upload (`pod-photos`) — *Claude*
 - [ ] Add active-trip Safety Bar (Call / WhatsApp / SOS), loading/retry states, and upload progress indicators — *Claude*
-- [ ] Draft EN/AR microcopy for KYC, renewal banner, and Cargo/Winch push alerts — *Gemini*
+- [ ] Draft EN/AR microcopy for KYC, renewal banner, and architecture-approved Cargo/Winch notifications — *Gemini*
 
-**Backend notifications and location — PostGIS, Edge Functions, Firebase Cloud Messaging**
+**Backend notifications and location — PostGIS and architecture-selected services**
 - [ ] Add `shipment_notifications` table + `find_nearby_drivers_for_shipment` PostGIS RPC (15 km v1 radius; optional v1.1 `pg_cron` 5 → 15 → 30 km waves) — *Claude + Gemini*
-- [ ] Add Firebase service-account JSON & `WEBHOOK_SECRET` to Supabase Secrets — *You*
-- [ ] Deploy `notify-nearby-drivers` Edge Function + configure `INSERT` webhook on `public.shipments` (`status = 'OPEN'`) — *Claude + You*
-- [ ] Add Android `FirebaseMessagingService` (token sync, Cargo/Winch channels, deep-link) + battery-friendly driver location heartbeat (2–5 min / >500 m while `is_available = true`) — *Claude*
+- Firebase/FCM service-account setup and Android push integration remain **Excluded / TBD — Pending Architecture Decision**.
+- [ ] Deploy an architecture-approved nearby-driver notification implementation and configure an approved shipment trigger — *Claude + You*
+- [ ] Add a battery-friendly driver location heartbeat (2–5 min / >500 m while `is_available = true`) after location/push architecture is decided — *Claude*
 
 **Operations dashboard — React/TypeScript/Vite + Supabase JS**
 - [ ] Add KYC review queue with authorized private-document access and auditable approve/reject actions — *Claude*
@@ -164,49 +198,53 @@
 - [ ] Select/upgrade Supabase plan based on current production quotas, backups, inactivity behavior, and support needs — *You*
 - [ ] Run real-device QA on 2–3 mid/low-end Android devices (EN/AR RTL, rotation, mobile data, push alerts, reinstall/backup) — *You*
 - [ ] Roll out Internal Testing → Closed Testing with initial Cairo/New Capital shippers & drivers — *You*
-- [ ] Monitor Firebase Crashlytics, fix Closed Testing bugs, and run final pre-launch audit — *You + Claude + Gemini*
+- [ ] Monitor the architecture-approved diagnostics provider, fix Closed Testing bugs, and run final pre-launch audit — *You + Claude + Gemini*
 
 ---
+
+## Deferred Items — Leave Untouched
+- `DriverLocationForegroundService.kt` — untouched for now.
+- `DriverLocationPublishPolicy.kt` — untouched for now.
+- `app/src/main/res/fonts/` — untracked ~4.5 MB invalid resource directory; kept for now, cleanup deferred.
+- `illu_home_bridge.jpg` — kept for now.
+- `res/animator/*` — kept for now.
+- Duplicate `data/repository/` interfaces — kept for now.
+- 4 empty stubs — kept for now.
+- 4 extra vehicle icons — kept for now.
 
 ## Shared Workstream & Technology Choices
 
 - **Android:** Keep Kotlin, Jetpack Compose, Hilt, coroutines/Flow, and the existing repository/use-case boundaries. Use build variants to separate demo data from live data.
-- **Backend:** Prefer Supabase PostgreSQL/PostGIS, Auth, RLS, Storage, Realtime, and Edge Functions for the relational shipment/bid model and geospatial search. Use versioned migrations and local Supabase CLI workflows.
+- **Backend:** Keep PostgreSQL/PostGIS relational shipment/bid design, RLS, private storage, realtime, and server-side privileged operations as hard design rules. Supabase Auth and other platform integrations remain pending architecture decisions.
 - **Android/backend client:** Use `supabase-kt` + Ktor OkHttp behind repository interfaces. Keep Retrofit only if a separate REST service is deliberately retained; remove placeholder `.example` configuration when selecting the production path.
-- **Operations dashboard:** Use React + TypeScript + Vite + Supabase JS for an internal-only admin SPA, with static hosting such as Cloudflare Pages. Use Supabase Auth/RLS for staff access; privileged actions go through checked RPCs/Edge Functions. Never expose a service-role key in browser code.
+- **Operations dashboard:** Use React + TypeScript + Vite for an internal-only admin SPA with static hosting such as Cloudflare Pages. Staff authentication and RLS remain architecture-TBD; privileged actions go through checked server-side RPCs/Edge Functions. Never expose a service-role key in browser code.
 - **Maps/geocoding:** Continue OpenStreetMap/Nominatim with caching, rate limiting, and required attribution. Its public endpoints are not a production SLA; evaluate paid maps only if volume/reliability requires it.
-- **Push/diagnostics:** Firebase Cloud Messaging and Crashlytics are suitable low-cost candidates; shipment state remains authoritative in Supabase, not push payloads.
+- **Push/diagnostics:** Firebase Cloud Messaging and Crashlytics are **Excluded / TBD — Pending Architecture Decision**. Shipment state remains authoritative in the selected PostgreSQL backend, not push payloads.
 - **Testing:** Android JUnit/Compose tests, local Supabase migrations/RLS tests (for example pgTAP), dashboard typecheck/lint/unit tests, and real-device end-to-end checks.
-- **Alternatives:** Firebase can cover push/auth/diagnostics but Firestore is a weaker fit for relational bid assignment and PostGIS. A separate hosted Postgres may have a free tier, but auth, realtime, storage, and privileged functions must then be assembled and secured separately. Prefer the simplest system that satisfies current workflows.
+- **Alternatives:** Firebase push/auth/diagnostics remain excluded until architecture approval; Firestore is a weaker fit for relational bid assignment and PostGIS. A separate hosted Postgres may have a free tier, but auth, realtime, storage, and privileged functions must then be assembled and secured separately. Prefer the simplest system that satisfies current workflows.
 
 ## Low-Cost Launch Summary
 
 | Phase | Monthly Cost | One-Time / Annual |
 | --- | --- | --- |
-| **Dev & Closed Beta** (Sprints 2A–4) | **$0/mo** (Supabase Free, osmdroid/Nominatim, Firebase Free, email/Google beta auth) | ~$10–$12/yr domain |
+| **Dev & Closed Beta** (Sprints 2A–4) | **$0/mo** (selected backend free tier, osmdroid/Nominatim) | ~$10–$12/yr domain |
 | **Live Soft Launch** (Sprint 5+) | **$25/mo planning estimate** (Supabase Pro) + SMS OTP only when enabled | **$25** Play Console |
 
 > Free-tier quotas, inactivity pauses, backup retention, commercial-use terms, and vendor prices change. Verify them before production; “free” is for development/closed beta and must not compromise authorization, data recovery, or operational reliability.
 
 ---
 
-## Agent Rules (Claude & Gemini)
+## Agent Rules
 
 ### 1. Role Split
-- **1.1 Claude (in-repo builder):**
-  - Edit Kotlin, Compose, Hilt, Gradle, SQL/migrations, Edge Functions, React/TypeScript dashboard files, and CI YAML directly in the repo.
-  - Handle one focused task per prompt; do not bundle unrelated refactors.
-  - Delete dead/duplicate files only when approved by the user or listed in the sprint.
-- **1.2 Gemini (architect, reviewer & assets):**
-  - Audit GitHub diffs/PRs for regressions, silent errors, and architecture drift.
-  - Design and review Supabase SQL, PostGIS views, and RLS policies.
-  - Cross-check DTO `@SerialName` mappings against database columns.
-  - Draft EN/AR Egypt copy, Privacy Policy, Play Store Data Safety answers, and store assets.
-  - Debug pasted Supabase, Gradle, or Crashlytics logs.
-- **1.3 Human-only (never fake or assume done):**
+- **Architect / Designer (Gemini/Antigravity):**
+  - Designs architecture, UI/UX specs, reviews diffs/PRs, and supplies scoped execution prompts.
+- **In-Repo Builder (Claude):**
+  - Executes one focused prompt at a time directly in the repo and reports diffs + Gradle test output.
+- **Human-only (never fake or assume done):**
   - Brand name, domain, pricing, and cancellation/no-show policy decisions.
-  - Creating Supabase, Firebase, Cloudflare, and Play Console accounts.
-  - Managing API keys, secrets, and `google-services.json`.
+  - Creating Supabase, Cloudflare, and Play Console accounts.
+  - Managing API keys and secrets; provisioning Firebase/FCM/Crashlytics and `google-services.json` remains excluded/TBD.
   - Approving driver KYC and Instapay / Vodafone Cash subscriptions.
   - Real-device QA (2–3 Android phones) and Play Store submissions.
 
@@ -260,7 +298,7 @@
 - **4.2 Keep soft-launch costs minimal:**
   - Compress KYC and POD images on-device (~200–400 KB WebP/JPEG) before upload.
   - Cache repeated Cairo/New Capital geocoding lookups in Postgres to avoid Nominatim rate limits.
-  - Use email/password or Google Sign-In during closed beta; do not integrate paid SMS OTP without explicit approval.
+  - Keep Supabase Auth and all email/password or Google Sign-In integration excluded/TBD; do not integrate paid SMS OTP.
   - Use manual Instapay / Vodafone Cash subscription approvals for soft launch; do not add payment gateways early.
 
 ### 5. Business Logic Guardrails
