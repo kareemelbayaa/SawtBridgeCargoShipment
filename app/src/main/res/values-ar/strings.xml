@@ -47,6 +47,8 @@
     <string name="trip_receipt_vehicle_id_label">معرف المركبة</string>
     <string name="trip_receipt_total">الإجمالي</string>
     <string name="trip_receipt_id_copied">تم نسخ رقم الإيصال</string>
+    <string name="trip_receipt_customer_receipt">إيصال العميل</string>
+    <string name="trip_receipt_paid_by_customer">مدفوع من العميل</string>
     <string name="directions_simulate_arrival">محاكاة الوصول</string>
     <string name="trip_notification_channel">تحديثات الرحلة</string>
     <string name="trip_started_notification_title">السائق في الطريق إليك</string>

@@ -47,6 +47,8 @@
     <string name="trip_receipt_vehicle_id_label">Vehicle ID</string>
     <string name="trip_receipt_total">Total</string>
     <string name="trip_receipt_id_copied">Receipt ID copied</string>
+    <string name="trip_receipt_customer_receipt">Customer Receipt</string>
+    <string name="trip_receipt_paid_by_customer">Paid by customer</string>
     <string name="directions_simulate_arrival">Simulate arrival</string>
     <string name="trip_notification_channel">Trip updates</string>
     <string name="trip_started_notification_title">Your driver is on the way</string>

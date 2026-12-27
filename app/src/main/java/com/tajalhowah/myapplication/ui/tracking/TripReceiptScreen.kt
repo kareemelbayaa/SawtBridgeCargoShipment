@@ -13,7 +13,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.*
@@ -29,6 +28,7 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -167,7 +167,7 @@ fun TripReceiptScreen(
                     }
                 }
 
-                // Single Surface ticket (captured for image sharing)
+                // Single Surface ticket (captured for image sharing without cropping)
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -186,9 +186,9 @@ fun TripReceiptScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(20.dp),
+                            .padding(24.dp),
                     ) {
-                        // 1. Confirmation band
+                        // 1. Confirmation band with app logo
                         Column(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -196,18 +196,25 @@ fun TripReceiptScreen(
                             Surface(
                                 shape = CircleShape,
                                 color = accentColor.copy(alpha = 0.15f),
-                                modifier = Modifier.size(56.dp),
+                                modifier = Modifier.size(64.dp),
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        imageVector = Icons.Rounded.CheckCircle,
+                                        painter = painterResource(R.drawable.ic_stat_sawt_truck),
                                         contentDescription = null,
                                         tint = accentColor,
-                                        modifier = Modifier.size(32.dp),
+                                        modifier = Modifier.size(36.dp),
                                     )
                                 }
                             }
-                            Spacer(Modifier.height(12.dp))
+                            Spacer(Modifier.height(10.dp))
+                            Text(
+                                text = stringResource(R.string.trip_receipt_customer_receipt),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = accentColor,
+                            )
+                            Spacer(Modifier.height(4.dp))
                             Text(
                                 text = statusTitle,
                                 style = MaterialTheme.typography.titleMedium,
@@ -229,7 +236,7 @@ fun TripReceiptScreen(
                             )
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                text = stringResource(R.string.trip_receipt_direct_settlement),
+                                text = stringResource(R.string.trip_receipt_paid_by_customer),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
