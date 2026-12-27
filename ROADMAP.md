@@ -57,7 +57,7 @@
 - [x] Fix Driver notification cold-start infinite splash deadlock (`MainActivity.kt` `initialDestinationDataReady`) — *Done (working tree, 49/49 tests passing)*
 - [x] Fix `winch/{requestId}/receipt` crash (`TripReceiptViewModel` must support both `shipmentId` and `requestId`, remove hardcoded `"450 EGP"`) — *Done (working tree, `TripReceiptViewModelTest`, 49/49 tests passing)*
 - [x] Fix `ShipmentsViewModel` grouped status filters (`ACTIVE` / `DONE` / `CANCELLED` instead of exact equality) — *Done (working tree, `ShipmentsFilterTest`, 54/54 tests passing)*
-- [ ] Fix `CancellationException` swallowing, discarded `flowOf(emptyList())` in `.catch`, hardcoded error strings, and uncancelled `retry()` jobs in `ShipmentsViewModel` *(done)*, `DriverMyShipmentsViewModel`, and `ShipmentDetailsViewModel`
+- [x] Fix `CancellationException` swallowing, discarded `flowOf(emptyList())` in `.catch`, hardcoded error strings, and uncancelled `retry()` jobs in `ShipmentsViewModel`, `DriverMyShipmentsViewModel`, and `ShipmentDetailsViewModel` — *Done (working tree)*
 - [ ] Close/reject competing `PENDING` bids in `InMemoryShipmentDataSource.acceptBid`
 - [ ] Fix `DriverDirectionsViewModel` `PICKUP_SCHEDULED` `null` action fallback
 - [ ] Fix `ShipmentDetailsScreen` `CountryColumn` bid header row (`DriverBadgeChip.fillMaxWidth()`), hardcoded `"Rejected"`, and `DriverMyShipmentsScreen` double `Spacer`
