@@ -236,6 +236,7 @@ class ShipmentDetailsViewModel @Inject constructor(
                     _events.send(ShipmentDetailsEvent.NavigateToTracking)
                 }
                 .onFailure { e ->
+                    if (e is CancellationException) throw e
                     _state.update { it.copy(isMutating = false) }
                     _events.send(ShipmentDetailsEvent.ShowMessage(R.string.error_accept_offer))
                 }
@@ -252,6 +253,7 @@ class ShipmentDetailsViewModel @Inject constructor(
                     _events.send(ShipmentDetailsEvent.ShowMessage(R.string.bid_rejected_msg))
                 }
                 .onFailure { e ->
+                    if (e is CancellationException) throw e
                     _state.update { it.copy(isMutating = false) }
                     _events.send(ShipmentDetailsEvent.ShowMessage(R.string.error_reject_offer))
                 }
@@ -291,6 +293,7 @@ class ShipmentDetailsViewModel @Inject constructor(
                     _events.send(ShipmentDetailsEvent.ShowMessage(R.string.bid_placed_msg))
                 }
                 .onFailure { e ->
+                    if (e is CancellationException) throw e
                     _state.update { it.copy(isMutating = false) }
                     _events.send(ShipmentDetailsEvent.ShowMessage(R.string.error_place_bid))
                 }
@@ -308,6 +311,7 @@ class ShipmentDetailsViewModel @Inject constructor(
                     _events.send(ShipmentDetailsEvent.ShowMessage(R.string.status_updated_msg))
                 }
                 .onFailure { e ->
+                    if (e is CancellationException) throw e
                     _state.update { it.copy(isMutating = false) }
                     _events.send(ShipmentDetailsEvent.ShowMessage(R.string.error_update_status))
                 }
@@ -324,6 +328,7 @@ class ShipmentDetailsViewModel @Inject constructor(
                     _events.send(ShipmentDetailsEvent.ShowMessage(R.string.shipment_cancelled_msg))
                 }
                 .onFailure { e ->
+                    if (e is CancellationException) throw e
                     _state.update { it.copy(isMutating = false) }
                     _events.send(ShipmentDetailsEvent.ShowMessage(R.string.error_cancel_shipment))
                 }

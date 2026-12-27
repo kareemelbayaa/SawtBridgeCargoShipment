@@ -1,0 +1,161 @@
+package com.tajalhowah.myapplication.ui.tracking
+
+import androidx.lifecycle.SavedStateHandle
+import com.tajalhowah.myapplication.domain.model.DriverLocation
+import com.tajalhowah.myapplication.domain.model.GeoPoint
+import com.tajalhowah.myapplication.domain.model.Money
+import com.tajalhowah.myapplication.domain.model.Shipment
+import com.tajalhowah.myapplication.domain.model.ShipmentLocation
+import com.tajalhowah.myapplication.domain.model.ShipmentStatus
+import com.tajalhowah.myapplication.domain.model.WinchBid
+import com.tajalhowah.myapplication.domain.model.WinchRequest
+import com.tajalhowah.myapplication.domain.model.WinchStatus
+import com.tajalhowah.myapplication.domain.repository.ShipmentRepository
+import com.tajalhowah.myapplication.domain.repository.WinchRepository
+import com.tajalhowah.myapplication.domain.usecase.TrackShipmentUseCase
+import kotlin.Result
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class TripReceiptViewModelTest {
+
+    private fun shipmentWithPrice(finalPrice: Money?) = Shipment(
+        id = "shipment-1",
+        customerId = "customer-1",
+        status = ShipmentStatus.COMPLETED,
+        cargoDescription = "Cargo",
+        pickupLocation = ShipmentLocation("pickup", GeoPoint(30.0, 31.0)),
+        dropoffLocation = ShipmentLocation("dropoff", GeoPoint(31.0, 30.0)),
+        finalPrice = finalPrice,
+        createdAtEpochMs = 1L,
+        updatedAtEpochMs = 1L,
+    )
+
+    private fun winchRequestWithPrice(finalPrice: Money?) = WinchRequest(
+        id = "request-1",
+        customerId = "customer-1",
+        pickupLocation = ShipmentLocation("pickup", GeoPoint(30.0, 31.0)),
+        dropoffLocation = ShipmentLocation("dropoff", GeoPoint(31.0, 30.0)),
+        status = WinchStatus.COMPLETED,
+        finalPrice = finalPrice,
+        createdAtEpochMs = 1L,
+        updatedAtEpochMs = 1L,
+    )
+
+    @Test
+    fun `shipmentId loads finalPrice from shipment`() = runTest {
+        val price = Money(125_050)
+        val shipment = shipmentWithPrice(price)
+        val viewModel = TripReceiptViewModel(
+            SavedStateHandle(mapOf("shipmentId" to "shipment-1")),
+            TrackShipmentUseCase(fakeShipmentRepo(flowOf<Shipment?>(shipment))),
+            fakeWinchRepo(flowOf<WinchRequest?>(null)),
+        )
+
+        val state = viewModel.state.first { !it.isLoading }
+        assertEquals(price, state.price)
+        assertEquals(shipment, state.shipment)
+        assertFalse(state.isLoading)
+    }
+
+    @Test
+    fun `requestId loads finalPrice from winch request`() = runTest {
+        val price = Money(300_000)
+        val request = winchRequestWithPrice(price)
+        val viewModel = TripReceiptViewModel(
+            SavedStateHandle(mapOf("requestId" to "request-1")),
+            TrackShipmentUseCase(fakeShipmentRepo(flowOf<Shipment?>(null))),
+            fakeWinchRepo(flowOf<WinchRequest?>(request)),
+        )
+
+        val state = viewModel.state.first { !it.isLoading }
+        assertEquals(price, state.price)
+        assertEquals(request, state.winchRequest)
+        assertFalse(state.isLoading)
+    }
+
+    @Test
+    fun `no ids sets loading false and price null`() = runTest {
+        val viewModel = TripReceiptViewModel(
+            SavedStateHandle(),
+            TrackShipmentUseCase(fakeShipmentRepo(flowOf<Shipment?>(null))),
+            fakeWinchRepo(flowOf<WinchRequest?>(null)),
+        )
+
+        val state = viewModel.state.first { !it.isLoading }
+        assertFalse(state.isLoading)
+        assertNull(state.price)
+        assertNull(state.shipment)
+        assertNull(state.winchRequest)
+    }
+
+    private fun fakeShipmentRepo(flow: Flow<Shipment?>): ShipmentRepository =
+        object : ShipmentRepository {
+            override fun observeShipment(shipmentId: String): Flow<Shipment?> = flow
+            override fun observeMyShipments(customerId: String): Flow<List<Shipment>> =
+                flowOf<List<Shipment>>(emptyList())
+            override fun observeShipmentsByStatus(status: ShipmentStatus): Flow<List<Shipment>> =
+                flowOf<List<Shipment>>(emptyList())
+            override fun observeDriverShipments(driverId: String): Flow<List<Shipment>> =
+                flowOf<List<Shipment>>(emptyList())
+            override fun observeAllShipments(): Flow<List<Shipment>> =
+                flowOf<List<Shipment>>(emptyList())
+            override suspend fun getShipment(shipmentId: String): Result<Shipment> =
+                Result.failure(IllegalStateException("not used"))
+            override suspend fun createShipment(shipment: Shipment): Result<Shipment> =
+                Result.failure(IllegalStateException("not used"))
+            override suspend fun updateShipmentStatus(
+                shipmentId: String,
+                status: ShipmentStatus,
+            ): Result<Shipment> = Result.failure(IllegalStateException("not used"))
+            override suspend fun cancelShipment(
+                shipmentId: String,
+                reason: String?,
+            ): Result<Shipment> = Result.failure(IllegalStateException("not used"))
+            override suspend fun acceptBid(shipmentId: String, bidId: String): Result<Shipment> =
+                Result.failure(IllegalStateException("not used"))
+            override suspend fun updateDriverLocation(
+                shipmentId: String,
+                location: DriverLocation,
+            ): Result<Unit> = Result.failure(IllegalStateException("not used"))
+            override suspend fun completeShipment(shipmentId: String): Result<Shipment> =
+                Result.failure(IllegalStateException("not used"))
+        }
+
+    private fun fakeWinchRepo(flow: Flow<WinchRequest?>): WinchRepository =
+        object : WinchRepository {
+            override fun observeRequest(requestId: String): Flow<WinchRequest?> = flow
+            override fun observeCustomerRequests(customerId: String): Flow<List<WinchRequest>> =
+                flowOf<List<WinchRequest>>(emptyList())
+            override fun observePendingRequests(): Flow<List<WinchRequest>> =
+                flowOf<List<WinchRequest>>(emptyList())
+            override fun observeDriverRequests(driverId: String): Flow<List<WinchRequest>> =
+                flowOf<List<WinchRequest>>(emptyList())
+            override suspend fun createRequest(request: WinchRequest): Result<WinchRequest> =
+                Result.failure(IllegalStateException("not used"))
+            override suspend fun placeBid(bid: WinchBid): Result<WinchBid> =
+                Result.failure(IllegalStateException("not used"))
+            override suspend fun declineRequest(
+                requestId: String,
+                driverId: String,
+            ): Result<Unit> = Result.failure(IllegalStateException("not used"))
+            override suspend fun acceptBid(
+                requestId: String,
+                bidId: String,
+            ): Result<WinchRequest> = Result.failure(IllegalStateException("not used"))
+            override suspend fun updateStatus(
+                requestId: String,
+                status: WinchStatus,
+            ): Result<WinchRequest> = Result.failure(IllegalStateException("not used"))
+            override suspend fun updateDriverLocation(
+                requestId: String,
+                location: DriverLocation,
+            ): Result<Unit> = Result.failure(IllegalStateException("not used"))
+        }
+}

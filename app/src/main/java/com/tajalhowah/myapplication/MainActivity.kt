@@ -85,7 +85,7 @@ class MainActivity : AppCompatActivity() {
                         val startupStateReady = !state.isLoadingSession && onboarding != null
                         val initialDestinationDataReady = when {
                             !startupStateReady || state.sessionError != null -> true
-                            state.destination is AuthDestination.DriverHome -> driverInitialDataReady
+                            state.destination is AuthDestination.DriverHome && notificationTrackingShipmentId == null -> driverInitialDataReady
                             else -> true
                         }
 

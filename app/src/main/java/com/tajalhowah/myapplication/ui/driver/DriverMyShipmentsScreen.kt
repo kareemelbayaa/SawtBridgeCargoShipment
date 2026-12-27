@@ -153,7 +153,7 @@ fun DriverMyShipmentsScreen(
             ) {
                 when {
                     state.isLoading -> LoadingState()
-                    state.errorMessage != null -> ErrorState(message = state.errorMessage!!, onRetry = viewModel::retry)
+                    state.errorMessage != null -> ErrorState(message = stringResource(state.errorMessage!!), onRetry = viewModel::retry)
                     state.shipments.isEmpty() -> EmptyState(
                         title = stringResource(R.string.no_assigned_shipments),
                         message = stringResource(R.string.assigned_shipments_sub),

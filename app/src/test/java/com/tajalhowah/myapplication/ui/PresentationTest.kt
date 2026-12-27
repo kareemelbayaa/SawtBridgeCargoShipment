@@ -9,6 +9,7 @@ import com.tajalhowah.myapplication.domain.model.ShipmentLocation
 import com.tajalhowah.myapplication.domain.model.ShipmentStatus
 import com.tajalhowah.myapplication.ui.components.Formatters
 import com.tajalhowah.myapplication.ui.details.ShipmentDetailsUiState
+import com.tajalhowah.myapplication.ui.shipments.ShipmentFilter
 import com.tajalhowah.myapplication.ui.shipments.ShipmentsUiState
 import com.tajalhowah.myapplication.ui.tracking.TrackingSteps
 import org.junit.Assert.assertEquals
@@ -51,7 +52,7 @@ class PresentationTest {
                 shipment("s1", ShipmentStatus.PENDING_BIDS),
                 shipment("s2", ShipmentStatus.COMPLETED),
             ),
-            selectedFilter = ShipmentStatus.PENDING_BIDS,
+            selectedFilter = ShipmentFilter.ACTIVE,
         )
         assertEquals(listOf("s1"), state.filtered.map { it.id })
     }

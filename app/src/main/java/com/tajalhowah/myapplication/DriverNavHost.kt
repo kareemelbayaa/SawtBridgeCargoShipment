@@ -234,9 +234,13 @@ fun DriverNavHost(
             }
             composable("winch/{requestId}/receipt") { backStackEntry ->
                 TripReceiptScreen(
-                    tripPrice = "450 EGP",
                     onDone = {
-                        navController.navigate("driver/my-shipments") { launchSingleTop = true }
+                        if (!navController.popBackStack("driver/my-shipments", inclusive = false)) {
+                            navController.navigate("driver/my-shipments") {
+                                popUpTo("winch/{requestId}/receipt") { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        }
                     },
                 )
             }

@@ -3,7 +3,10 @@ package com.tajalhowah.myapplication.ui.tracking
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tajalhowah.myapplication.domain.model.Money
 import com.tajalhowah.myapplication.domain.model.Shipment
+import com.tajalhowah.myapplication.domain.model.WinchRequest
+import com.tajalhowah.myapplication.domain.repository.WinchRepository
 import com.tajalhowah.myapplication.domain.usecase.TrackShipmentUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -16,6 +19,8 @@ import javax.inject.Inject
 
 data class TripReceiptUiState(
     val shipment: Shipment? = null,
+    val winchRequest: WinchRequest? = null,
+    val price: Money? = null,
     val isLoading: Boolean = true,
 )
 
@@ -23,21 +28,45 @@ data class TripReceiptUiState(
 class TripReceiptViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     trackShipment: TrackShipmentUseCase,
+    winchRepository: WinchRepository,
 ) : ViewModel() {
-    private val shipmentId: String = checkNotNull(savedStateHandle["shipmentId"])
+    private val shipmentId: String? = savedStateHandle["shipmentId"]
+    private val requestId: String? = savedStateHandle["requestId"]
+
     private val _state = MutableStateFlow(TripReceiptUiState())
     val state: StateFlow<TripReceiptUiState> = _state.asStateFlow()
 
     init {
         viewModelScope.launch {
-            trackShipment(shipmentId)
-                .catch { error ->
-                    if (error is CancellationException) throw error
-                    _state.value = TripReceiptUiState(isLoading = false)
-                }
-                .collect { shipment ->
-                    _state.value = TripReceiptUiState(shipment = shipment, isLoading = false)
-                }
+            if (shipmentId != null) {
+                trackShipment(shipmentId!!)
+                    .catch { error ->
+                        if (error is CancellationException) throw error
+                        _state.value = TripReceiptUiState(isLoading = false)
+                    }
+                    .collect { shipment ->
+                        _state.value = TripReceiptUiState(
+                            shipment = shipment,
+                            price = shipment?.finalPrice ?: shipment?.maxBudget,
+                            isLoading = false,
+                        )
+                    }
+            } else if (requestId != null) {
+                winchRepository.observeRequest(requestId!!)
+                    .catch { error ->
+                        if (error is CancellationException) throw error
+                        _state.value = TripReceiptUiState(isLoading = false)
+                    }
+                    .collect { request ->
+                        _state.value = TripReceiptUiState(
+                            winchRequest = request,
+                            price = request?.finalPrice,
+                            isLoading = false,
+                        )
+                    }
+            } else {
+                _state.value = TripReceiptUiState(isLoading = false, price = null)
+            }
         }
     }
 }

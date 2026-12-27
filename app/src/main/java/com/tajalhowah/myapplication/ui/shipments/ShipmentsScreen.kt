@@ -83,30 +83,30 @@ fun ShipmentsScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 FilterChip(
-                    selected = state.selectedFilter == null,
-                    onClick = { viewModel.onFilterSelected(null) },
+                    selected = state.selectedFilter == ShipmentFilter.ALL,
+                    onClick = { viewModel.onFilterSelected(ShipmentFilter.ALL) },
                     label = { Text(stringResource(R.string.filter_all)) },
                 )
                 FilterChip(
-                    selected = state.selectedFilter == ShipmentStatus.ACCEPTED || state.selectedFilter == ShipmentStatus.IN_TRANSIT,
-                    onClick = { viewModel.onFilterSelected(ShipmentStatus.ACCEPTED) },
+                    selected = state.selectedFilter == ShipmentFilter.ACTIVE,
+                    onClick = { viewModel.onFilterSelected(ShipmentFilter.ACTIVE) },
                     label = { Text(stringResource(R.string.filter_active)) },
                 )
                 FilterChip(
-                    selected = state.selectedFilter == ShipmentStatus.DELIVERED || state.selectedFilter == ShipmentStatus.COMPLETED,
-                    onClick = { viewModel.onFilterSelected(ShipmentStatus.COMPLETED) },
+                    selected = state.selectedFilter == ShipmentFilter.DONE,
+                    onClick = { viewModel.onFilterSelected(ShipmentFilter.DONE) },
                     label = { Text(stringResource(R.string.filter_done)) },
                 )
                 FilterChip(
-                    selected = state.selectedFilter == ShipmentStatus.CANCELLED || state.selectedFilter == ShipmentStatus.FAILED,
-                    onClick = { viewModel.onFilterSelected(ShipmentStatus.CANCELLED) },
+                    selected = state.selectedFilter == ShipmentFilter.CANCELLED,
+                    onClick = { viewModel.onFilterSelected(ShipmentFilter.CANCELLED) },
                     label = { Text(stringResource(R.string.filter_cancelled)) },
                 )
             }
 
             when {
                 state.isLoading -> LoadingState()
-                state.errorMessage != null -> ErrorState(message = state.errorMessage!!, onRetry = viewModel::retry)
+                state.errorMessage != null -> ErrorState(message = stringResource(state.errorMessage!!), onRetry = viewModel::retry)
                 state.filtered.isEmpty() -> Column(
                     modifier = Modifier.fillMaxWidth().padding(32.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
