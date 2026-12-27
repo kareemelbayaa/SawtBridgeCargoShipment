@@ -31,6 +31,11 @@
     <string name="trip_receipt_title">Trip receipt</string>
     <string name="trip_receipt_price_label">Trip price</string>
     <string name="trip_receipt_done">Done</string>
+    <string name="trip_receipt_share">Share receipt</string>
+    <string name="trip_receipt_pickup">Pickup</string>
+    <string name="trip_receipt_dropoff">Dropoff</string>
+    <string name="trip_receipt_driver">Driver</string>
+    <string name="trip_receipt_vehicle_plate">Vehicle plate</string>
     <string name="directions_simulate_arrival">Simulate arrival</string>
     <string name="trip_notification_channel">Trip updates</string>
     <string name="trip_started_notification_title">Your driver is on the way</string>

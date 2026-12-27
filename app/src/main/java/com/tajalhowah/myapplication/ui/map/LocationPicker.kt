@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tajalhowah.myapplication.R
@@ -57,7 +58,7 @@ fun LocationPickerScreen(
     viewModel: LocationPickerViewModel = hiltViewModel(),
 ) {
     val searchState by viewModel.state.collectAsStateWithLifecycle()
-    var query by remember { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
     var selectedPoint by remember { mutableStateOf(initialPoint) }
 
     LaunchedEffect(query) {

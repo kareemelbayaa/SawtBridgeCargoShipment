@@ -32,7 +32,7 @@ class LocationPickerViewModel @Inject constructor(
 
     fun search(query: String) {
         searchJob?.cancel()
-        if (query.trim().length < 2) {
+        if (query.trim().length < 1) {
             _state.value = LocationSearchUiState()
             return
         }

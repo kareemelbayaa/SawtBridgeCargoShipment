@@ -51,7 +51,10 @@ class AndroidGeocodingService @Inject constructor(
 
     override suspend fun searchPlaces(query: String, limit: Int): List<PlaceSuggestion> {
         val trimmed = query.trim()
-        if (trimmed.length < 2) return emptyList()
+        if (trimmed.length < 1) return emptyList()
+
+        val localMatches = getEgyptianPlaceSuggestions(trimmed, limit)
+
         var nominatimError: IOException? = null
         val nominatimResults = try {
             lookupNominatim(trimmed, limit)
@@ -61,7 +64,9 @@ class AndroidGeocodingService @Inject constructor(
             nominatimError = e
             emptyList()
         }
-        if (nominatimResults.isNotEmpty()) return nominatimResults
+
+        val combined = (localMatches + nominatimResults).distinctBy { "${it.point.latitude},${it.point.longitude}" }
+        if (combined.isNotEmpty()) return combined
 
         val geocoder = newGeocoder()
         val locale = appLocale()
@@ -139,6 +144,7 @@ class AndroidGeocodingService @Inject constructor(
         val request = Request.Builder()
             .url(url)
             .header("User-Agent", "SawtBridgeCargoApp/1.0 (contact@sawtbridge.app)")
+            .header("Accept-Language", "ar,en")
             .build()
         val response = httpClient.newCall(request).await()
         response.use {
@@ -158,6 +164,32 @@ class AndroidGeocodingService @Inject constructor(
             }.distinctBy { "${it.point.latitude},${it.point.longitude}" }
         }
     }
+
+    private fun getEgyptianPlaceSuggestions(query: String, limit: Int): List<PlaceSuggestion> {
+        val q = query.lowercase(Locale.getDefault())
+        return EGYPTIAN_PRESET_PLACES.filter {
+            it.label.lowercase(Locale.getDefault()).contains(q) ||
+                it.point.addressLabel?.lowercase(Locale.getDefault())?.contains(q) == true
+        }.take(limit)
+    }
+
+    private val EGYPTIAN_PRESET_PLACES = listOf(
+        PlaceSuggestion("القاهرة (Cairo)", GeoPoint(30.0444, 31.2357, "القاهرة، مصر")),
+        PlaceSuggestion("الجيزة (Giza)", GeoPoint(30.0131, 31.2089, "الجيزة، مصر")),
+        PlaceSuggestion("الإسكندرية (Alexandria)", GeoPoint(31.2001, 29.9187, "الإسكندرية، مصر")),
+        PlaceSuggestion("القاهرة الجديدة (New Cairo)", GeoPoint(30.0074, 31.4913, "القاهرة الجديدة، مصر")),
+        PlaceSuggestion("6 أكتوبر (6th of October City)", GeoPoint(29.9575, 30.9392, "6 أكتوبر، الجيزة")),
+        PlaceSuggestion("المعادي (Maadi, Cairo)", GeoPoint(29.9602, 31.2569, "المعادي، القاهرة")),
+        PlaceSuggestion("مدينة نصر (Nasr City, Cairo)", GeoPoint(30.0566, 31.3306, "مدينة نصر، القاهرة")),
+        PlaceSuggestion("الزمالك (Zamalek, Cairo)", GeoPoint(30.0626, 31.2197, "الزمالك، القاهرة")),
+        PlaceSuggestion("الدقي (Dokki, Giza)", GeoPoint(30.0382, 31.2113, "الدقي، الجيزة")),
+        PlaceSuggestion("التجمع الخامس (New Cairo 5th Settlement)", GeoPoint(30.0296, 31.4116, "التجمع الخامس، القاهرة")),
+        PlaceSuggestion("العاصمة الإدارية (New Administrative Capital)", GeoPoint(29.9792, 31.3413, "العاصمة الإدارية، مصر")),
+        PlaceSuggestion("العين السخنة (Ain Sokhna)", GeoPoint(29.5934, 32.3086, "العين السخنة، السويس")),
+        PlaceSuggestion("الغردقة (Hurghada)", GeoPoint(27.2579, 33.8116, "الغردقة، البحر الأحمر")),
+        PlaceSuggestion("شرم الشيخ (Sharm El Sheikh)", GeoPoint(27.9158, 34.3299, "شرم الشيخ، جنوب سيناء")),
+        PlaceSuggestion("الإسكندرية - سموحة (Smouha, Alexandria)", GeoPoint(31.2156, 29.9483, "سموحة، الإسكندرية")),
+    )
 
     private suspend fun geocodeName(
         geocoder: Geocoder,

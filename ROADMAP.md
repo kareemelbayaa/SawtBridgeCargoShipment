@@ -62,10 +62,10 @@
 - [x] Fix `DriverDirectionsViewModel` `PICKUP_SCHEDULED` `null` action fallback
 - [x] Fix `ShipmentDetailsScreen` `CountryColumn` bid header row (`DriverBadgeChip.fillMaxWidth()`), hardcoded `"Rejected"`, and `DriverMyShipmentsScreen` double `Spacer`
 
-- [ ] Enforce single accepted bid per shipment/winch & single active trip per driver (InMemoryShipmentDataSource, InMemoryWinchRepository, ShipmentDetailsViewModel/Screen) + unit tests
-- [ ] Redesign TripReceiptScreen using loaded shipment/winchRequest details and add Share Receipt (Intent.ACTION_SEND text/plain) with EN/AR strings
-- [ ] Add instant 1-character Egyptian places autocomplete merged ahead of Nominatim/Geocoder, send Accept-Language header, fix re-search on suggestion tap, and use rememberSaveable in LocationPicker
-- [ ] Shorten `MainActivity.kt` splash delay from `5000L` to `1500L` with a safety timeout and sync `BrandSplashScreen` `CYCLE_MS` to `1500`
+- [x] Enforce single accepted bid per shipment/winch & single active trip per driver (InMemoryShipmentDataSource, InMemoryWinchRepository, ShipmentDetailsViewModel/Screen) + unit tests
+- [x] Redesign TripReceiptScreen using loaded shipment/winchRequest details and add Share Receipt (Intent.ACTION_SEND text/plain) with EN/AR strings
+- [x] Add instant 1-character Egyptian places autocomplete merged ahead of Nominatim/Geocoder, send Accept-Language header, fix re-search on suggestion tap, and use rememberSaveable in LocationPicker
+- [x] Shorten `MainActivity.kt` splash delay from `5000L` to `1500L` with a safety timeout and sync `BrandSplashScreen` `CYCLE_MS` to `1500`
 
 ### Sprint 2B — Workflow Completion & Backend Readiness (0/14)
 > Complete after Sprint 2A and before backend project/schema setup. Keep demo behavior clearly separate from production guarantees.

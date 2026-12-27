@@ -31,6 +31,11 @@
     <string name="trip_receipt_title">إيصال الرحلة</string>
     <string name="trip_receipt_price_label">سعر الرحلة</string>
     <string name="trip_receipt_done">تم</string>
+    <string name="trip_receipt_share">مشاركة الإيصال</string>
+    <string name="trip_receipt_pickup">موقع الاستلام</string>
+    <string name="trip_receipt_dropoff">موقع التسليم</string>
+    <string name="trip_receipt_driver">السائق</string>
+    <string name="trip_receipt_vehicle_plate">رقم لوحة المركبة</string>
     <string name="directions_simulate_arrival">محاكاة الوصول</string>
     <string name="trip_notification_channel">تحديثات الرحلة</string>
     <string name="trip_started_notification_title">السائق في الطريق إليك</string>
