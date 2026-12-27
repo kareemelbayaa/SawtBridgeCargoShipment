@@ -6,8 +6,8 @@
   - *Pivot note:* Moved from a planned separate Spring Boot 3 repo to Supabase for faster solo development and lower soft-launch cost. Standard Postgres schema keeps future migration open.
 - **Package ID:** `com.tajalhowah.myapplication` *(unchanged for now).*
 - **Working slogan:** EN: `Ship smarter. Arrive faster.` | AR: `اشحن أذكى. اوصل أسرع.`
-- **Latest verified commit:** `fbed126` on `feature/sprint-2a-workflow-completion`; Gradle `:app:compileDebugKotlin :app:testDebugUnitTest` passing 46/46.
-- **Active Sprint:** `Sprint 2A — Structural Fixes & Cleanup`
+- **Latest verified commit:** `91c05a3` on `feature/sprint-2a-workflow-completion`; Gradle `:app:compileDebugKotlin :app:testDebugUnitTest` passing 58/58.
+- **Active Sprint:** `Sprint 2A Completed — Transitioning to Sprint 2B / 2C`
 
 ---
 
@@ -15,6 +15,8 @@
 
 | Commit | Summary |
 | --- | --- |
+| `91c05a3` | Sprint 2A polish & guards: single active bid/trip enforcement in InMemoryShipmentDataSource & InMemoryWinchRepository + DoubleBookingGuardTest (58/58 tests passing), TripReceipt details & sharing, LocationPicker 1-char Egyptian autocomplete & rememberSaveable |
+| `76fa11e` | Sprint 2A initial polish commit |
 | `fbed126` | Verified build: Gradle `:app:compileDebugKotlin :app:testDebugUnitTest` passing 46/46 |
 | `d1c54d8` | Sprint 2A hardening: excluded `sawt_bridge_session` in backup/data extraction rules, hardened `SessionStoreImpl` against plaintext fallback & JSON parse errors, and removed dead `AuthNavHost.kt` stub |
 | `a13a71c` | Replaced onboarding Canvas with 5 illustration images + splash update |
