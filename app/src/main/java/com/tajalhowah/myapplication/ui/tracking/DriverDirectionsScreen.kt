@@ -38,7 +38,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -61,8 +60,6 @@ import com.tajalhowah.myapplication.ui.map.MapMarkerKind
 import com.tajalhowah.myapplication.ui.map.MapState
 import com.tajalhowah.myapplication.ui.map.SawtMapView
 import java.util.Locale
-
-private val DirectionsTeal = Color(0xFF0F5E68)
 
 @Composable
 fun DriverDirectionsScreen(
@@ -157,7 +154,7 @@ fun DriverDirectionsScreen(
                             },
                         ),
                         style = MaterialTheme.typography.labelMedium,
-                        color = DirectionsTeal,
+                        color = MaterialTheme.colorScheme.primary,
                     )
                 }
             }
@@ -178,7 +175,7 @@ fun DriverDirectionsScreen(
                 Icon(
                     Icons.Filled.MyLocation,
                     contentDescription = stringResource(R.string.directions_recenter),
-                    tint = DirectionsTeal,
+                    tint = MaterialTheme.colorScheme.primary,
                 )
             }
         }
@@ -362,7 +359,7 @@ fun DriverDirectionsScreen(
         if (state.isLoadingShipment && !state.shipmentLoadFailed) {
             CircularProgressIndicator(
                 modifier = Modifier.align(Alignment.Center),
-                color = DirectionsTeal,
+                color = MaterialTheme.colorScheme.primary,
             )
         }
     }

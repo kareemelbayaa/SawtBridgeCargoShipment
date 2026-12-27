@@ -2,6 +2,7 @@ package com.tajalhowah.myapplication.ui.auth
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tajalhowah.myapplication.R
 import com.tajalhowah.myapplication.domain.model.AuthSession
 import com.tajalhowah.myapplication.domain.model.PasswordValidator
 import com.tajalhowah.myapplication.domain.model.PhoneValidator
@@ -11,7 +12,6 @@ import com.tajalhowah.myapplication.domain.usecase.LoginWithPhoneUseCase
 import com.tajalhowah.myapplication.domain.usecase.LogoutUseCase
 import com.tajalhowah.myapplication.domain.usecase.ObserveSessionUseCase
 import com.tajalhowah.myapplication.domain.usecase.RegisterUseCase
-import com.tajalhowah.myapplication.ui.components.LocaleHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.CancellationException
@@ -42,9 +42,9 @@ data class LoginFormState(
     val phone: String = "",
     val password: String = "",
     val isSubmitting: Boolean = false,
-    val phoneError: String? = null,
-    val passwordError: String? = null,
-    val formError: String? = null,
+    val phoneError: Int? = null,
+    val passwordError: Int? = null,
+    val formError: Int? = null,
     val formErrorCause: Throwable? = null,
 )
 
@@ -57,11 +57,11 @@ data class RegisterFormState(
     val vehicleType: VehicleType? = null,
     val vehiclePlate: String = "",
     val isSubmitting: Boolean = false,
-    val nameError: String? = null,
-    val phoneError: String? = null,
-    val passwordError: String? = null,
-    val confirmError: String? = null,
-    val formError: String? = null,
+    val nameError: Int? = null,
+    val phoneError: Int? = null,
+    val passwordError: Int? = null,
+    val confirmError: Int? = null,
+    val formError: Int? = null,
     val formErrorCause: Throwable? = null,
 )
 
@@ -144,8 +144,8 @@ class LoginViewModel @Inject constructor(
     fun submit(onSuccess: () -> Unit = {}) {
         val current = _form.value
         if (current.isSubmitting) return
-        val phoneError = PhoneValidator.errorMessage(current.phone)
-        val passwordError = PasswordValidator.errorMessage(current.password)
+        val phoneError = phoneErrorResource(current.phone)
+        val passwordError = passwordErrorResource(current.password)
         if (phoneError != null || passwordError != null) {
             _form.update { it.copy(phoneError = phoneError, passwordError = passwordError) }
             return
@@ -162,7 +162,7 @@ class LoginViewModel @Inject constructor(
                     _form.update {
                         it.copy(
                             isSubmitting = false,
-                            formError = if (LocaleHelper.isArabicLocale()) "تعذر تسجيل الدخول" else "Failed to sign in",
+                            formError = R.string.error_login_failed,
                             formErrorCause = e,
                         )
                     }
@@ -197,16 +197,16 @@ class RegisterViewModel @Inject constructor(
     fun submit(onSuccess: () -> Unit = {}) {
         val current = _form.value
         if (current.isSubmitting) return
-        val nameError = if (current.name.isBlank()) (if (LocaleHelper.isArabicLocale()) "الاسم مطلوب" else "Name is required") else null
-        val phoneError = PhoneValidator.errorMessage(current.phone)
-        val passwordError = PasswordValidator.errorMessage(current.password)
+        val nameError = if (current.name.isBlank()) R.string.error_name_required else null
+        val phoneError = phoneErrorResource(current.phone)
+        val passwordError = passwordErrorResource(current.password)
         val confirmError = when {
-            current.confirmPassword.isEmpty() -> if (LocaleHelper.isArabicLocale()) "تأكيد كلمة المرور مطلوب" else "Confirm password is required"
-            current.confirmPassword != current.password -> if (LocaleHelper.isArabicLocale()) "كلمتا المرور غير متطابقتين" else "Passwords do not match"
+            current.confirmPassword.isEmpty() -> R.string.error_confirm_password_required
+            current.confirmPassword != current.password -> R.string.error_passwords_do_not_match
             else -> null
         }
         val vehicleTypeError = if (current.isDriver && current.vehicleType == null) {
-            if (LocaleHelper.isArabicLocale()) "اختر نوع المركبة للسائق" else "Select vehicle type for driver"
+            R.string.error_vehicle_type_required
         } else {
             null
         }
@@ -244,11 +244,23 @@ class RegisterViewModel @Inject constructor(
                 _form.update {
                     it.copy(
                         isSubmitting = false,
-                        formError = if (LocaleHelper.isArabicLocale()) "تعذر إنشاء الحساب" else "Failed to create account",
+                        formError = R.string.error_register_failed,
                         formErrorCause = e,
                     )
                 }
             }
         }
     }
+}
+
+private fun phoneErrorResource(phone: String): Int? = when {
+    phone.isBlank() -> R.string.error_phone_required
+    !PhoneValidator.isValid(phone) -> R.string.error_phone_invalid
+    else -> null
+}
+
+private fun passwordErrorResource(password: String): Int? = when {
+    password.isEmpty() -> R.string.error_password_required
+    password.length < PasswordValidator.MIN_LENGTH -> R.string.error_password_too_short
+    else -> null
 }

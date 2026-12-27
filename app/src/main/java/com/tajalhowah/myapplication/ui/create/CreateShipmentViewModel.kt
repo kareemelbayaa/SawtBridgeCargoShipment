@@ -3,6 +3,7 @@ package com.tajalhowah.myapplication.ui.create
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tajalhowah.myapplication.R
 import com.tajalhowah.myapplication.domain.model.CargoType
 import com.tajalhowah.myapplication.domain.model.GeoPoint
 import com.tajalhowah.myapplication.domain.model.Money
@@ -13,7 +14,6 @@ import com.tajalhowah.myapplication.domain.model.Urgency
 import com.tajalhowah.myapplication.domain.model.VehicleType
 import com.tajalhowah.myapplication.domain.repository.AuthRepository
 import com.tajalhowah.myapplication.domain.usecase.CreateShipmentUseCase
-import com.tajalhowah.myapplication.ui.components.LocaleHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,10 +30,10 @@ data class CreateShipmentUiState(
     val cargoType: CargoType = CargoType.GENERAL,
     val requiredVehicleType: VehicleType? = null,
     val weightKg: String = "",
-    val pickupAddress: String = "القاهرة — مدينة نصر",
-    val dropoffAddress: String = "الإسكندرية — سموحة",
-    val pickupPoint: GeoPoint = GeoPoint(30.0444, 31.2357, "القاهرة — مدينة نصر"),
-    val dropoffPoint: GeoPoint = GeoPoint(31.2001, 29.9187, "الإسكندرية — سموحة"),
+    val pickupAddress: String = "",
+    val dropoffAddress: String = "",
+    val pickupPoint: GeoPoint = GeoPoint(30.0444, 31.2357),
+    val dropoffPoint: GeoPoint = GeoPoint(31.2001, 29.9187),
     val maxBudgetMajor: String = "",
     val urgency: Urgency = Urgency.NORMAL,
     val requiresLoadingHelp: Boolean = false,
@@ -44,8 +44,8 @@ data class CreateShipmentUiState(
     val dropoffContactName: String = "",
     val dropoffContactPhone: String = "",
     val isSubmitting: Boolean = false,
-    val errorMessage: String? = null,
-    val fieldErrors: Map<String, String> = emptyMap(),
+    val errorMessage: Int? = null,
+    val fieldErrors: Map<String, Int> = emptyMap(),
 ) {
     val estimatedDistanceKm: Double?
         get() = com.tajalhowah.myapplication.data.location.GeoMath.distanceKm(pickupPoint, dropoffPoint)
@@ -107,7 +107,7 @@ class CreateShipmentViewModel @Inject constructor(
 
         val errors = validate(current)
         if (errors.isNotEmpty()) {
-            _state.update { it.copy(fieldErrors = errors, errorMessage = if (LocaleHelper.isArabicLocale()) "راجع الحقول المطلوبة" else "Please review the highlighted fields") }
+            _state.update { it.copy(fieldErrors = errors, errorMessage = R.string.error_review_fields) }
             return
         }
 
@@ -118,7 +118,7 @@ class CreateShipmentViewModel @Inject constructor(
                 _state.update {
                     it.copy(
                         isSubmitting = false,
-                        errorMessage = if (LocaleHelper.isArabicLocale()) "يرجى تسجيل الدخول أولاً" else "Please sign in first",
+                        errorMessage = R.string.error_not_signed_in,
                     )
                 }
                 return@launch
@@ -166,28 +166,29 @@ class CreateShipmentViewModel @Inject constructor(
                     _events.send(CreateShipmentEvent.Created(created.id))
                 }
                 .onFailure { e ->
+                    if (e is kotlinx.coroutines.CancellationException) throw e
                     _state.update {
                         it.copy(
                             isSubmitting = false,
-                            errorMessage = e.message ?: (if (LocaleHelper.isArabicLocale()) "تعذر إنشاء الشحنة" else "Could not create shipment"),
+                            errorMessage = R.string.error_create_shipment,
                         )
                     }
                 }
         }
     }
 
-    private fun validate(state: CreateShipmentUiState): Map<String, String> {
-        val errors = mutableMapOf<String, String>()
-        if (state.cargoDescription.isBlank()) errors["cargoDescription"] = if (LocaleHelper.isArabicLocale()) "وصف الشحنة مطلوب" else "Shipment description is required"
-        if (state.pickupAddress.isBlank()) errors["pickupAddress"] = if (LocaleHelper.isArabicLocale()) "عنوان الاستلام مطلوب" else "Pickup address is required"
-        if (state.dropoffAddress.isBlank()) errors["dropoffAddress"] = if (LocaleHelper.isArabicLocale()) "عنوان التسليم مطلوب" else "Dropoff address is required"
+    private fun validate(state: CreateShipmentUiState): Map<String, Int> {
+        val errors = mutableMapOf<String, Int>()
+        if (state.cargoDescription.isBlank()) errors["cargoDescription"] = R.string.error_shipment_description_required
+        if (state.pickupAddress.isBlank()) errors["pickupAddress"] = R.string.error_pickup_address_required
+        if (state.dropoffAddress.isBlank()) errors["dropoffAddress"] = R.string.error_dropoff_address_required
         val weight = state.weightKg.toDoubleOrNull()
         if (state.weightKg.isNotBlank() && (weight == null || weight <= 0)) {
-            errors["weightKg"] = if (LocaleHelper.isArabicLocale()) "الوزن يجب أن يكون أكبر من صفر" else "Weight must be greater than zero"
+            errors["weightKg"] = R.string.error_invalid_weight
         }
         val budget = state.maxBudgetMajor.toDoubleOrNull()
         if (state.maxBudgetMajor.isNotBlank() && (budget == null || budget <= 0)) {
-            errors["maxBudget"] = if (LocaleHelper.isArabicLocale()) "الميزانية يجب أن تكون أكبر من صفر" else "Budget must be greater than zero"
+            errors["maxBudget"] = R.string.error_invalid_budget
         }
         return errors
     }

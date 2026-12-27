@@ -235,6 +235,10 @@
     <string name="error_update_status">Could not update shipment status</string>
     <string name="error_invalid_weight">Weight must be greater than zero</string>
     <string name="error_invalid_budget">Budget must be greater than zero</string>
+    <string name="error_shipment_description_required">Shipment description is required</string>
+    <string name="error_pickup_address_required">Pickup address is required</string>
+    <string name="error_dropoff_address_required">Dropoff address is required</string>
+    <string name="error_load_tracking">Failed to load tracking details</string>
     <string name="demo_customer">Demo Customer</string>
     <string name="demo_driver">Demo Driver</string>
     <string name="reject_offer_confirm">Reject this driver offer?</string>
@@ -251,6 +255,16 @@
 
 <!-- Shipment Details -->
 <string name="shipment_not_found">Shipment not found</string>
+<string name="error_load_shipment">Failed to load shipment</string>
+<string name="error_load_offers">Failed to load offers</string>
+<string name="error_load_rating">Failed to load rating</string>
+<string name="error_invalid_rating">Invalid rating input</string>
+<string name="rating_submitted">Rating submitted</string>
+<string name="error_submit_rating">Could not submit rating</string>
+<string name="error_accept_offer">Failed to accept offer</string>
+<string name="error_reject_offer">Failed to reject offer</string>
+<string name="error_place_bid">Failed to place offer</string>
+<string name="error_cancel_shipment">Failed to cancel shipment</string>
 
 <!-- Bid -->
 <string name="bid_placed_msg">Offer placed successfully</string>
@@ -261,6 +275,10 @@
 
 <!-- Auth -->
 <string name="error_login_failed">Failed to sign in</string>
+<string name="error_phone_required">Phone number is required</string>
+<string name="error_phone_invalid">Enter a valid phone number</string>
+<string name="error_password_required">Password is required</string>
+<string name="error_password_too_short">Password must be at least 6 characters</string>
 <string name="error_name_required">Name is required</string>
 <string name="error_confirm_password_required">Confirm password is required</string>
 <string name="error_passwords_do_not_match">Passwords do not match</string>
@@ -298,7 +316,7 @@
 <string name="account_trips_to_certified">%1$d / 10 trips to Certified</string>
 <string name="account_kyc_status">KYC: %1$s</string>
 <string name="account_delete_account">Delete Account</string>
-<string name="account_delete_coming_soon">Account deletion coming in Stage 4/5</string>
+<string name="account_delete_coming_soon">Account deletion is coming soon.</string>
 <string name="coming_soon">Coming soon</string>
 
 <!-- Vehicle picker -->

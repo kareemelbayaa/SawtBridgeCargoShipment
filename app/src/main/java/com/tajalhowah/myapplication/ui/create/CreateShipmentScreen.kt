@@ -67,6 +67,7 @@ fun CreateShipmentScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val errorMessage = state.errorMessage?.let { stringResource(it) }
     var currentStep by remember { mutableIntStateOf(1) }
 
     LaunchedEffect(viewModel) {
@@ -76,8 +77,8 @@ fun CreateShipmentScreen(
             }
         }
     }
-    LaunchedEffect(state.errorMessage) {
-        state.errorMessage?.let { snackbarHostState.showSnackbar(it) }
+    LaunchedEffect(errorMessage) {
+        errorMessage?.let { snackbarHostState.showSnackbar(it) }
     }
 
     Scaffold(
@@ -142,7 +143,9 @@ fun CreateShipmentScreen(
                             label = { Text(stringResource(R.string.pickup_address_label)) },
                             isError = state.fieldErrors.containsKey("pickupAddress"),
                             supportingText = {
-                                state.fieldErrors["pickupAddress"]?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                                state.fieldErrors["pickupAddress"]?.let {
+                                    Text(stringResource(it), color = MaterialTheme.colorScheme.error)
+                                }
                             },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
@@ -161,7 +164,9 @@ fun CreateShipmentScreen(
                             label = { Text(stringResource(R.string.dropoff_address_label)) },
                             isError = state.fieldErrors.containsKey("dropoffAddress"),
                             supportingText = {
-                                state.fieldErrors["dropoffAddress"]?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                                state.fieldErrors["dropoffAddress"]?.let {
+                                    Text(stringResource(it), color = MaterialTheme.colorScheme.error)
+                                }
                             },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
@@ -224,7 +229,9 @@ fun CreateShipmentScreen(
                             placeholder = { Text(stringResource(R.string.cargo_desc_placeholder)) },
                             isError = state.fieldErrors.containsKey("cargoDescription"),
                             supportingText = {
-                                state.fieldErrors["cargoDescription"]?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                                state.fieldErrors["cargoDescription"]?.let {
+                                    Text(stringResource(it), color = MaterialTheme.colorScheme.error)
+                                }
                             },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = false,
@@ -259,7 +266,9 @@ fun CreateShipmentScreen(
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             isError = state.fieldErrors.containsKey("weightKg"),
                             supportingText = {
-                                state.fieldErrors["weightKg"]?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                                state.fieldErrors["weightKg"]?.let {
+                                    Text(stringResource(it), color = MaterialTheme.colorScheme.error)
+                                }
                             },
                             leadingIcon = {
                                 Icon(
@@ -322,7 +331,9 @@ fun CreateShipmentScreen(
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             isError = state.fieldErrors.containsKey("maxBudget"),
                             supportingText = {
-                                state.fieldErrors["maxBudget"]?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                                state.fieldErrors["maxBudget"]?.let {
+                                    Text(stringResource(it), color = MaterialTheme.colorScheme.error)
+                                }
                             },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,

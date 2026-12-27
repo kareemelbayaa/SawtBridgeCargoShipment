@@ -21,6 +21,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tajalhowah.myapplication.R
 import com.tajalhowah.myapplication.ui.components.LanguageMenu
+import com.tajalhowah.myapplication.ui.theme.BridgeHeroDeepTeal
+import com.tajalhowah.myapplication.ui.theme.BridgeOnPrimary
+import com.tajalhowah.myapplication.ui.theme.BridgePrimary
+import com.tajalhowah.myapplication.ui.theme.BridgePrimaryContainer
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,7 +59,7 @@ fun CustomerHomeScreen(
                     .height(160.dp)
                     .background(
                         brush = Brush.verticalGradient(
-                            colors = listOf(Color(0xFF0F5E68), Color(0xFF083338))
+                            colors = listOf(BridgePrimary, BridgeHeroDeepTeal)
                         ),
                         shape = RoundedCornerShape(20.dp),
                     )
@@ -67,12 +71,12 @@ fun CustomerHomeScreen(
                         text = stringResource(R.string.home_hero_title),
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = BridgeOnPrimary,
                     )
                     Text(
                         text = stringResource(R.string.platform_subtitle),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFFC7E7EC),
+                        color = BridgePrimaryContainer,
                     )
                 }
             }
@@ -95,8 +99,8 @@ fun CustomerHomeScreen(
                     title = stringResource(R.string.express_winch),
                     subtitle = stringResource(R.string.winch_dispatch_sub),
                     icon = Icons.Filled.LocalShipping,
-                    containerColor = Color(0xFFB86A0A),
-                    contentColor = Color.White,
+                    containerColor = MaterialTheme.colorScheme.tertiary,
+                    contentColor = MaterialTheme.colorScheme.onTertiary,
                     onClick = onCreateShipmentClick,
                     modifier = Modifier.weight(1f),
                 )

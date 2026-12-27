@@ -233,6 +233,10 @@
     <string name="error_update_status">تعذّر تحديث حالة الشحنة</string>
     <string name="error_invalid_weight">الوزن يجب أن يكون أكبر من صفر</string>
     <string name="error_invalid_budget">الميزانية يجب أن تكون أكبر من صفر</string>
+    <string name="error_shipment_description_required">وصف الشحنة مطلوب</string>
+    <string name="error_pickup_address_required">عنوان الاستلام مطلوب</string>
+    <string name="error_dropoff_address_required">عنوان التسليم مطلوب</string>
+    <string name="error_load_tracking">تعذر تحميل بيانات التتبع</string>
     <string name="demo_customer">عميل تجريبي</string>
     <string name="demo_driver">سائق تجريبي</string>
     <string name="reject_offer_confirm">رفض عرض السائق؟</string>
@@ -249,6 +253,16 @@
 
     <!-- Shipment Details -->
     <string name="shipment_not_found">الشحنة غير موجودة</string>
+    <string name="error_load_shipment">تعذر تحميل الشحنة</string>
+    <string name="error_load_offers">تعذر تحميل العروض</string>
+    <string name="error_load_rating">تعذر تحميل التقييم</string>
+    <string name="error_invalid_rating">قيمة التقييم غير صحيحة</string>
+    <string name="rating_submitted">تم إرسال التقييم</string>
+    <string name="error_submit_rating">تعذر إرسال التقييم</string>
+    <string name="error_accept_offer">تعذر قبول العرض</string>
+    <string name="error_reject_offer">تعذر رفض العرض</string>
+    <string name="error_place_bid">تعذر تقديم العرض</string>
+    <string name="error_cancel_shipment">تعذر إلغاء الشحنة</string>
 
     <!-- Bid -->
     <string name="bid_placed_msg">تم تقديم العرض بنجاح</string>
@@ -259,6 +273,10 @@
 
     <!-- Auth -->
     <string name="error_login_failed">فشل تسجيل الدخول</string>
+    <string name="error_phone_required">رقم الهاتف مطلوب</string>
+    <string name="error_phone_invalid">أدخل رقم هاتف صحيحاً</string>
+    <string name="error_password_required">كلمة المرور مطلوبة</string>
+    <string name="error_password_too_short">يجب ألا تقل كلمة المرور عن 6 أحرف</string>
     <string name="error_name_required">الاسم مطلوب</string>
     <string name="error_confirm_password_required">تأكيد كلمة المرور مطلوب</string>
     <string name="error_passwords_do_not_match">كلمتا المرور غير متطابقتين</string>
@@ -296,7 +314,7 @@
     <string name="account_trips_to_certified">%1$d / 10 رحلات للوصول إلى معتمد</string>
     <string name="account_kyc_status">التحقق من الهوية: %1$s</string>
     <string name="account_delete_account">حذف الحساب</string>
-    <string name="account_delete_coming_soon">ميزة حذف الحساب ستتوفر قريباً</string>
+    <string name="account_delete_coming_soon">ميزة حذف الحساب ستتوفر قريباً.</string>
     <string name="coming_soon">قريباً</string>
 
     <!-- Vehicle picker -->

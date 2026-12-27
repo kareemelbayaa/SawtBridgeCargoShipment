@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -26,6 +27,7 @@ import com.tajalhowah.myapplication.ui.driver.DriverMyShipmentsScreen
 import com.tajalhowah.myapplication.ui.onboarding.OnboardingViewModel
 import com.tajalhowah.myapplication.ui.tracking.DriverDirectionsScreen
 import com.tajalhowah.myapplication.ui.tracking.TripReceiptScreen
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,8 +46,12 @@ fun DriverNavHost(
 
     val showBottomBar = currentRoute == "driver/available" || currentRoute == "driver/my-shipments" || currentRoute == "driver/account"
     val onboardingViewModel = hiltViewModel<OnboardingViewModel>()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+    val accountDeleteComingSoon = stringResource(R.string.account_delete_coming_soon)
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             if (showBottomBar) {
                 NavigationBar {
@@ -151,7 +157,11 @@ fun DriverNavHost(
                 AccountScreen(
                     onLogout = onLogout,
                     onReplayWalkthrough = { onboardingViewModel.reset() },
-                    onDeleteAccount = {},
+                    onDeleteAccount = {
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar(accountDeleteComingSoon)
+                        }
+                    },
                 )
             }
             composable("shipments/{shipmentId}") {

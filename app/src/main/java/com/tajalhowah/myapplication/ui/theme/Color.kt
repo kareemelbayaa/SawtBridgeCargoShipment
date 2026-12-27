@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 
 // Sawt Bridge — هوية لوجستية: أزرق بترولي + عنبري للتمييز
 val BridgePrimary = Color(0xFF0F5E68)
+val BridgeHeroDeepTeal = Color(0xFF083338)
 val BridgeOnPrimary = Color(0xFFFFFFFF)
 val BridgePrimaryContainer = Color(0xFFC7E7EC)
 val BridgeOnPrimaryContainer = Color(0xFF002023)

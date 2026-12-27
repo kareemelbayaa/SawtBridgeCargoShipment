@@ -3,6 +3,7 @@ package com.tajalhowah.myapplication
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.activity.compose.BackHandler
 import androidx.compose.material3.*
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.painterResource
@@ -10,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavHostController
@@ -28,6 +30,7 @@ import com.tajalhowah.myapplication.ui.map.LocationPickerScreen
 import com.tajalhowah.myapplication.ui.onboarding.OnboardingViewModel
 import com.tajalhowah.myapplication.ui.shipments.ShipmentsScreen
 import com.tajalhowah.myapplication.ui.tracking.TrackingScreen
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,6 +42,15 @@ fun CustomerNavHost(
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+    val accountDeleteComingSoon = stringResource(R.string.account_delete_coming_soon)
+    BackHandler(
+        enabled = pendingTrackingShipmentId != null &&
+            currentRoute == "shipments/{shipmentId}/tracking",
+    ) {
+        onTrackingDismissed()
+    }
     LaunchedEffect(pendingTrackingShipmentId) {
         pendingTrackingShipmentId?.let { shipmentId ->
             navController.navigate("shipments/$shipmentId/tracking") {
@@ -51,6 +63,7 @@ fun CustomerNavHost(
     val onboardingViewModel = hiltViewModel<OnboardingViewModel>()
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             if (showBottomBar) {
                 NavigationBar {
@@ -156,7 +169,11 @@ fun CustomerNavHost(
                 AccountScreen(
                     onLogout = onLogout,
                     onReplayWalkthrough = { onboardingViewModel.reset() },
-                    onDeleteAccount = {},
+                    onDeleteAccount = {
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar(accountDeleteComingSoon)
+                        }
+                    },
                 )
             }
             composable("shipments/create") { backStackEntry ->

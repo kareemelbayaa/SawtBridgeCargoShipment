@@ -97,7 +97,7 @@ fun LoginScreen(
                     )
                 }
             }
-            Text("Sawt Bridge", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
             Text(
                 stringResource(R.string.app_slogan),
                 style = MaterialTheme.typography.bodyMedium,
@@ -133,7 +133,9 @@ fun LoginScreen(
                         leadingIcon = { Icon(Icons.Filled.Phone, contentDescription = null) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         isError = form.phoneError != null,
-                        supportingText = { form.phoneError?.let { Text(it, color = MaterialTheme.colorScheme.error) } },
+                        supportingText = {
+                            form.phoneError?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                     )
@@ -145,12 +147,14 @@ fun LoginScreen(
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         isError = form.passwordError != null,
-                        supportingText = { form.passwordError?.let { Text(it, color = MaterialTheme.colorScheme.error) } },
+                        supportingText = {
+                            form.passwordError?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                     )
                     form.formError?.let {
-                        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                     }
                     Button(
                         onClick = { viewModel.submit(onSuccess = onLoginSuccess) },
@@ -232,7 +236,9 @@ fun RegisterScreen(
                         label = { Text(stringResource(R.string.full_name_label)) },
                         leadingIcon = { Icon(Icons.Filled.Person, contentDescription = null) },
                         isError = form.nameError != null,
-                        supportingText = { form.nameError?.let { Text(it, color = MaterialTheme.colorScheme.error) } },
+                        supportingText = {
+                            form.nameError?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                     )
@@ -243,7 +249,9 @@ fun RegisterScreen(
                         leadingIcon = { Icon(Icons.Filled.Phone, contentDescription = null) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         isError = form.phoneError != null,
-                        supportingText = { form.phoneError?.let { Text(it, color = MaterialTheme.colorScheme.error) } },
+                        supportingText = {
+                            form.phoneError?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                     )
@@ -255,7 +263,9 @@ fun RegisterScreen(
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         isError = form.passwordError != null,
-                        supportingText = { form.passwordError?.let { Text(it, color = MaterialTheme.colorScheme.error) } },
+                        supportingText = {
+                            form.passwordError?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                     )
@@ -267,7 +277,9 @@ fun RegisterScreen(
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         isError = form.confirmError != null,
-                        supportingText = { form.confirmError?.let { Text(it, color = MaterialTheme.colorScheme.error) } },
+                        supportingText = {
+                            form.confirmError?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                     )
@@ -309,7 +321,7 @@ fun RegisterScreen(
             }
 
             form.formError?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             }
 
             Button(

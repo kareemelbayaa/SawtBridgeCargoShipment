@@ -67,6 +67,8 @@ fun ShipmentDetailsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val view = LocalView.current
+    val ratingErrorMessage = (state.ratingSubmissionErrorMessage ?: state.ratingLoadErrorMessage)
+        ?.let { stringResource(it) }
 
     var bidAmountText by remember { mutableStateOf("") }
     var bidMessageText by remember { mutableStateOf("") }
@@ -79,7 +81,7 @@ fun ShipmentDetailsScreen(
             driverName = stringResource(R.string.assigned_driver),
             onDismiss = { showRateDriverSheet = false },
             isSubmitting = state.isSubmittingRating,
-            errorMessage = state.ratingSubmissionErrorMessage ?: state.ratingLoadErrorMessage,
+            errorMessage = ratingErrorMessage,
             onSubmit = viewModel::submitRating,
         )
     }
@@ -94,7 +96,7 @@ fun ShipmentDetailsScreen(
                     showRateDriverSheet = false
                 }
                 is ShipmentDetailsEvent.ShowMessage -> {
-                    snackbarHostState.showSnackbar(event.message)
+                    snackbarHostState.showSnackbar(context.getString(event.messageResId))
                 }
             }
         }
@@ -154,7 +156,10 @@ fun ShipmentDetailsScreen(
         ) {
             when {
                 state.isLoading -> LoadingState()
-                state.errorMessage != null -> ErrorState(message = state.errorMessage!!, onRetry = viewModel::retry)
+                state.errorMessage != null -> ErrorState(
+                    message = stringResource(state.errorMessage!!),
+                    onRetry = viewModel::retry,
+                )
                 state.shipment != null -> {
                     val shipment = state.shipment!!
                     Column(
@@ -388,7 +393,7 @@ fun ShipmentDetailsScreen(
                             InfoCard(title = bidsTitle) {
                                 if (state.bidsErrorMessage != null) {
                                     ErrorState(
-                                        message = state.bidsErrorMessage.orEmpty(),
+                                        message = stringResource(state.bidsErrorMessage!!),
                                         onRetry = viewModel::retry,
                                     )
                                 } else if (state.bids.isEmpty()) {

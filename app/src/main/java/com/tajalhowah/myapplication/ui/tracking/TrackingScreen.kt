@@ -21,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -73,7 +72,10 @@ fun TrackingScreen(
         val shipment = state.shipment
         when {
             state.isLoading -> LoadingState(stringResource(R.string.loading))
-            state.errorMessage != null && shipment == null -> ErrorState(state.errorMessage!!, onRetry = viewModel::retry)
+            state.errorMessage != null && shipment == null -> ErrorState(
+                stringResource(state.errorMessage!!),
+                onRetry = viewModel::retry,
+            )
             shipment == null -> ErrorState(stringResource(R.string.error), onRetry = viewModel::retry)
             else -> {
                 Box(
@@ -110,7 +112,11 @@ fun TrackingScreen(
                                         modifier = Modifier
                                             .size(8.dp)
                                             .background(
-                                                if (BuildConfig.USE_DEMO_DATA) Color(0xFFB86A0A) else Color.Green,
+                                                if (BuildConfig.USE_DEMO_DATA) {
+                                                    MaterialTheme.colorScheme.tertiary
+                                                } else {
+                                                    MaterialTheme.colorScheme.primary
+                                                },
                                                 CircleShape,
                                             )
                                     )
@@ -227,8 +233,8 @@ fun TrackingScreen(
                                                     .size(24.dp)
                                                     .background(
                                                         color = when {
-                                                            isCurrent -> Color(0xFFB86A0A) // Amber current dot
-                                                            reached -> Color(0xFF0F5E68) // Teal completed
+                                                            isCurrent -> MaterialTheme.colorScheme.tertiary
+                                                            reached -> MaterialTheme.colorScheme.primary
                                                             else -> MaterialTheme.colorScheme.surfaceVariant
                                                         },
                                                         shape = CircleShape,
@@ -236,7 +242,16 @@ fun TrackingScreen(
                                                 contentAlignment = Alignment.Center,
                                             ) {
                                                 if (reached) {
-                                                    Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+                                                    Icon(
+                                                        Icons.Rounded.Check,
+                                                        contentDescription = null,
+                                                        tint = if (isCurrent) {
+                                                            MaterialTheme.colorScheme.onTertiary
+                                                        } else {
+                                                            MaterialTheme.colorScheme.onPrimary
+                                                        },
+                                                        modifier = Modifier.size(14.dp),
+                                                    )
                                                 }
                                             }
                                             Spacer(Modifier.width(12.dp))
@@ -253,7 +268,10 @@ fun TrackingScreen(
                                                     .padding(start = 11.dp)
                                                     .width(2.dp)
                                                     .height(18.dp)
-                                                    .background(if (reached) Color(0xFF0F5E68) else MaterialTheme.colorScheme.surfaceVariant)
+                                                    .background(
+                                                        if (reached) MaterialTheme.colorScheme.primary
+                                                        else MaterialTheme.colorScheme.surfaceVariant,
+                                                    )
                                             )
                                         }
                                     }

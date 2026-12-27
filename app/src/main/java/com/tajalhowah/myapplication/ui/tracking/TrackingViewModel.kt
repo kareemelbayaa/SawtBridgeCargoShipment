@@ -3,6 +3,7 @@ package com.tajalhowah.myapplication.ui.tracking
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tajalhowah.myapplication.R
 import com.tajalhowah.myapplication.domain.model.AuthSession
 import com.tajalhowah.myapplication.domain.model.Shipment
 import com.tajalhowah.myapplication.domain.model.ShipmentStatus
@@ -10,7 +11,6 @@ import com.tajalhowah.myapplication.domain.model.asCurrentTripStatus
 import com.tajalhowah.myapplication.domain.repository.AuthRepository
 import com.tajalhowah.myapplication.domain.usecase.TrackShipmentUseCase
 import com.tajalhowah.myapplication.domain.usecase.UpdateShipmentStatusUseCase
-import com.tajalhowah.myapplication.ui.components.LocaleHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -26,10 +26,10 @@ import javax.inject.Inject
 data class TrackingUiState(
     val isLoading: Boolean = true,
     val shipment: Shipment? = null,
-    val errorMessage: String? = null,
+    val errorMessage: Int? = null,
     val currentSession: AuthSession? = null,
     val isUpdatingStatus: Boolean = false,
-    val statusUpdateErrorMessage: String? = null,
+    val statusUpdateErrorMessage: Int? = null,
 ) {
     val isAssignedDriver: Boolean
         get() = currentSession?.isDriver == true &&
@@ -82,11 +82,7 @@ class TrackingViewModel @Inject constructor(
                     _state.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = if (LocaleHelper.isArabicLocale()) {
-                                "تعذر تحميل بيانات التتبع"
-                            } else {
-                                "Failed to load tracking details"
-                            },
+                            errorMessage = R.string.error_load_tracking,
                         )
                     }
                 }
@@ -122,11 +118,7 @@ class TrackingViewModel @Inject constructor(
                     _state.update {
                         it.copy(
                             isUpdatingStatus = false,
-                            statusUpdateErrorMessage = if (LocaleHelper.isArabicLocale()) {
-                                "تعذر تحديث حالة الشحنة"
-                            } else {
-                                "Could not update shipment status"
-                            },
+                            statusUpdateErrorMessage = R.string.error_update_status,
                         )
                     }
                 }
