@@ -41,7 +41,7 @@
 - [x] Exclude `sawt_bridge_session` in `res/xml/backup_rules.xml` — *Claude*
 - [x] Exclude `sawt_bridge_session` in `res/xml/data_extraction_rules.xml` — *Claude*
 - [x] Harden `SessionStoreImpl.kt` (remove silent plaintext fallback, stop writing `"{}"` on JSON error) — *Claude*
-- [x] Fix `MainActivity.kt` (`rememberSaveable` on `showBrandSplash`, neutral loading view instead of `NavHost("login")` while `onboarding == null`) — *Claude*
+- [x] Fix `MainActivity.kt` (`rememberSaveable` on `showBrandSplash`, neutral loading view instead of `NavHost("login")` while `onboarding == null`)
 - [x] Stop swallowing exceptions as `emptyList()` in `BidRepositoryImpl.observeBidsForShipment`; show a retryable bid-load error — *Claude*
 - [x] Clean up `Geocoding.kt` (rethrow `CancellationException`, inject Hilt `OkHttpClient`, respect app locale, use async `Geocoder` on API 33+ with a legacy fallback) — *Claude*
 - [x] Fix `AuthViewModel.kt` (clear vehicle fields on `onIsDriverChange(false)`, preserve session/form failures, drop unused injected use cases) — *Claude*
@@ -61,6 +61,12 @@
 - [ ] Close/reject competing `PENDING` bids in `InMemoryShipmentDataSource.acceptBid`
 - [ ] Fix `DriverDirectionsViewModel` `PICKUP_SCHEDULED` `null` action fallback
 - [ ] Fix `ShipmentDetailsScreen` `CountryColumn` bid header row (`DriverBadgeChip.fillMaxWidth()`), hardcoded `"Rejected"`, and `DriverMyShipmentsScreen` double `Spacer`
+
+#### P0 Hotfix Wave 1B (Real-Device Bugs)
+- [ ] Enforce single accepted bid per shipment/winch & single active trip per driver (InMemoryShipmentDataSource, InMemoryWinchRepository, ShipmentDetailsViewModel/Screen) + unit tests
+- [ ] Redesign TripReceiptScreen using loaded shipment/winchRequest details and add Share Receipt (Intent.ACTION_SEND text/plain) with EN/AR strings
+- [ ] Add instant 1-character Egyptian places autocomplete merged ahead of Nominatim/Geocoder, send Accept-Language header, fix re-search on suggestion tap, and use rememberSaveable in LocationPicker
+- [ ] Shorten MainActivity.kt splash delay from 5000L to 1200L with a safety timeout and sync BrandSplashScreen CYCLE_MS to 1200
 
 ### Sprint 2B — Workflow Completion & Backend Readiness (0/14)
 > Complete after Sprint 2A and before backend project/schema setup. Keep demo behavior clearly separate from production guarantees.
