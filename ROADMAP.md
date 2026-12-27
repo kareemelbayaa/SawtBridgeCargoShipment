@@ -112,6 +112,11 @@
 - [ ] Integrate user-supplied Light (`drawable/`) + Dark (`drawable-night/`) assets, including all 15 vehicle icons, monochrome `ic_nav_*`, `ic_winch_topbar`, `ic_vehicle_winch`, transparent empty-state WebPs, and high-res `bg_splash_hero` (`1080×2400` Light + Dark) — *Assets extracted & validated (2 duplicate JPGs removed); awaiting Compose wiring + `BrandSplashScreen` `1080×2400` curve recalibration*
 - [ ] Unify `findStartDestination()` bottom-bar `popUpTo` across both NavHosts (`winch/{requestId}/receipt` Done `popUpTo` already fixed in Wave 1A-2)
 
+#### Navigation Simplify (Home -> Drawer + Archive)
+- [ ] Retire `CustomerHomeScreen` (`customer/home`) and set `customer/shipments` (active/pending only) as the Customer `startDestination` with the standalone amber `ic_winch_topbar` button in `ShipmentsScreen` TopAppBar (remove bottom NavigationBar from Customer flow) — *Claude*
+- [ ] Add `ModalNavigationDrawer` (`☰` top-start button) containing: **Archive** (past/DONE/CANCELLED shipments + 1-Tap Rebook moved from Home), inline **Theme** selector (`System` / `Light` / `Dark`, persisted in DataStore), **Language**, **Account & Settings**, **AI Shipment Chat (Soon)**, **Replay Walkthrough**, and **Logout** — *Claude*
+- [ ] Open `AccountScreen` from the drawer with a Back (`←`) icon (no bottom tab bar) — *Claude*
+
 #### Adaptive & Configuration-Change Resilience (Wave 2 — `targetSdk = 37`)
 - [ ] Replace `remember` with `rememberSaveable` (+ `Saver` where needed) across `CreateShipmentScreen`, `ShipmentDetailsScreen`, `RateDriverSheet`, `LocationPicker`, and `VehicleTypePicker` so rotation, fold, and EN↔AR locale switches keep user state
 - [ ] Replace fixed card heights (`CustomerHomeScreen` `160dp`/`150dp`) with `heightIn(min = ...)` so Arabic `fontScale 1.3×` never clips
@@ -166,6 +171,11 @@
 
 **Backend notifications and location — PostGIS and architecture-selected services**
 - [ ] Add `shipment_notifications` table + `find_nearby_drivers_for_shipment` PostGIS RPC (15 km v1 radius; optional v1.1 `pg_cron` 5 → 15 → 30 km waves) — *Claude + Gemini*
+
+#### AI Shipment Chat Assistant (Planned — Server-Side Proxy)
+- [ ] UI slot: `ui/ai/AiShipmentChatScreen.kt`, reachable from `ShipmentsScreen` start view, `☰` Hamburger Drawer, and a "Prefer to chat?" banner in `CreateShipmentScreen` (manual 3-step wizard stays as fallback) — *Claude*
+- [ ] Guided EN/AR Q&A collecting pickup, dropoff, cargo/weight, vehicle (single `WINCH`), and optional budget -> live `ShipmentDraft` review card -> explicit **Edit manually** or **Submit shipment** confirmation — *Claude*
+- [ ] Route AI calls through a backend proxy / Edge Function (never embed LLM keys inside the Android APK) — *You + Claude*
 - Firebase/FCM service-account setup and Android push integration remain **Excluded / TBD — Pending Architecture Decision**.
 - [ ] Deploy an architecture-approved nearby-driver notification implementation and configure an approved shipment trigger — *Claude + You*
 - [ ] Add a battery-friendly driver location heartbeat (2–5 min / >500 m while `is_available = true`) after location/push architecture is decided — *Claude*
