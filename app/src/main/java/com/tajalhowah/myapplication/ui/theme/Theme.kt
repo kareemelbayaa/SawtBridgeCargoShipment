@@ -40,16 +40,28 @@ private val LightColorScheme = lightColorScheme(
     primaryContainer = BridgePrimaryContainer,
     onPrimaryContainer = BridgeOnPrimaryContainer,
     secondary = BridgeSecondary,
+    onSecondary = BridgeOnPrimary,
+    secondaryContainer = BridgeSurfaceVariant,
+    onSecondaryContainer = BridgeOnBackground,
     tertiary = BridgeTertiary,
     onTertiary = BridgeOnTertiary,
+    tertiaryContainer = BridgePrimaryContainer,
+    onTertiaryContainer = BridgeOnPrimaryContainer,
     background = BridgeBackground,
     onBackground = BridgeOnBackground,
     surface = BridgeSurface,
     onSurface = BridgeOnSurface,
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF0F5F6),
+    surfaceContainer = Color(0xFFE6ECEE),
+    surfaceContainerHigh = Color(0xFFDCE4E6),
+    surfaceContainerHighest = Color(0xFFD2DCDE),
     surfaceVariant = BridgeSurfaceVariant,
     onSurfaceVariant = BridgeOnSurfaceVariant,
     outlineVariant = BridgeSurfaceVariant,
     error = BridgeError,
+    errorContainer = Color(0xFFFFDAD6),
+    onErrorContainer = Color(0xFF410002),
 )
 
 @Composable
@@ -58,7 +70,7 @@ fun MyApplicationTheme(
     content: @Composable () -> Unit,
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
-    val isArabic = Locale.getDefault().language.lowercase(Locale.US) == "ar"
+    val isArabic = com.tajalhowah.myapplication.ui.components.LocaleHelper.isArabicLocale()
     val typography = if (isArabic) ArabicTypography else Typography
     MaterialTheme(
         colorScheme = colorScheme,

@@ -220,17 +220,8 @@ fun LocationSummaryCard(
             Spacer(Modifier.height(8.dp))
             if (point != null) {
                 Text(
-                    point.addressLabel ?: String.format(java.util.Locale.US, "%.5f, %.5f", point.latitude, point.longitude),
+                    point.addressLabel ?: stringResource(R.string.selected_on_map),
                     style = MaterialTheme.typography.bodyMedium,
-                )
-                Text(
-                    if (point.addressLabel != null) {
-                        String.format(java.util.Locale.US, "%.5f, %.5f", point.latitude, point.longitude)
-                    } else {
-                        stringResource(R.string.selected_on_map)
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
                 Text(

@@ -1,5 +1,6 @@
 package com.tajalhowah.myapplication.ui.create
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +39,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,7 +70,17 @@ fun CreateShipmentScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val errorMessage = state.errorMessage?.let { stringResource(it) }
-    var currentStep by remember { mutableIntStateOf(1) }
+    var currentStep by rememberSaveable { mutableIntStateOf(1) }
+
+    fun navigateToStep(targetStep: Int) {
+        if (targetStep <= currentStep || (1 until targetStep).map(viewModel::validateStep).all { it }) {
+            currentStep = targetStep
+        }
+    }
+
+    BackHandler(enabled = currentStep > 1) {
+        currentStep -= 1
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -86,7 +98,11 @@ fun CreateShipmentScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.create_shipment_title), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(
+                        onClick = {
+                            if (currentStep > 1) currentStep -= 1 else onBack()
+                        },
+                    ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
@@ -111,18 +127,21 @@ fun CreateShipmentScreen(
                     stepNumber = 1,
                     title = stringResource(R.string.wizard_step_1),
                     selected = currentStep == 1,
+                    onClick = { navigateToStep(1) },
                     modifier = Modifier.weight(1f),
                 )
                 WizardStepChip(
                     stepNumber = 2,
                     title = stringResource(R.string.wizard_step_2),
                     selected = currentStep == 2,
+                    onClick = { navigateToStep(2) },
                     modifier = Modifier.weight(1f),
                 )
                 WizardStepChip(
                     stepNumber = 3,
                     title = stringResource(R.string.wizard_step_3),
                     selected = currentStep == 3,
+                    onClick = { navigateToStep(3) },
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -198,6 +217,12 @@ fun CreateShipmentScreen(
                             onValueChange = viewModel::onPickupContactPhoneChange,
                             label = { Text(stringResource(R.string.pickup_contact_phone)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                            isError = state.fieldErrors.containsKey("pickupContactPhone"),
+                            supportingText = {
+                                state.fieldErrors["pickupContactPhone"]?.let {
+                                    Text(stringResource(it), color = MaterialTheme.colorScheme.error)
+                                }
+                            },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                         )
@@ -215,6 +240,12 @@ fun CreateShipmentScreen(
                             onValueChange = viewModel::onDropoffContactPhoneChange,
                             label = { Text(stringResource(R.string.dropoff_contact_phone)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                            isError = state.fieldErrors.containsKey("dropoffContactPhone"),
+                            supportingText = {
+                                state.fieldErrors["dropoffContactPhone"]?.let {
+                                    Text(stringResource(it), color = MaterialTheme.colorScheme.error)
+                                }
+                            },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                         )
@@ -287,6 +318,13 @@ fun CreateShipmentScreen(
                             selected = state.requiredVehicleType,
                             onSelect = viewModel::onVehicleTypeChange,
                         )
+                        state.fieldErrors["requiredVehicleType"]?.let {
+                            Text(
+                                text = stringResource(it),
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
                     }
 
                     InfoCard(title = stringResource(R.string.additional_services)) {
@@ -374,7 +412,9 @@ fun CreateShipmentScreen(
                 }
                 if (currentStep < 3) {
                     Button(
-                        onClick = { currentStep += 1 },
+                        onClick = {
+                            if (viewModel.validateStep(currentStep)) currentStep += 1
+                        },
                         modifier = Modifier
                             .weight(1f)
                             .height(52.dp),
@@ -424,9 +464,11 @@ fun WizardStepChip(
     stepNumber: Int,
     title: String,
     selected: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
+        onClick = onClick,
         color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
         shape = MaterialTheme.shapes.small,
         modifier = modifier.height(36.dp),

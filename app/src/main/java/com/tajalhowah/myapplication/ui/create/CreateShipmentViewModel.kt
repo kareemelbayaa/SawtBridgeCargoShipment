@@ -177,19 +177,75 @@ class CreateShipmentViewModel @Inject constructor(
         }
     }
 
-    private fun validate(state: CreateShipmentUiState): Map<String, Int> {
-        val errors = mutableMapOf<String, Int>()
-        if (state.cargoDescription.isBlank()) errors["cargoDescription"] = R.string.error_shipment_description_required
-        if (state.pickupAddress.isBlank()) errors["pickupAddress"] = R.string.error_pickup_address_required
-        if (state.dropoffAddress.isBlank()) errors["dropoffAddress"] = R.string.error_dropoff_address_required
-        val weight = state.weightKg.toDoubleOrNull()
-        if (state.weightKg.isNotBlank() && (weight == null || weight <= 0)) {
-            errors["weightKg"] = R.string.error_invalid_weight
+    fun validateStep(step: Int): Boolean {
+        val current = _state.value
+        val errors = validateStep(current, step)
+        val stepFields = when (step) {
+            1 -> setOf("pickupAddress", "dropoffAddress", "pickupContactPhone", "dropoffContactPhone")
+            2 -> setOf("cargoDescription", "requiredVehicleType", "weightKg")
+            3 -> setOf("maxBudget")
+            else -> emptySet()
         }
-        val budget = state.maxBudgetMajor.toDoubleOrNull()
-        if (state.maxBudgetMajor.isNotBlank() && (budget == null || budget <= 0)) {
-            errors["maxBudget"] = R.string.error_invalid_budget
+        _state.update { state ->
+            state.copy(fieldErrors = (state.fieldErrors - stepFields) + errors)
+        }
+        return errors.isEmpty()
+    }
+
+    private fun validate(state: CreateShipmentUiState): Map<String, Int> =
+        (1..3).flatMap { step -> validateStep(state, step).entries }
+            .associate { it.key to it.value }
+
+    private fun validateStep(state: CreateShipmentUiState, step: Int): Map<String, Int> {
+        val errors = mutableMapOf<String, Int>()
+        when (step) {
+            1 -> {
+                if (state.pickupAddress.isBlank()) {
+                    errors["pickupAddress"] = R.string.error_pickup_address_required
+                }
+                if (state.dropoffAddress.isBlank()) {
+                    errors["dropoffAddress"] = R.string.error_dropoff_address_required
+                }
+                validatePhone(state.pickupContactPhone)?.let {
+                    errors["pickupContactPhone"] = it
+                }
+                validatePhone(state.dropoffContactPhone)?.let {
+                    errors["dropoffContactPhone"] = it
+                }
+            }
+            2 -> {
+                if (state.cargoDescription.isBlank()) {
+                    errors["cargoDescription"] = R.string.error_shipment_description_required
+                }
+                if (state.requiredVehicleType == null) {
+                    errors["requiredVehicleType"] = R.string.error_vehicle_type_required
+                }
+                val weight = state.weightKg.toDoubleOrNull()
+                if (state.weightKg.isNotBlank() && (weight == null || weight <= 0)) {
+                    errors["weightKg"] = R.string.error_invalid_weight
+                }
+            }
+            3 -> {
+                val budget = state.maxBudgetMajor.toDoubleOrNull()
+                if (state.maxBudgetMajor.isNotBlank() && (budget == null || budget <= 0)) {
+                    errors["maxBudget"] = R.string.error_invalid_budget
+                }
+            }
         }
         return errors
+    }
+
+    private fun validatePhone(value: String): Int? {
+        if (value.isBlank()) return R.string.error_phone_required
+        val normalized = value.replace(Regex("[\\s-]"), "")
+        return if (EGYPTIAN_MOBILE_REGEX.matches(normalized)) {
+            null
+        } else {
+            R.string.error_invalid_egyptian_phone
+        }
+    }
+
+    private companion object {
+        val EGYPTIAN_MOBILE_REGEX = Regex("^(\\+20|0)?1[0125]\\d{8}$")
     }
 }

@@ -79,6 +79,13 @@ sealed interface ShipmentDetailsEvent {
     data class ShowMessage(val messageResId: Int) : ShipmentDetailsEvent
 }
 
+internal fun placeBidFailureMessage(error: Throwable): Int =
+    if (error.message?.contains("active shipment", ignoreCase = true) == true) {
+        R.string.error_driver_has_active_shipment
+    } else {
+        R.string.error_place_bid
+    }
+
 @HiltViewModel
 class ShipmentDetailsViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
@@ -295,7 +302,7 @@ class ShipmentDetailsViewModel @Inject constructor(
                 .onFailure { e ->
                     if (e is CancellationException) throw e
                     _state.update { it.copy(isMutating = false) }
-                    _events.send(ShipmentDetailsEvent.ShowMessage(R.string.error_place_bid))
+                    _events.send(ShipmentDetailsEvent.ShowMessage(placeBidFailureMessage(e)))
                 }
         }
     }

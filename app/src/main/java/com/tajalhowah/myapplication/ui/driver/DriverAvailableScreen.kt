@@ -48,10 +48,7 @@ fun DriverAvailableScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = if (com.tajalhowah.myapplication.ui.components.LocaleHelper.isArabicLocale())
-                            "الحمولات المتاحة"
-                        else
-                            "Available loads",
+                        text = stringResource(R.string.available_loads_title),
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,

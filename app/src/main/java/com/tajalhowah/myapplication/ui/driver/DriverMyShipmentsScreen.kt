@@ -70,7 +70,7 @@ fun DriverMyShipmentsScreen(
                 .padding(padding),
         ) {
             Text(
-                text = if (com.tajalhowah.myapplication.ui.components.LocaleHelper.isArabicLocale()) "أحمد م." else "Ahmed M.",
+                text = stringResource(R.string.demo_driver_name),
                 modifier = Modifier.padding(horizontal = 20.dp),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,

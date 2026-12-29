@@ -170,7 +170,7 @@
     <string name="loading_help">Need help loading</string>
     <string name="unloading_help">Need help unloading</string>
     <string name="fragile_cargo">Fragile cargo</string>
-    <string name="publish_shipment_btn">Submit shipment</string>
+    <string name="publish_shipment_btn">Submit</string>
     <string name="publishing">Publishing…</string>
     <string name="nav_home">Home</string>
     <string name="nav_available">Available</string>
@@ -279,7 +279,7 @@
 <string name="error_invalid_rating">Invalid rating input</string>
 <string name="rating_submitted">Rating submitted</string>
 <string name="error_submit_rating">Could not submit rating</string>
-<string name="error_accept_offer">You have an active shipment</string>
+<string name="error_accept_offer">Could not accept this offer. The driver currently has an active shipment.</string>
 <string name="error_reject_offer">Failed to reject offer</string>
 <string name="error_place_bid">Failed to place offer</string>
 <string name="error_cancel_shipment">Failed to cancel shipment</string>
@@ -294,14 +294,18 @@
 <!-- Auth -->
 <string name="error_login_failed">Failed to sign in</string>
 <string name="error_phone_required">Phone number is required</string>
+<string name="error_invalid_egyptian_phone">Enter a valid Egyptian mobile number</string>
 <string name="error_phone_invalid">Enter a valid phone number</string>
 <string name="error_password_required">Password is required</string>
 <string name="error_password_too_short">Password must be at least 6 characters</string>
 <string name="error_name_required">Name is required</string>
 <string name="error_confirm_password_required">Confirm password is required</string>
 <string name="error_passwords_do_not_match">Passwords do not match</string>
-<string name="error_vehicle_type_required">Select vehicle type for driver</string>
+<string name="error_vehicle_type_required">Select a vehicle type</string>
 <string name="error_register_failed">Failed to create account</string>
+<string name="error_driver_has_active_shipment">You currently have an ongoing shipment</string>
+<string name="available_loads_title">Available loads</string>
+<string name="demo_driver_name">Ahmed M.</string>
 <string name="cancel_reason_customer">Cancelled by customer</string>
 <string name="driver">Driver</string>
 

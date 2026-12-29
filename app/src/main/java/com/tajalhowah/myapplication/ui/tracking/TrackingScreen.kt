@@ -88,7 +88,7 @@ fun TrackingScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .fillMaxHeight(0.5f),
+                                .fillMaxHeight(0.46f),
                         ) {
                             com.tajalhowah.myapplication.ui.map.TrackingMap(
                                 pickup = shipment.pickupLocation.point,
@@ -144,7 +144,7 @@ fun TrackingScreen(
                         shadowElevation = 8.dp,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .fillMaxHeight(0.58f)
+                            .fillMaxHeight(0.56f)
                             .align(Alignment.BottomCenter),
                     ) {
                         Column(

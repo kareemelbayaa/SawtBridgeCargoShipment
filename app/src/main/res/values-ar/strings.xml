@@ -183,7 +183,7 @@
     <string name="loading_help">تحتاج مساعدة في التحميل</string>
     <string name="unloading_help">تحتاج مساعدة في التنزيل</string>
     <string name="fragile_cargo">الشحنة قابلة للكسر</string>
-    <string name="publish_shipment_btn">إرسال الشحنة</string>
+    <string name="publish_shipment_btn">إرسال</string>
     <string name="publishing">جارٍ النشر…</string>
     <string name="nav_home">الرئيسية</string>
     <string name="nav_available">المتاحة</string>
@@ -277,7 +277,7 @@
     <string name="error_invalid_rating">قيمة التقييم غير صحيحة</string>
     <string name="rating_submitted">تم إرسال التقييم</string>
     <string name="error_submit_rating">تعذر إرسال التقييم</string>
-    <string name="error_accept_offer">تعذر قبول العرض هناك شحنة قيد التنفيذ</string>
+    <string name="error_accept_offer">تعذر قبول العرض لأن السائق لديه شحنة قيد التنفيذ حاليًا.</string>
     <string name="error_reject_offer">تعذر رفض العرض</string>
     <string name="error_place_bid">تعذر تقديم العرض</string>
     <string name="error_cancel_shipment">تعذر إلغاء الشحنة</string>
@@ -292,15 +292,19 @@
     <!-- Auth -->
     <string name="error_login_failed">فشل تسجيل الدخول</string>
     <string name="error_phone_required">رقم الهاتف مطلوب</string>
+    <string name="error_invalid_egyptian_phone">أدخل رقم هاتف محمول مصري صحيحًا</string>
     <string name="error_phone_invalid">أدخل رقم هاتف صحيحاً</string>
     <string name="error_password_required">كلمة المرور مطلوبة</string>
     <string name="error_password_too_short">يجب ألا تقل كلمة المرور عن 6 أحرف</string>
     <string name="error_name_required">الاسم مطلوب</string>
     <string name="error_confirm_password_required">تأكيد كلمة المرور مطلوب</string>
     <string name="error_passwords_do_not_match">كلمتا المرور غير متطابقتين</string>
-    <string name="error_vehicle_type_required">اختر نوع المركبة للسائق</string>
+    <string name="error_vehicle_type_required">يرجى اختيار نوع المركبة</string>
     <string name="error_register_failed">فشل إنشاء الحساب</string>
     <string name="cancel_reason_customer">إلغاء من قبل العميل</string>
+    <string name="error_driver_has_active_shipment">لديك شحنة قيد التنفيذ حاليًا</string>
+    <string name="available_loads_title">الحمولات المتاحة</string>
+    <string name="demo_driver_name">أحمد م.</string>
     <string name="driver">سائق</string>
 
     <!-- Onboarding -->

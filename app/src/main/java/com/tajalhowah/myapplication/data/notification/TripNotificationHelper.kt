@@ -1,6 +1,8 @@
 package com.tajalhowah.myapplication.data.notification
 
 import android.Manifest
+import android.media.AudioAttributes
+import android.net.Uri
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -18,7 +20,7 @@ import com.tajalhowah.myapplication.domain.model.TripNotificationPayload
 object TripNotificationHelper {
     const val EXTRA_SHIPMENT_ID = "extra_shipment_id"
     const val EXTRA_OPEN_TRACKING = "extra_open_tracking"
-    private const val CHANNEL_ID = "trip_updates"
+    private const val CHANNEL_ID = "trip_updates_v2"
 
     fun hasRuntimePermission(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
@@ -51,6 +53,7 @@ object TripNotificationHelper {
             .setContentIntent(trackingPendingIntent(context, payload.shipmentId, 0))
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setSound(soundUri(context))
             .build()
 
         return notify(context, payload.shipmentId.hashCode(), notification)
@@ -66,9 +69,13 @@ object TripNotificationHelper {
             .setContentIntent(trackingPendingIntent(context, shipmentId, 1))
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setSound(soundUri(context))
             .build()
         return notify(context, shipmentId.hashCode() + 1, notification)
     }
+
+    private fun soundUri(context: Context): Uri =
+        Uri.parse("android.resource://${context.packageName}/${R.raw.notif_truck}")
 
     private fun trackingPendingIntent(context: Context, shipmentId: String, requestOffset: Int): PendingIntent {
         val intent = Intent(context, MainActivity::class.java).apply {
@@ -95,12 +102,18 @@ object TripNotificationHelper {
     private fun createChannelIfNeeded(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(NotificationManager::class.java)
+        val audioAttributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
         manager.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ID,
                 context.getString(R.string.trip_notification_channel),
                 NotificationManager.IMPORTANCE_HIGH,
-            ),
+            ).apply {
+                setSound(soundUri(context), audioAttributes)
+            },
         )
     }
 }

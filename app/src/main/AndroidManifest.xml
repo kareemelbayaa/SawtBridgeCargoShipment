@@ -24,10 +24,6 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.SawtBridge">
 
-        <meta-data
-            android:name="com.google.firebase.messaging.default_notification_icon"
-            android:resource="@drawable/ic_stat_sawt_truck" />
-
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
