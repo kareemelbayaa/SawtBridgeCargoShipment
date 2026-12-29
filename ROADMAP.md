@@ -15,6 +15,10 @@
 
 | Commit | Summary |
 | --- | --- |
+| `0787400` | Sprint 2A audit fixes & winch flow hardening |
+| `faa4334` | Midnight Nile design system tokens & theme cleanup |
+| `48aa5e7` | Navigation simplify & archive integration |
+| `bd67701` | Localization & Arabic font typography polish |
 | `91c05a3` | Sprint 2A polish & guards: single active bid/trip enforcement in InMemoryShipmentDataSource & InMemoryWinchRepository + DoubleBookingGuardTest (58/58 tests passing), TripReceipt details & sharing, LocationPicker 1-char Egyptian autocomplete & rememberSaveable |
 | `76fa11e` | Sprint 2A initial polish commit |
 | `fbed126` | Verified build: Gradle `:app:compileDebugKotlin :app:testDebugUnitTest` passing 46/46 |
@@ -95,13 +99,40 @@
 **Exit gate:** Complete the demo journey, resolve the listed human-owned product rules, and review the backend/admin acceptance criteria before starting Sprint 2C. Do not treat demo checks as proof of production authorization or atomicity.
 
 #### Express Winch Workflow Completion (Mandatory Contract)
-- [ ] Launched ONLY from dedicated `48dp` Winch TopAppBar button in `CustomerHomeScreen` (no body card, do not reuse `CreateShipmentScreen`)
+- [x] Launched ONLY from dedicated `48dp` Winch TopAppBar button in `ShipmentsScreen` (per Navigation Simplify)
 - [ ] Single winch type `VehicleType.WINCH` ("Winch" / "ونش") — no sub-picker; re-enable `VehicleType.WINCH` in `VehicleTypePicker` for driver registration (`includeWinch = false` on Cargo create screen)
 - [ ] Repository-level filtering (`observePendingRequestsForDriver`) so ONLY `vehicleType == VehicleType.WINCH` drivers receive winch requests
 - [ ] Persisted driver decline state in `InMemoryWinchRepository`
 - [ ] Custom EGP amount bid dialog (`> 0`, no hardcoded `450 EGP`) with explicit customer approval (remove auto-accept inside `placeBid`)
 - [ ] Customer cancel allowed in `PENDING_BIDS` and `ACCEPTED` (confirmation dialog; blocked once `IN_TRANSIT`/`COMPLETED`)
 - [ ] Live customer tracking with ONLY 3 winch statuses (`ACCEPTED -> IN_TRANSIT -> COMPLETED`) + `CANCELLED`, live map, driver controls, and real-price `TripReceiptScreen` (Western digits + Done)
+
+#### Stage 2B — Wave 1C: Receipt, Keyboard, Validation & Quick Fixes
+- [ ] Fix `TripReceiptScreen` timeline line gap between Pickup and Dropoff (`IntrinsicSize.Min` / continuous connector) so wrapped addresses stay connected (D8)
+- [ ] Wire accepted bid `driverName`, `driverRating`, and `driverVehiclePlate` into `TripReceiptViewModel`/`TripReceiptScreen` (D6)
+- [ ] Add global tap-outside keyboard dismiss (`focusManager.clearFocus()`) across the app (C2)
+- [ ] Fix `CreateShipmentScreen`: rename `"Submit shipment"` -> `"Submit"`/`"إرسال"` (no clipping), `currentStep` -> `rememberSaveable`, `BackHandler` + TopAppBar back goes to previous step, strict step-by-step validation (valid Egyptian phone, non-empty addresses/cargo/vehicle, positive budget), and remove coordinate text under pickup/dropoff (C4, C5, C6, C7, C13)
+- [ ] Show themed custom Toast/Snackbar `"You currently have an ongoing shipment"` when a busy driver bids, and soften `error_accept_offer` wording for customers (D3)
+- [ ] Add custom truck notification sound in `res/raw/` bound to the trip notification channel (C11)
+- [ ] Fix `Theme.kt` Light container tokens (stop M3 lavender leak) + `LocaleHelper.isArabicLocale()`, `DriverDirectionsScreen` (`292.dp` FAB offset + square `size(22.dp)` spinner), `TrackingScreen` overlap, and inline Arabic strings in `DriverAvailableScreen`/`DriverMyShipmentsScreen`
+
+#### Stage 2B — Wave 1D: Maps, GPS & Strict Winch Routing
+- [ ] `LocationPicker`: add GPS current-location icon button (`GeocodingService.currentLocation()`), reverse-geocode pin tap straight into search box, read-only address display on `CreateShipmentScreen`, and broader Egyptian address recognition (C1, C8)
+- [ ] `DriverDirectionsScreen`: locate icon updates osmdroid truck marker to driver's live GPS (D4)
+- [ ] Google Maps handoff: `Start navigation` notifies customer + opens Google Maps turn-by-turn; `Start transit` adds `"Open directions in Google Maps"` for dropoff (D10)
+- [ ] Strict Winch routing: remove hardcoded `45000 EGP` auto-accept, persist `declineRequest`, enable `VehicleType.WINCH` at driver signup (`includeWinch`), map `ic_vehicle_winch`, and isolate feeds (Winch drivers ONLY receive winch requests; Cargo drivers ONLY receive cargo shipments) (D2, D12)
+
+#### Stage 2B — Wave 1E: Drawers, Archive, Editable Accounts & Trip Details
+- [ ] Customer Navigation Drawer (`My Shipments` start screen with amber `ic_winch_topbar`, remove Home + bottom bar + top filter tabs): Account, Archive/Previous Shipments (date, driver name/plate, **Rebook with same driver** pre-filling Create Shipment), Theme (Auto/Light/Dark), Language (C9, C10, C12, C16)
+- [ ] Driver Navigation Drawer (`My Trips` main screen, remove bottom bar): Account, Previous Trips/Archive (customer image/name, trip date) (D1, D9)
+- [ ] Editable `AccountScreen` for both roles: name, phone, and profile photo picker (D7)
+- [ ] Driver view of `ShipmentDetailsScreen`: show receiver name/phone + `Need help loading` / `Need help unloading` flags (C1, C3)
+- [ ] Accepted-bid expand animation showing driver photo + Uber-style floating plate pill (C15)
+- [ ] Auto-generate unique `UUID.randomUUID()` IDs for every customer and driver profile (D5)
+- [ ] Remove/disable seeded demo shipment and mock offer received (C14)
+
+#### Stage 2B — Wave 1F: Two-Way Mandatory Ratings
+- [ ] Hide Tracking button when `status == COMPLETED`; move rating into a mandatory dialog for BOTH Customer->Driver and Driver->Customer after completion (blocks next app open until unrated trip is rated) and compute real average rating + trip count from stored ratings (C19, C21, D11)
 
 ### Sprint 2C — Brand Lock, Typography & Supabase Setup (0/10)
 
@@ -236,7 +267,7 @@
 - **Android/backend client:** Use `supabase-kt` + Ktor OkHttp behind repository interfaces. Keep Retrofit only if a separate REST service is deliberately retained; remove placeholder `.example` configuration when selecting the production path.
 - **Operations dashboard:** Use React + TypeScript + Vite for an internal-only admin SPA with static hosting such as Cloudflare Pages. Staff authentication and RLS remain architecture-TBD; privileged actions go through checked server-side RPCs/Edge Functions. Never expose a service-role key in browser code.
 - **Maps/geocoding:** Continue OpenStreetMap/Nominatim with caching, rate limiting, and required attribution. Its public endpoints are not a production SLA; evaluate paid maps only if volume/reliability requires it.
-- **Push/diagnostics:** Firebase Cloud Messaging and Crashlytics are **Excluded / TBD — Pending Architecture Decision**. Shipment state remains authoritative in the selected PostgreSQL backend, not push payloads.
+- **Push/diagnostics:** Firebase Cloud Messaging and Crashlytics are **Excluded / TBD — Pending Architecture Decision**. Shipment state remains authoritative in the selected PostgreSQL backend, not push payloads. Cross-device **bid received (with inline Accept/Reject)** and **offer accepted** push notifications (C17, C18, C20) remain parked until backend + push provider (Firebase/FCM vs. alternative) is approved.
 - **Testing:** Android JUnit/Compose tests, local Supabase migrations/RLS tests (for example pgTAP), dashboard typecheck/lint/unit tests, and real-device end-to-end checks.
 - **Alternatives:** Firebase push/auth/diagnostics remain excluded until architecture approval; Firestore is a weaker fit for relational bid assignment and PostGIS. A separate hosted Postgres may have a free tier, but auth, realtime, storage, and privileged functions must then be assembled and secured separately. Prefer the simplest system that satisfies current workflows.
 
