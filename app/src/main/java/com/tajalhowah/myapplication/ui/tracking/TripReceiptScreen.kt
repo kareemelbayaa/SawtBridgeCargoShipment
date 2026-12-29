@@ -86,8 +86,20 @@ fun TripReceiptScreen(
     }
 
     val cargoDesc = state.shipment?.cargoDescription ?: stringResource(R.string.trip_receipt_winch_service)
-    val driverId = state.shipment?.assignedDriverId ?: state.winchRequest?.assignedDriverId ?: "—"
-    val vehicleId = state.shipment?.assignedVehicleId ?: "—"
+    val driverDisplay = state.acceptedBid?.let { bid ->
+        bid.driverName?.takeIf { it.isNotBlank() }?.let { name ->
+            bid.driverRating?.let { rating ->
+                "$name · ★ ${"%.1f".format(Locale.US, rating)}"
+            } ?: name
+        }
+    } ?: state.shipment?.assignedDriverId ?: state.winchRequest?.assignedDriverId ?: "—"
+    val driverVehiclePlate = state.acceptedBid?.driverVehiclePlate?.takeIf { it.isNotBlank() }
+    val driverVehicleLabel = if (driverVehiclePlate != null) {
+        stringResource(R.string.trip_receipt_vehicle_plate)
+    } else {
+        stringResource(R.string.trip_receipt_vehicle_id_label)
+    }
+    val driverVehicleDisplay = driverVehiclePlate ?: state.shipment?.assignedVehicleId ?: "—"
 
     val pickupAddress = state.shipment?.pickupLocation?.point?.addressLabel ?: state.winchRequest?.pickupLocation?.point?.addressLabel ?: "—"
     val dropoffAddress = state.shipment?.dropoffLocation?.point?.addressLabel ?: state.winchRequest?.dropoffLocation?.point?.addressLabel ?: "—"
@@ -100,6 +112,7 @@ fun TripReceiptScreen(
     }
 
     val copiedMsg = stringResource(R.string.trip_receipt_id_copied)
+    val shareFormat = stringResource(R.string.trip_receipt_share_format)
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -270,17 +283,20 @@ fun TripReceiptScreen(
                         // 3. Aligned timeline (Pickup & Dropoff)
                         Column(
                             modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
                             // Pickup row
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(IntrinsicSize.Min),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalAlignment = Alignment.Top,
                             ) {
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
-                                    modifier = Modifier.width(16.dp),
+                                    modifier = Modifier
+                                        .width(16.dp)
+                                        .fillMaxHeight(),
                                 ) {
                                     Spacer(Modifier.height(4.dp))
                                     Surface(
@@ -292,11 +308,15 @@ fun TripReceiptScreen(
                                     Box(
                                         modifier = Modifier
                                             .width(2.dp)
-                                            .height(40.dp)
+                                            .weight(1f)
                                             .background(outlineColor),
                                     )
                                 }
-                                Column(modifier = Modifier.weight(1f)) {
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(bottom = 16.dp),
+                                ) {
                                     Text(
                                         text = stringResource(R.string.trip_receipt_pickup),
                                         style = MaterialTheme.typography.labelSmall,
@@ -410,7 +430,7 @@ fun TripReceiptScreen(
                                 )
                                 Spacer(Modifier.height(2.dp))
                                 Text(
-                                    text = driverId,
+                                    text = driverDisplay,
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onSurface,
@@ -419,13 +439,13 @@ fun TripReceiptScreen(
 
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 Text(
-                                    text = stringResource(R.string.trip_receipt_vehicle_id_label),
+                                    text = driverVehicleLabel,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 Spacer(Modifier.height(2.dp))
                                 Text(
-                                    text = vehicleId,
+                                    text = driverVehicleDisplay,
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onSurface,
@@ -485,7 +505,6 @@ fun TripReceiptScreen(
                                     }
                                     context.startActivity(Intent.createChooser(intent, null))
                                 } catch (_: Exception) {
-                                    val shareFormat = context.getString(R.string.trip_receipt_share_format)
                                     val shareText = String.format(
                                         Locale.US,
                                         shareFormat,
