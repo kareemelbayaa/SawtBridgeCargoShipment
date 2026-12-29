@@ -6,9 +6,9 @@
 - **Package ID:** `com.tajalhowah.myapplication` *(unchanged for now)*.
 - **Working Slogan:** EN: `Ship smarter. Arrive faster.` | AR: `اشحن أذكى. اوصل أسرع.`
 - **Backend Direction:** PostgreSQL + PostGIS (RLS, private storage, Realtime, Edge Functions / server-side RPCs). **Firebase, FCM, `google-services.json`, Crashlytics, and Supabase Auth remain Excluded / TBD — Pending Architecture Decision.**
-- **Latest verified commit:** `e050c71` on `feature/sprint-2b-customer-driver-refinements`; Gradle `:app:compileDebugKotlin :app:testDebugUnitTest` passing 59/59.
-- **Active Sprint:** `Sprint 2B — Customer & Driver Refinements (Wave 1C in progress)`
-- **Active Phase:** `Phase 2B — Wave 1C`
+- **Latest verified commit:** `edc5c94` on `feature/sprint-2b-customer-driver-refinements`; Gradle `:app:testDebugUnitTest :app:compileDebugKotlin` passing 64/64.
+- **Active Sprint:** `Sprint 2B — Customer & Driver Refinements (Wave 1C complete)`
+- **Active Phase:** `Phase 2B — Wave 1C complete`
 
 ---
 
@@ -16,6 +16,7 @@
 
 | Commit | Real Verified Summary |
 | --- | --- |
+| `edc5c94` | Complete Wave 1C: keyboard dismissal, shipment wizard validation, busy-driver message, truck notification WAV, theme/tracking polish, EN/AR parity, 64/64 tests passing |
 | `e050c71` | Wave 1C-1: TripReceiptScreen continuous timeline connector (`IntrinsicSize.Min`, D8), load real `driverName`/`driverRating`/`driverVehiclePlate` from accepted `Bid` via `BidRepository` (D6), + unit test (59/59 passing) |
 | `63072be` | docs: add Stage 2B Customer & Driver refinement waves (1C–1F) to `ROADMAP.md` |
 | `0787400` | fix: update `TripReceiptScreen` to customer receipt (paid by customer), app logo icon, and uncropped bitmap sharing + EN/AR strings |
@@ -47,7 +48,7 @@
 | **Phase 2A** | Structural Fixes & Security Hardening | **13/14** (device PR smoke test left) |
 | **Wave 1A** | P0 Core Stability Fixes | **7/7 ✅ Complete** |
 | **Wave 1B** | P0 Real-Device Bugs & Receipt Ticket | **4/4 ✅ Complete** |
-| **Phase 2B — Wave 1C** | Receipt Line/Driver, Keyboard, Form Validation & Quick UI Fixes | **0/7** *(Next)* |
+| **Phase 2B — Wave 1C** | Receipt Line/Driver, Keyboard, Form Validation & Quick UI Fixes | **7/7 ✅ Complete** |
 | **Phase 2B — Wave 1D** | Maps, GPS, Google Maps Handoff & Strict Winch Routing | **0/4** |
 | **Phase 2B — Wave 1E** | Drawers, Archive, Editable Accounts & Trip Details | **0/7** |
 | **Phase 2B — Wave 1F** | Two-Way Mandatory Ratings & Real Averages | **0/2** |
@@ -107,14 +108,14 @@
 ## Phase 2B — Customer & Driver Refinements (Pre-Backend)
 > Execute on branch **`feature/sprint-2b-customer-driver-refinements`** (cut from `63072be`). Item codes (`C#` = Customer, `D#` = Driver) map 1:1 to your requested Stage 2B edits.
 
-### Wave 1C — Receipt, Keyboard, Validation & Quick Fixes (0/7)
+### Wave 1C — Receipt, Keyboard, Validation & Quick Fixes (7/7 ✅)
 - [x] **Receipt timeline connector (D8):** Replace fixed `height(40.dp)` line in `TripReceiptScreen.kt:292-297` with `IntrinsicSize.Min` + `fillMaxHeight()` so wrapped pickup/dropoff addresses stay connected (e050c71)
 - [x] **Receipt real driver & plate (D6):** Inject `domain.repository.BidRepository` into `TripReceiptViewModel` to display `acceptedBid.driverName`, `driverRating`, and `driverVehiclePlate` instead of raw `assignedDriverId` (+ update `TripReceiptViewModelTest`) (e050c71)
-- [ ] **Global keyboard dismiss (C2):** Tap outside any text field clears focus and hides the soft keyboard across the app (`focusManager.clearFocus()`)
-- [ ] **Create Shipment wizard fixes (C4, C5, C6, C7, C13):** Rename `"Submit shipment"` → `"Submit"` / `"إرسال"` (no clipping), change `currentStep` to `rememberSaveable`, add `BackHandler` + TopAppBar back goes to previous step, validate mandatory fields & Egyptian phone (`01[0125]\d{8}`) before advancing steps or clicking step tabs, remove coordinates below pickup/dropoff
-- [ ] **Busy-driver custom Toast & accept error copy (D3):** Show themed Toast/Snackbar `"You currently have an ongoing shipment"` / `"لديك شحنة قيد التنفيذ حاليًا"` when a busy driver tries to bid; soften `error_accept_offer` wording for customers (`strings.xml:282`, `values-ar:280`)
-- [ ] **Truck notification sound (C11):** Add `res/raw/notif_truck` sound asset and bind to the trip notification channel (local)
-- [ ] **Audit polish bundle:** Fix `Theme.kt:37-61` (`LightColorScheme` missing containers causing M3 purple leaks + `LocaleHelper.isArabicLocale()`), `DriverDirectionsScreen.kt:168,313-317` (anchor recenter above sheet instead of `292.dp` + square `Modifier.size(22.dp)` spinner), `TrackingScreen.kt:91,147` (`0.5f`/`0.58f` overlap), inline Arabic strings in `DriverAvailableScreen.kt:51` & `DriverMyShipmentsScreen.kt:73`, and remove/document stale `AndroidManifest.xml:28` FCM meta-data
+- [x] **Global keyboard dismiss (C2):** Tap outside any text field clears focus and hides the soft keyboard across the app (`focusManager.clearFocus()`) (edc5c94)
+- [x] **Create Shipment wizard fixes (C4, C5, C6, C7, C13):** Rename `"Submit shipment"` → `"Submit"` / `"إرسال"` (no clipping), change `currentStep` to `rememberSaveable`, add `BackHandler` + TopAppBar back goes to previous step, validate mandatory fields & Egyptian phone (`01[0125]\d{8}`) before advancing steps or clicking step tabs, remove coordinates below pickup/dropoff (edc5c94)
+- [x] **Busy-driver custom Toast & accept error copy (D3):** Show themed Toast/Snackbar `"You currently have an ongoing shipment"` / `"لديك شحنة قيد التنفيذ حاليًا"` when a busy driver tries to bid; soften `error_accept_offer` wording for customers (`strings.xml:282`, `values-ar:280`) (edc5c94)
+- [x] **Truck notification sound (C11):** Add `res/raw/notif_truck` sound asset and bind to the trip notification channel (local) (edc5c94)
+- [x] **Audit polish bundle:** Fix `Theme.kt:37-61` (`LightColorScheme` missing containers causing M3 purple leaks + `LocaleHelper.isArabicLocale()`), `DriverDirectionsScreen.kt:168,313-317` (anchor recenter above sheet instead of `292.dp` + square `Modifier.size(22.dp)` spinner), `TrackingScreen.kt:91,147` (`0.5f`/`0.58f` overlap), inline Arabic strings in `DriverAvailableScreen.kt:51` & `DriverMyShipmentsScreen.kt:73`, and remove/document stale `AndroidManifest.xml:28` FCM meta-data (edc5c94)
 
 ### Wave 1D — Maps, GPS & Strict Winch Routing (0/4)
 - [ ] **Location Picker GPS + Reverse Geocode (C1, C8):** Add GPS current-location icon button (`GeocodingService.currentLocation()`), reverse-geocode map pin tap directly into the search field, broaden Egyptian address recognition, and make `CreateShipmentScreen` pickup/dropoff read-only fields populated from the picker
