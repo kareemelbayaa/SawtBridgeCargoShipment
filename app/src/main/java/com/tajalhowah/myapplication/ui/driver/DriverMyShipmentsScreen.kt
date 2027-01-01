@@ -107,7 +107,11 @@ fun DriverMyShipmentsScreen(
             }
 
             winchRequests
-                .filter { it.status == WinchStatus.ACCEPTED || it.status == WinchStatus.IN_TRANSIT }
+                .filter {
+                    it.status == WinchStatus.ACCEPTED ||
+                        it.status == WinchStatus.IN_TRANSIT ||
+                        it.status == WinchStatus.RESCUED
+                }
                 .forEach { request ->
                     Card(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
@@ -158,16 +162,22 @@ fun DriverMyShipmentsScreen(
                                     )
                                 }
                             }
-                            if (request.status == WinchStatus.ACCEPTED) {
-                                Button(
+                            when (request.status) {
+                                WinchStatus.ACCEPTED -> Button(
                                     onClick = { winchViewModel.start(request.id) },
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(14.dp),
                                 ) {
                                     Text(stringResource(R.string.winch_start_trip))
                                 }
-                            } else {
-                                Button(
+                                WinchStatus.IN_TRANSIT -> Button(
+                                    onClick = { winchViewModel.markRescued(request.id) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(14.dp),
+                                ) {
+                                    Text(stringResource(R.string.winch_rescued))
+                                }
+                                WinchStatus.RESCUED -> Button(
                                     onClick = {
                                         winchViewModel.complete(request.id)
                                         onOpenWinchReceipt(request.id)
@@ -175,8 +185,9 @@ fun DriverMyShipmentsScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(14.dp),
                                 ) {
-                                    Text(stringResource(R.string.winch_complete_trip))
+                                    Text(stringResource(R.string.winch_reached_destination))
                                 }
+                                else -> Unit
                             }
                             OutlinedButton(
                                 onClick = { onOpenWinchDirections(request.id) },

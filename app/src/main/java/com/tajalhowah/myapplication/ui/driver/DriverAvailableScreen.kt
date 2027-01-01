@@ -38,6 +38,7 @@ fun DriverAvailableScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val winchViewModel: WinchAvailableViewModel = hiltViewModel()
     val winchRequests by winchViewModel.requests.collectAsStateWithLifecycle(initialValue = emptyList())
+    val winchBidFailed by winchViewModel.bidFailed.collectAsStateWithLifecycle()
 
     LaunchedEffect(state.isLoading) {
         if (!state.isLoading) onInitialDataReady()
@@ -82,11 +83,21 @@ fun DriverAvailableScreen(
                         contentPadding = PaddingValues(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        items(winchRequests, key = { "winch-${it.id}" }) { request ->
+                        if (winchBidFailed) {
+                            item(key = "winch-bid-error") {
+                                Text(
+                                    text = stringResource(R.string.winch_action_failed),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            }
+                        }
+                        items(winchRequests, key = { "winch-${it.request.id}" }) { item ->
                             WinchAvailableCard(
-                                request = request,
-                                onPlaceBid = { amount -> winchViewModel.placeBid(request.id, amount) },
-                                onDecline = { winchViewModel.decline(request.id) },
+                                request = item.request,
+                                myBid = item.myBid,
+                                onPlaceBid = { amount -> winchViewModel.placeBid(item.request.id, amount) },
+                                onDecline = { winchViewModel.decline(item.request.id) },
                             )
                         }
                         items(state.shipments, key = { it.id }) { shipment ->

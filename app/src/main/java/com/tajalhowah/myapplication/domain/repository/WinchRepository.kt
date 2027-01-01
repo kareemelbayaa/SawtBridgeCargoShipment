@@ -1,5 +1,6 @@
 package com.tajalhowah.myapplication.domain.repository
 
+import com.tajalhowah.myapplication.domain.model.IncomingWinchOffer
 import com.tajalhowah.myapplication.domain.model.WinchBid
 import com.tajalhowah.myapplication.domain.model.WinchRequest
 import com.tajalhowah.myapplication.domain.model.WinchStatus
@@ -12,6 +13,8 @@ interface WinchRepository {
     fun observePendingRequestsForDriver(driverId: String): Flow<List<WinchRequest>>
     fun observeDriverRequests(driverId: String): Flow<List<WinchRequest>>
     fun observeBidsForRequest(requestId: String): Flow<List<WinchBid>>
+    fun observeDriverBidForRequest(requestId: String, driverId: String): Flow<WinchBid?>
+    fun observeIncomingPendingBids(customerId: String): Flow<List<IncomingWinchOffer>>
 
     suspend fun createRequest(request: WinchRequest): Result<WinchRequest>
     suspend fun placeBid(bid: WinchBid): Result<WinchBid>

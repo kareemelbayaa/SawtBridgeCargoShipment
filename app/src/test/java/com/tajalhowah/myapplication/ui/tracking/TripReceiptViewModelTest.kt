@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.tajalhowah.myapplication.domain.model.Bid
 import com.tajalhowah.myapplication.domain.model.DriverLocation
 import com.tajalhowah.myapplication.domain.model.GeoPoint
+import com.tajalhowah.myapplication.domain.model.IncomingWinchOffer
 import com.tajalhowah.myapplication.domain.model.Money
 import com.tajalhowah.myapplication.domain.model.Shipment
 import com.tajalhowah.myapplication.domain.model.ShipmentLocation
@@ -194,6 +195,13 @@ class TripReceiptViewModelTest {
                 flowOf<List<WinchRequest>>(emptyList())
             override fun observeBidsForRequest(requestId: String): Flow<List<WinchBid>> =
                 flowOf<List<WinchBid>>(emptyList())
+            override fun observeDriverBidForRequest(
+                requestId: String,
+                driverId: String,
+            ): Flow<WinchBid?> = flowOf<WinchBid?>(null)
+            override fun observeIncomingPendingBids(
+                customerId: String,
+            ): Flow<List<IncomingWinchOffer>> = flowOf<List<IncomingWinchOffer>>(emptyList())
             override suspend fun createRequest(request: WinchRequest): Result<WinchRequest> =
                 Result.failure(IllegalStateException("not used"))
             override suspend fun placeBid(bid: WinchBid): Result<WinchBid> =

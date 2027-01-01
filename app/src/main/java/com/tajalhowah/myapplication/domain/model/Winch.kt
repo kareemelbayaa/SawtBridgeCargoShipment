@@ -6,6 +6,7 @@ enum class WinchStatus(val labelAr: String, val labelEn: String) {
     PENDING_BIDS("بانتظار العروض", "Pending bids"),
     ACCEPTED("تم القبول", "Accepted"),
     IN_TRANSIT("في الطريق", "In transit"),
+    RESCUED("تم الإنقاذ", "Rescued"),
     COMPLETED("مكتمل", "Completed"),
     CANCELLED("ملغي", "Cancelled");
 
@@ -34,4 +35,11 @@ data class WinchBid(
     val driverId: String,
     val amount: Money,
     val createdAtEpochMs: Long,
+    val status: BidStatus = BidStatus.PENDING,
+    val updatedAtEpochMs: Long = createdAtEpochMs,
+)
+
+data class IncomingWinchOffer(
+    val request: WinchRequest,
+    val bid: WinchBid,
 )

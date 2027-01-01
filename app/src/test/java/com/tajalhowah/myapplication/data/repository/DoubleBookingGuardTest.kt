@@ -172,10 +172,18 @@ class DoubleBookingGuardTest {
             updatedAtEpochMs = System.currentTimeMillis(),
         )
         winchRepo.createRequest(req1)
-        val bid1 = WinchBid("wbid-1", "winch-1", "driver-a", Money(100, "EGP"), System.currentTimeMillis())
-        val bid2 = WinchBid("wbid-2", "winch-1", "driver-a", Money(90, "EGP"), System.currentTimeMillis())
-        winchRepo.placeBid(bid1)
-        winchRepo.placeBid(bid2)
+        val now = System.currentTimeMillis()
+        val bid1 = WinchBid("wbid-1", "winch-1", "driver-a", Money(100, "EGP"), now)
+        val bid2 = WinchBid("wbid-2", "winch-1", "driver-b", Money(90, "EGP"), now)
+        assertTrue(winchRepo.placeBid(bid1).isSuccess)
+
+        val duplicate = winchRepo.placeBid(
+            WinchBid("wbid-dup", "winch-1", "driver-a", Money(80, "EGP"), now),
+        )
+        assertTrue(duplicate.isFailure)
+        assertTrue(duplicate.exceptionOrNull() is IllegalStateException)
+
+        assertTrue(winchRepo.placeBid(bid2).isSuccess)
 
         val res1 = winchRepo.acceptBid("winch-1", bid1.id)
         assertTrue(res1.isSuccess)

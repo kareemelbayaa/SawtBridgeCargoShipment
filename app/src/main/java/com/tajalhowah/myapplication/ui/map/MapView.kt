@@ -152,7 +152,7 @@ fun LocationPickerMap(
 @Composable
 fun TrackingMap(
     pickup: GeoPoint,
-    dropoff: GeoPoint,
+    dropoff: GeoPoint?,
     driverPoint: GeoPoint?,
     modifier: Modifier = Modifier
         .fillMaxWidth()
@@ -160,24 +160,33 @@ fun TrackingMap(
 ) {
     val markers = buildList {
         add(MapMarker(pickup, stringResource(R.string.marker_pickup), MapMarkerKind.PICKUP))
-        add(MapMarker(dropoff, stringResource(R.string.marker_dropoff), MapMarkerKind.DROPOFF))
+        dropoff?.let { add(MapMarker(it, stringResource(R.string.marker_dropoff), MapMarkerKind.DROPOFF)) }
         driverPoint?.let { add(MapMarker(it, stringResource(R.string.marker_driver), MapMarkerKind.DRIVER)) }
     }
-    // مركز الخريطة: موقع السائق إن وُجد، وإلا منتصف المسار
-    val center = driverPoint ?: GeoPoint(
-        latitude = (pickup.latitude + dropoff.latitude) / 2.0,
-        longitude = (pickup.longitude + dropoff.longitude) / 2.0,
-    )
+    // مركز الخريطة: موقع السائق إن وُجد، وإلا منتصف المسار أو موقع الاستلام
+    val center = driverPoint ?: if (dropoff != null) {
+        GeoPoint(
+            latitude = (pickup.latitude + dropoff.latitude) / 2.0,
+            longitude = (pickup.longitude + dropoff.longitude) / 2.0,
+        )
+    } else {
+        pickup
+    }
     val zoom = when {
         driverPoint != null -> 12.0
-        else -> 10.0
+        dropoff != null -> 10.0
+        else -> 13.0
+    }
+    val routePoints = buildList {
+        add(pickup)
+        dropoff?.let { add(it) }
     }
     SawtMapView(
         state = MapState(
             center = center,
             zoom = zoom,
             markers = markers,
-            routePoints = listOf(pickup, dropoff),
+            routePoints = if (routePoints.size >= 2) routePoints else emptyList(),
             interactive = true,
         ),
         modifier = modifier,

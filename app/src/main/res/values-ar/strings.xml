@@ -381,6 +381,10 @@
     <string name="winch_view_receipt">عرض الإيصال</string>
     <string name="winch_final_price">السعر المتفق عليه</string>
     <string name="winch_action_failed">تعذر تحديث طلب الونش. حاول مرة أخرى.</string>
+    <string name="winch_rescued">تم الإنقاذ</string>
+    <string name="winch_reached_destination">تم الوصول للوجهة</string>
+    <string name="winch_incoming_offer_title">عرض ونش جديد</string>
+    <string name="winch_incoming_offer_message">السائق يقدم %1$s لموقع الاستلام %2$s</string>
     <string name="post_cargo_load">طلب نقل بضاعة</string>
     <string name="one_tap_rebook">إعادة حجز بضغطة واحدة</string>
     <string name="earnings_today">اليوم</string>

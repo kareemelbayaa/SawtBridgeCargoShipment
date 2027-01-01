@@ -1,7 +1,9 @@
 package com.tajalhowah.myapplication.ui.winch
 
+import com.tajalhowah.myapplication.data.location.GeoMath
 import com.tajalhowah.myapplication.data.repository.InMemoryWinchRepository
 import com.tajalhowah.myapplication.domain.model.AuthSession
+import com.tajalhowah.myapplication.domain.model.BidStatus
 import com.tajalhowah.myapplication.domain.model.DriverLocation
 import com.tajalhowah.myapplication.domain.model.DriverProfile
 import com.tajalhowah.myapplication.domain.model.GeoPoint
@@ -65,7 +67,7 @@ class WinchWorkflowTest {
         repository.createRequest(pendingWinchRequest("winch-1"))
 
         val winchViewModel = WinchAvailableViewModel(repository, FakeAuthRepository(winchDriverSession()))
-        assertEquals(listOf("winch-1"), winchViewModel.requests.first().map { it.id })
+        assertEquals(listOf("winch-1"), winchViewModel.requests.first().map { it.request.id })
 
         val cargoViewModel = WinchAvailableViewModel(repository, FakeAuthRepository(cargoDriverSession()))
         assertTrue(cargoViewModel.requests.first().isEmpty())
@@ -103,6 +105,17 @@ class WinchWorkflowTest {
         assertEquals(1, bids.size)
         assertEquals("driver-winch-demo", bids.single().driverId)
         assertEquals(Money.ofMajor(350.0), bids.single().amount)
+        assertEquals(BidStatus.PENDING, bids.single().status)
+        assertEquals(bids.single().createdAtEpochMs, bids.single().updatedAtEpochMs)
+
+        val ownBid = repository.observeDriverBidForRequest("winch-1", "driver-winch-demo").first()
+        assertEquals(bids.single(), ownBid)
+        assertEquals(bids.single(), viewModel.requests.first().single().myBid)
+
+        viewModel.placeBid("winch-1", 300.0)
+        assertEquals(1, repository.observeBidsForRequest("winch-1").first().size)
+        assertEquals(Money.ofMajor(350.0), repository.observeBidsForRequest("winch-1").first().single().amount)
+        assertTrue(viewModel.bidFailed.value)
 
         viewModel.placeBid("winch-1", 0.0)
         assertEquals(1, repository.observeBidsForRequest("winch-1").first().size)
@@ -114,11 +127,20 @@ class WinchWorkflowTest {
         repository.createRequest(pendingWinchRequest("winch-1"))
         val bid1 = WinchBid("bid-1", "winch-1", "driver-a", Money.ofMajor(400.0), 2L)
         val bid2 = WinchBid("bid-2", "winch-1", "driver-b", Money.ofMajor(350.0), 3L)
+        val bid3 = WinchBid("bid-3", "winch-1", "driver-c", Money.ofMajor(360.0), 4L)
         repository.placeBid(bid1)
         repository.placeBid(bid2)
+        repository.placeBid(bid3)
 
         assertTrue(repository.rejectBid("winch-1", bid2.id).isSuccess)
-        assertEquals(listOf(bid1.id), repository.observeBidsForRequest("winch-1").first().map { it.id })
+        assertEquals(WinchStatus.PENDING_BIDS, repository.observeRequest("winch-1").first()?.status)
+        val afterReject = repository.observeBidsForRequest("winch-1").first()
+        assertEquals(3, afterReject.size)
+        val rejected = afterReject.first { it.id == bid2.id }
+        assertEquals(BidStatus.REJECTED, rejected.status)
+        assertTrue(rejected.updatedAtEpochMs > rejected.createdAtEpochMs)
+        assertEquals(BidStatus.PENDING, afterReject.first { it.id == bid1.id }.status)
+        assertEquals(BidStatus.PENDING, afterReject.first { it.id == bid3.id }.status)
 
         val accepted = repository.acceptBid("winch-1", bid1.id).getOrThrow()
         assertEquals(WinchStatus.ACCEPTED, accepted.status)
@@ -126,8 +148,62 @@ class WinchWorkflowTest {
         assertEquals("driver-a", accepted.assignedDriverId)
         assertEquals(bid1.amount, accepted.finalPrice)
 
+        val finalBids = repository.observeBidsForRequest("winch-1").first().associateBy { it.id }
+        assertEquals(3, finalBids.size)
+        assertEquals(BidStatus.ACCEPTED, finalBids[bid1.id]?.status)
+        assertEquals(BidStatus.REJECTED, finalBids[bid2.id]?.status)
+        assertEquals(BidStatus.REJECTED, finalBids[bid3.id]?.status)
+        assertTrue(finalBids[bid1.id]!!.updatedAtEpochMs > finalBids[bid1.id]!!.createdAtEpochMs)
+        assertTrue(finalBids[bid3.id]!!.updatedAtEpochMs > finalBids[bid3.id]!!.createdAtEpochMs)
+
         val cancelled = repository.cancelRequest("winch-1").getOrThrow()
         assertEquals(WinchStatus.CANCELLED, cancelled.status)
+    }
+
+    @Test
+    fun `duplicate bid is blocked while pending and after rejection`() = runTest {
+        val repository = InMemoryWinchRepository()
+        repository.createRequest(pendingWinchRequest("winch-1"))
+        val bid = WinchBid("bid-1", "winch-1", "driver-a", Money.ofMajor(400.0), 2L)
+        assertTrue(repository.placeBid(bid).isSuccess)
+
+        val duplicatePending = repository.placeBid(
+            WinchBid("bid-dup-pending", "winch-1", "driver-a", Money.ofMajor(390.0), 3L),
+        )
+        assertTrue(duplicatePending.isFailure)
+        assertTrue(duplicatePending.exceptionOrNull() is IllegalStateException)
+
+        assertTrue(repository.rejectBid("winch-1", bid.id).isSuccess)
+        val rejected = repository.observeBidsForRequest("winch-1").first().single()
+        assertEquals(BidStatus.REJECTED, rejected.status)
+        assertEquals(WinchStatus.PENDING_BIDS, repository.observeRequest("winch-1").first()?.status)
+
+        val duplicateAfterReject = repository.placeBid(
+            WinchBid("bid-again", "winch-1", "driver-a", Money.ofMajor(380.0), 4L),
+        )
+        assertTrue(duplicateAfterReject.isFailure)
+        assertTrue(duplicateAfterReject.exceptionOrNull() is IllegalStateException)
+        assertEquals(1, repository.observeBidsForRequest("winch-1").first().size)
+
+        val otherDriverBid = WinchBid("bid-2", "winch-1", "driver-b", Money.ofMajor(370.0), 5L)
+        assertTrue(repository.placeBid(otherDriverBid).isSuccess)
+        assertEquals(2, repository.observeBidsForRequest("winch-1").first().size)
+    }
+
+    @Test
+    fun `incoming pending bids only include live offers for customer pending requests`() = runTest {
+        val repository = InMemoryWinchRepository()
+        repository.createRequest(pendingWinchRequest("winch-1"))
+        val rejectedBid = WinchBid("bid-1", "winch-1", "driver-a", Money.ofMajor(400.0), 2L)
+        val pendingBid = WinchBid("bid-2", "winch-1", "driver-b", Money.ofMajor(350.0), 3L)
+        repository.placeBid(rejectedBid)
+        repository.placeBid(pendingBid)
+        repository.rejectBid("winch-1", rejectedBid.id)
+
+        val offers = repository.observeIncomingPendingBids("cust-1").first()
+        assertEquals(listOf(pendingBid.id), offers.map { it.bid.id })
+        assertEquals("winch-1", offers.single().request.id)
+        assertTrue(repository.observeIncomingPendingBids("other-customer").first().isEmpty())
     }
 
     @Test
@@ -142,8 +218,81 @@ class WinchWorkflowTest {
         assertEquals(WinchStatus.CANCELLED, cancelledAccepted.status)
 
         repository.createRequest(pendingWinchRequest("winch-2"))
-        repository.updateStatus("winch-2", WinchStatus.COMPLETED)
+        val bid2 = WinchBid("bid-2", "winch-2", "driver-b", Money.ofMajor(300.0), 3L)
+        assertTrue(repository.placeBid(bid2).isSuccess)
+        assertTrue(repository.acceptBid("winch-2", bid2.id).isSuccess)
+        assertTrue(repository.updateStatus("winch-2", WinchStatus.IN_TRANSIT).isSuccess)
+        assertTrue(repository.updateStatus("winch-2", WinchStatus.RESCUED).isSuccess)
+        assertTrue(repository.updateStatus("winch-2", WinchStatus.COMPLETED).isSuccess)
         assertTrue(repository.cancelRequest("winch-2").isFailure)
+    }
+
+    @Test
+    fun `forward status transitions include rescued and invalid jumps are rejected`() = runTest {
+        val repository = InMemoryWinchRepository()
+        repository.createRequest(pendingWinchRequest("winch-1"))
+        val bid = WinchBid("bid-1", "winch-1", "driver-a", Money.ofMajor(400.0), 2L)
+        repository.placeBid(bid)
+        repository.acceptBid("winch-1", bid.id)
+
+        assertTrue(repository.updateStatus("winch-1", WinchStatus.RESCUED).isFailure)
+        assertTrue(repository.updateStatus("winch-1", WinchStatus.COMPLETED).isFailure)
+
+        val inTransit = repository.updateStatus("winch-1", WinchStatus.IN_TRANSIT).getOrThrow()
+        assertEquals(WinchStatus.IN_TRANSIT, inTransit.status)
+        assertTrue(inTransit.updatedAtEpochMs > 0L)
+
+        val rescued = repository.updateStatus("winch-1", WinchStatus.RESCUED).getOrThrow()
+        assertEquals(WinchStatus.RESCUED, rescued.status)
+
+        val completed = repository.updateStatus("winch-1", WinchStatus.COMPLETED).getOrThrow()
+        assertEquals(WinchStatus.COMPLETED, completed.status)
+
+        assertTrue(repository.updateStatus("winch-1", WinchStatus.IN_TRANSIT).isFailure)
+    }
+
+    @Test
+    fun `rescued request still blocks driver from accepting another winch`() = runTest {
+        val repository = InMemoryWinchRepository()
+        repository.createRequest(pendingWinchRequest("winch-1"))
+        val firstBid = WinchBid("bid-1", "winch-1", "driver-a", Money.ofMajor(400.0), 2L)
+        repository.placeBid(firstBid)
+        repository.acceptBid("winch-1", firstBid.id)
+        repository.updateStatus("winch-1", WinchStatus.IN_TRANSIT)
+        repository.updateStatus("winch-1", WinchStatus.RESCUED)
+
+        repository.createRequest(pendingWinchRequest("winch-2"))
+        val secondBid = WinchBid("bid-2", "winch-2", "driver-a", Money.ofMajor(350.0), 3L)
+        assertTrue(repository.placeBid(secondBid).isSuccess)
+        val secondAccept = repository.acceptBid("winch-2", secondBid.id)
+        assertTrue(secondAccept.isFailure)
+        assertTrue(secondAccept.exceptionOrNull() is IllegalStateException)
+    }
+
+    @Test
+    fun `simulated winch movement interpolates smoothly to pickup and dropoff`() {
+        val pickup = GeoPoint(30.0444, 31.2357)
+        val start = WinchSimulation.approachStart(pickup)
+        val offsetKm = GeoMath.distanceKm(start, pickup)
+        assertEquals(1.5, offsetKm, 0.05)
+
+        val approachPath = WinchSimulation.approachPath(pickup)
+        assertTrue(approachPath.size in 8..10)
+        assertEquals(pickup.latitude, approachPath.last().latitude, 0.000001)
+        assertEquals(pickup.longitude, approachPath.last().longitude, 0.000001)
+        var previousDistance = offsetKm
+        for (point in approachPath) {
+            val distance = GeoMath.distanceKm(point, pickup)
+            assertTrue(distance < previousDistance)
+            previousDistance = distance
+        }
+
+        val dropoff = GeoPoint(30.0626, 31.2497)
+        val dropoffPath = WinchSimulation.path(pickup, dropoff)
+        assertTrue(dropoffPath.size in 8..10)
+        assertEquals(dropoff.latitude, dropoffPath.last().latitude, 0.000001)
+        assertEquals(dropoff.longitude, dropoffPath.last().longitude, 0.000001)
+        assertTrue(GeoMath.distanceKm(pickup, dropoffPath.first()) < GeoMath.distanceKm(pickup, dropoff))
     }
 
     private fun pendingWinchRequest(id: String) = WinchRequest(

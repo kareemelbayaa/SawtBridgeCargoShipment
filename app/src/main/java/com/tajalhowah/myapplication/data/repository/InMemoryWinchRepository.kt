@@ -1,6 +1,8 @@
 package com.tajalhowah.myapplication.data.repository
 
+import com.tajalhowah.myapplication.domain.model.BidStatus
 import com.tajalhowah.myapplication.domain.model.DriverLocation
+import com.tajalhowah.myapplication.domain.model.IncomingWinchOffer
 import com.tajalhowah.myapplication.domain.model.WinchBid
 import com.tajalhowah.myapplication.domain.model.WinchRequest
 import com.tajalhowah.myapplication.domain.model.WinchStatus
@@ -42,12 +44,38 @@ class InMemoryWinchRepository @Inject constructor() : WinchRepository {
     override fun observeBidsForRequest(requestId: String) =
         bids.map { list -> list.filter { it.requestId == requestId }.sortedBy { it.createdAtEpochMs } }
 
+    override fun observeDriverBidForRequest(requestId: String, driverId: String): Flow<WinchBid?> =
+        bids.map { list -> list.firstOrNull { it.requestId == requestId && it.driverId == driverId } }
+
+    override fun observeIncomingPendingBids(customerId: String): Flow<List<IncomingWinchOffer>> =
+        combine(requests, bids) { requestList, bidList ->
+            val pendingRequests = requestList
+                .filter { it.customerId == customerId && it.status == WinchStatus.PENDING_BIDS }
+                .associateBy { it.id }
+            bidList
+                .filter { it.status == BidStatus.PENDING && it.requestId in pendingRequests }
+                .sortedBy { it.createdAtEpochMs }
+                .mapNotNull { bid ->
+                    pendingRequests[bid.requestId]?.let { request -> IncomingWinchOffer(request, bid) }
+                }
+        }
+
     override suspend fun createRequest(request: WinchRequest): Result<WinchRequest> {
         requests.update { it + request }
         return Result.success(request)
     }
 
     override suspend fun placeBid(bid: WinchBid): Result<WinchBid> {
+        val alreadyBid = bids.value.any {
+            it.requestId == bid.requestId && it.driverId == bid.driverId
+        }
+        if (alreadyBid) {
+            return Result.failure(
+                IllegalStateException(
+                    "Driver ${bid.driverId} already has a bid on winch request ${bid.requestId}",
+                ),
+            )
+        }
         bids.update { it + bid }
         return Result.success(bid)
     }
@@ -66,9 +94,21 @@ class InMemoryWinchRepository @Inject constructor() : WinchRepository {
         if (request.status != WinchStatus.PENDING_BIDS) {
             return Result.failure(IllegalStateException("Winch request is not accepting bid changes"))
         }
-        val bidExists = bids.value.any { it.id == bidId && it.requestId == requestId }
-        if (!bidExists) return Result.failure(IllegalArgumentException("Winch bid not found"))
-        bids.update { list -> list.filterNot { it.id == bidId && it.requestId == requestId } }
+        val bid = bids.value.firstOrNull { it.id == bidId && it.requestId == requestId }
+            ?: return Result.failure(IllegalArgumentException("Winch bid not found"))
+        if (bid.status != BidStatus.PENDING) {
+            return Result.failure(IllegalStateException("Only pending winch bids can be rejected"))
+        }
+        val now = System.currentTimeMillis()
+        bids.update { list ->
+            list.map { existing ->
+                if (existing.id == bidId && existing.requestId == requestId) {
+                    existing.copy(status = BidStatus.REJECTED, updatedAtEpochMs = now)
+                } else {
+                    existing
+                }
+            }
+        }
         return Result.success(Unit)
     }
 
@@ -94,6 +134,9 @@ class InMemoryWinchRepository @Inject constructor() : WinchRepository {
         }
         val bid = bids.value.firstOrNull { it.id == bidId && it.requestId == requestId }
             ?: return Result.failure(IllegalArgumentException("Winch bid not found"))
+        if (bid.status != BidStatus.PENDING) {
+            return Result.failure(IllegalStateException("Only pending winch bids can be accepted"))
+        }
 
         val driverHasActiveWinch = requests.value.any { r ->
             r.assignedDriverId == bid.driverId && r.id != requestId &&
@@ -103,22 +146,46 @@ class InMemoryWinchRepository @Inject constructor() : WinchRepository {
             return Result.failure(IllegalStateException("Driver already has an active winch request"))
         }
 
+        val now = System.currentTimeMillis()
         val updated = request.copy(
             status = WinchStatus.ACCEPTED,
             acceptedBidId = bidId,
             assignedDriverId = bid.driverId,
             finalPrice = bid.amount,
-            updatedAtEpochMs = System.currentTimeMillis(),
+            updatedAtEpochMs = now,
         )
         requests.update { list -> list.map { if (it.id == requestId) updated else it } }
-        bids.update { list -> list.filter { it.requestId != requestId || it.id == bidId } }
+        bids.update { list ->
+            list.map { existing ->
+                if (existing.requestId != requestId) {
+                    existing
+                } else if (existing.id == bidId) {
+                    existing.copy(status = BidStatus.ACCEPTED, updatedAtEpochMs = now)
+                } else if (existing.status == BidStatus.PENDING) {
+                    existing.copy(status = BidStatus.REJECTED, updatedAtEpochMs = now)
+                } else {
+                    existing
+                }
+            }
+        }
         return Result.success(updated)
     }
 
     override suspend fun updateStatus(requestId: String, status: WinchStatus): Result<WinchRequest> {
-        val updated = requests.value.firstOrNull { it.id == requestId }
-            ?.copy(status = status, updatedAtEpochMs = System.currentTimeMillis())
+        val request = requests.value.firstOrNull { it.id == requestId }
             ?: return Result.failure(IllegalArgumentException("Winch request not found"))
+        val allowed = when (request.status) {
+            WinchStatus.ACCEPTED -> status == WinchStatus.IN_TRANSIT
+            WinchStatus.IN_TRANSIT -> status == WinchStatus.RESCUED
+            WinchStatus.RESCUED -> status == WinchStatus.COMPLETED
+            else -> false
+        }
+        if (!allowed) {
+            return Result.failure(
+                IllegalStateException("Invalid winch status transition: ${request.status} -> $status"),
+            )
+        }
+        val updated = request.copy(status = status, updatedAtEpochMs = System.currentTimeMillis())
         requests.update { list -> list.map { if (it.id == requestId) updated else it } }
         return Result.success(updated)
     }

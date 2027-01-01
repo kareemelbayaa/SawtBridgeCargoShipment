@@ -383,6 +383,10 @@
 <string name="winch_view_receipt">View receipt</string>
 <string name="winch_final_price">Agreed price</string>
 <string name="winch_action_failed">Could not update the winch request. Try again.</string>
+<string name="winch_rescued">Rescued</string>
+<string name="winch_reached_destination">Reached destination</string>
+<string name="winch_incoming_offer_title">New winch offer</string>
+<string name="winch_incoming_offer_message">Driver offers %1$s for pickup at %2$s</string>
 <string name="post_cargo_load">Post Cargo Load</string>
 <string name="one_tap_rebook">1-Tap Rebook</string>
 <string name="earnings_today">Today</string>
