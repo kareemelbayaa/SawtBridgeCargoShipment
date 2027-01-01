@@ -72,7 +72,7 @@ enum class VehicleType(val labelAr: String, val labelEn: String) {
     FLATBED("سطح مفتوح", "Flatbed"),
     HEAVY_TRUCK("شاحنة ثقيلة", "Heavy truck"),
     TRAILER("مقطورة", "Trailer"),
-    LOWBED("لو بيد", "Lowbed"),
+    LOWBED("كساحة", "Lowbed"),
     TANKER("صهريج", "Tanker"),
     CONTAINER_TRUCK("شاحنة حاويات", "Container truck"),
     CRANE_TRUCK("شاحنة رافعة", "Crane truck"),

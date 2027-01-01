@@ -192,6 +192,8 @@ class TripReceiptViewModelTest {
                 flowOf<List<WinchRequest>>(emptyList())
             override fun observeDriverRequests(driverId: String): Flow<List<WinchRequest>> =
                 flowOf<List<WinchRequest>>(emptyList())
+            override fun observeBidsForRequest(requestId: String): Flow<List<WinchBid>> =
+                flowOf<List<WinchBid>>(emptyList())
             override suspend fun createRequest(request: WinchRequest): Result<WinchRequest> =
                 Result.failure(IllegalStateException("not used"))
             override suspend fun placeBid(bid: WinchBid): Result<WinchBid> =
@@ -200,6 +202,13 @@ class TripReceiptViewModelTest {
                 requestId: String,
                 driverId: String,
             ): Result<Unit> = Result.failure(IllegalStateException("not used"))
+            override suspend fun rejectBid(
+                requestId: String,
+                bidId: String,
+            ): Result<Unit> = Result.failure(IllegalStateException("not used"))
+            override suspend fun cancelRequest(
+                requestId: String,
+            ): Result<WinchRequest> = Result.failure(IllegalStateException("not used"))
             override suspend fun acceptBid(
                 requestId: String,
                 bidId: String,

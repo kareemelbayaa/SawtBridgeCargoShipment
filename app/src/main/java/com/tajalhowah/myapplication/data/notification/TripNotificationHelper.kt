@@ -20,7 +20,7 @@ import com.tajalhowah.myapplication.domain.model.TripNotificationPayload
 object TripNotificationHelper {
     const val EXTRA_SHIPMENT_ID = "extra_shipment_id"
     const val EXTRA_OPEN_TRACKING = "extra_open_tracking"
-    private const val CHANNEL_ID = "trip_updates_v2"
+    private const val CHANNEL_ID = "trip_updates_v3"
 
     fun hasRuntimePermission(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||

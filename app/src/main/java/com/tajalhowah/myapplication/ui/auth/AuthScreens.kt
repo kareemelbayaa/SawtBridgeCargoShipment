@@ -308,6 +308,7 @@ fun RegisterScreen(
                         VehicleTypePicker(
                             selected = form.vehicleType,
                             onSelect = viewModel::onVehicleTypeChange,
+                            includeWinch = true,
                         )
                         OutlinedTextField(
                             value = form.vehiclePlate,

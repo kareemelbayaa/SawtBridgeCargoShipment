@@ -19,6 +19,7 @@ import com.tajalhowah.myapplication.R
 import com.tajalhowah.myapplication.domain.model.DriverBadgeTier
 import com.tajalhowah.myapplication.domain.model.Shipment
 import com.tajalhowah.myapplication.domain.model.ShipmentStatus
+import com.tajalhowah.myapplication.domain.model.WinchStatus
 import com.tajalhowah.myapplication.ui.components.DriverBadgeChip
 import com.tajalhowah.myapplication.ui.components.EmptyState
 import com.tajalhowah.myapplication.ui.components.ErrorState
@@ -105,7 +106,9 @@ fun DriverMyShipmentsScreen(
                 )
             }
 
-                winchRequests.filter { it.status == com.tajalhowah.myapplication.domain.model.WinchStatus.ACCEPTED || it.status == com.tajalhowah.myapplication.domain.model.WinchStatus.IN_TRANSIT }.forEach { request ->
+            winchRequests
+                .filter { it.status == WinchStatus.ACCEPTED || it.status == WinchStatus.IN_TRANSIT }
+                .forEach { request ->
                     Card(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                         shape = RoundedCornerShape(14.dp),
@@ -115,19 +118,49 @@ fun DriverMyShipmentsScreen(
                             modifier = Modifier.fillMaxWidth().padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Text(
-                                text = "${stringResource(R.string.express_winch)} · ${request.status.label}",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.express_winch),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Text(
+                                    text = request.status.label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                            RoutePreview(
+                                pickupLabel = request.pickupLocation.point.addressLabel ?: stringResource(R.string.pickup),
+                                dropoffLabel = request.dropoffLocation?.point?.addressLabel ?: stringResource(R.string.dropoff),
                             )
-                            Text(
-                                text = request.pickupLocation.point.addressLabel ?: stringResource(R.string.pickup),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            if (request.status == com.tajalhowah.myapplication.domain.model.WinchStatus.ACCEPTED) {
+                            request.finalPrice?.let { price ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.winch_final_price),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Text(
+                                        text = Formatters.money(price),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            }
+                            if (request.status == WinchStatus.ACCEPTED) {
                                 Button(
-                                    onClick = { winchViewModel.start(request.id); onOpenWinchDirections(request.id) },
+                                    onClick = { winchViewModel.start(request.id) },
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(14.dp),
                                 ) {
@@ -135,12 +168,22 @@ fun DriverMyShipmentsScreen(
                                 }
                             } else {
                                 Button(
-                                    onClick = { winchViewModel.complete(request.id); onOpenWinchReceipt(request.id) },
+                                    onClick = {
+                                        winchViewModel.complete(request.id)
+                                        onOpenWinchReceipt(request.id)
+                                    },
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(14.dp),
                                 ) {
                                     Text(stringResource(R.string.winch_complete_trip))
                                 }
+                            }
+                            OutlinedButton(
+                                onClick = { onOpenWinchDirections(request.id) },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp),
+                            ) {
+                                Text(stringResource(R.string.live_tracking))
                             }
                         }
                     }

@@ -23,6 +23,7 @@ import javax.inject.Singleton
  * الحسابات التجريبية المزروعة:
  * - عميل: 01000000001 / 123456  (cust-demo — الشحنات التجريبية الحالية)
  * - سائق: 01000000002 / 123456  (driver-demo)
+ * - سائق ونش: 01000000003 / 123456  (driver-winch-demo — طلبات الونش فقط)
  * أي رقم هاتف مسجل عند التسجيل يُحفظ محليًا ويمكن الدخول به لاحقًا عبر إعادة تشغيل التطبيق.
  */
 @Singleton
@@ -133,36 +134,9 @@ class InMemoryAuthRepository @Inject constructor(
     }
 
     private fun seedDemoAccounts() {
-        val now = System.currentTimeMillis()
-        val demoCustomer = User(
-            id = "cust-demo",
-            name = "عميل تجريبي",
-            phone = DEMO_CUSTOMER_PHONE,
-            role = UserRole.CUSTOMER,
-            isVerified = true,
-            createdAtEpochMs = now,
-        )
-        accounts[DEMO_CUSTOMER_PHONE] = StoredAccount(demoCustomer, DEMO_PASSWORD)
-
-        val demoDriver = User(
-            id = "driver-demo",
-            name = "Ahmed M.",
-            phone = DEMO_DRIVER_PHONE,
-            role = UserRole.DRIVER,
-            isVerified = true,
-            rating = 4.8f,
-            completedShipments = 42,
-            createdAtEpochMs = now,
-        )
-        val profile = DriverProfile(
-            userId = demoDriver.id,
-            vehicleType = VehicleType.WINCH,
-            vehiclePlate = "أ ب ج 1234",
-            isAvailable = true,
-            rating = 4.8f,
-            completedShipments = 42,
-        )
-        accounts[DEMO_DRIVER_PHONE] = StoredAccount(demoDriver, DEMO_PASSWORD, profile)
+        DemoAccounts.seeds().forEach { seed ->
+            accounts[seed.phone] = StoredAccount(seed.user, seed.password, seed.driverProfile)
+        }
     }
 
     override suspend fun currentUser(): User? = sessionStore.load()?.user
@@ -251,9 +225,10 @@ class InMemoryAuthRepository @Inject constructor(
     )
 
     companion object {
-        const val DEMO_CUSTOMER_PHONE = "01000000001"
-        const val DEMO_DRIVER_PHONE = "01000000002"
-        const val DEMO_PASSWORD = "123456"
+        const val DEMO_CUSTOMER_PHONE = DemoAccounts.CUSTOMER_PHONE
+        const val DEMO_DRIVER_PHONE = DemoAccounts.DRIVER_PHONE
+        const val DEMO_WINCH_DRIVER_PHONE = DemoAccounts.WINCH_DRIVER_PHONE
+        const val DEMO_PASSWORD = DemoAccounts.PASSWORD
         private const val SIMULATED_LATENCY_MS = 350L
         private const val SESSION_TTL_MS = 30L * 24 * 60 * 60 * 1000L
     }

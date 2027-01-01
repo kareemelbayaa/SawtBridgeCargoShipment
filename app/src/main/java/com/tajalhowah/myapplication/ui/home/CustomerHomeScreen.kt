@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tajalhowah.myapplication.R
@@ -40,21 +39,6 @@ fun CustomerHomeScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.home_title), fontWeight = FontWeight.Bold) },
                 actions = {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary),
-                        modifier = Modifier.size(44.dp),
-                    ) {
-                        IconButton(onClick = onWinchClick) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_vehicle_flatbed),
-                                contentDescription = stringResource(R.string.express_winch),
-                                tint = MaterialTheme.colorScheme.tertiary,
-                                modifier = Modifier.size(26.dp),
-                            )
-                        }
-                    }
                     TextButton(onClick = onLogout) { Text(stringResource(R.string.logout)) }
                     LanguageMenu()
                 },

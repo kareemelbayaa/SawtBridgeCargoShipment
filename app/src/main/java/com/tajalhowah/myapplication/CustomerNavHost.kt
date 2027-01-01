@@ -30,6 +30,7 @@ import com.tajalhowah.myapplication.ui.map.LocationPickerScreen
 import com.tajalhowah.myapplication.ui.onboarding.OnboardingViewModel
 import com.tajalhowah.myapplication.ui.shipments.ShipmentsScreen
 import com.tajalhowah.myapplication.ui.tracking.TrackingScreen
+import com.tajalhowah.myapplication.ui.tracking.TripReceiptScreen
 import kotlinx.coroutines.launch
 import com.tajalhowah.myapplication.ui.winch.WinchRequestScreen
 import com.tajalhowah.myapplication.ui.winch.WinchRequestViewModel
@@ -92,7 +93,7 @@ fun CustomerNavHost(
                         },
                         icon = {
                             Icon(
-                                painter = painterResource(R.drawable.ic_nav_home),
+                                painter = painterResource(R.drawable.ic_stat_sawt_truck),
                                 contentDescription = null,
                                 modifier = Modifier.size(24.dp),
                                 tint = if (currentRoute == "customer/home") {
@@ -189,6 +190,7 @@ fun CustomerNavHost(
                 ShipmentsScreen(
                     onShipmentClick = { id -> navController.navigate("shipments/$id") },
                     onCreateClick = { navController.navigate("shipments/create") },
+                    onWinchClick = { navController.navigate("winch/request") },
                     onLogout = onLogout,
                 )
             }
@@ -301,8 +303,15 @@ fun CustomerNavHost(
                     onBack = { navController.popBackStack() },
                 )
             }
-            composable("winch/{requestId}/tracking") {
-                WinchTrackingScreen(onBack = { navController.popBackStack() })
+            composable("winch/{requestId}/tracking") { backStackEntry ->
+                val requestId = checkNotNull(backStackEntry.arguments?.getString("requestId"))
+                WinchTrackingScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenReceipt = { navController.navigate("winch/$requestId/receipt") },
+                )
+            }
+            composable("winch/{requestId}/receipt") {
+                TripReceiptScreen(onDone = { navController.popBackStack() })
             }
         }
     }

@@ -47,6 +47,7 @@ fun VehicleTypePicker(
     selected: VehicleType?,
     onSelect: (VehicleType?) -> Unit,
     modifier: Modifier = Modifier,
+    includeWinch: Boolean = false,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val isDark = isSystemInDarkTheme()
@@ -160,7 +161,7 @@ fun VehicleTypePicker(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         items(
-                            items = VehicleType.entries.filter { it != VehicleType.OTHER && it != VehicleType.WINCH },
+                            items = VehicleType.entries.filter { it != VehicleType.OTHER && (includeWinch || it != VehicleType.WINCH) },
                             key = { it.name },
                         ) { type ->
                             VehicleTypeGridItem(

@@ -85,7 +85,7 @@ fun DriverAvailableScreen(
                         items(winchRequests, key = { "winch-${it.id}" }) { request ->
                             WinchAvailableCard(
                                 request = request,
-                                onPlaceBid = { winchViewModel.placeBid(request.id) },
+                                onPlaceBid = { amount -> winchViewModel.placeBid(request.id, amount) },
                                 onDecline = { winchViewModel.decline(request.id) },
                             )
                         }

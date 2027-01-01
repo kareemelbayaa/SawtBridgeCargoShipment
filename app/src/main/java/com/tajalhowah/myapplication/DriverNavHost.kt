@@ -229,8 +229,12 @@ fun DriverNavHost(
                     },
                 )
             }
-            composable("winch/{requestId}/tracking") {
-                WinchTrackingScreen(onBack = { navController.popBackStack() })
+            composable("winch/{requestId}/tracking") { backStackEntry ->
+                val requestId = checkNotNull(backStackEntry.arguments?.getString("requestId"))
+                WinchTrackingScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenReceipt = { navController.navigate("winch/$requestId/receipt") },
+                )
             }
             composable("winch/{requestId}/receipt") { backStackEntry ->
                 TripReceiptScreen(

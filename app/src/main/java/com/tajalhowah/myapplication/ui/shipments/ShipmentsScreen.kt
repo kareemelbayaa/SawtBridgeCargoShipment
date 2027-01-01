@@ -42,6 +42,7 @@ fun ShipmentsScreen(
     onCreateClick: () -> Unit,
     onLogout: () -> Unit = {},
     onBack: (() -> Unit)? = null,
+    onWinchClick: (() -> Unit)? = null,
     viewModel: ShipmentsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -58,6 +59,16 @@ fun ShipmentsScreen(
                     }
                 },
                 actions = {
+                    if (onWinchClick != null) {
+                        IconButton(onClick = onWinchClick) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_winch_topbar),
+                                contentDescription = stringResource(R.string.express_winch),
+                                tint = MaterialTheme.colorScheme.tertiary,
+                                modifier = Modifier.size(28.dp),
+                            )
+                        }
+                    }
                     TextButton(onClick = onLogout) { Text(stringResource(R.string.logout)) }
                     LanguageMenu()
                 },
