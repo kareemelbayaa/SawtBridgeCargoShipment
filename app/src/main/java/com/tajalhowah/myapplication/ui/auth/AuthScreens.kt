@@ -4,6 +4,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -47,12 +49,13 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tajalhowah.myapplication.R
+import com.tajalhowah.myapplication.data.auth.DemoAccounts
 import com.tajalhowah.myapplication.domain.model.VehicleType
 import com.tajalhowah.myapplication.domain.model.label
 import com.tajalhowah.myapplication.ui.components.LanguageMenu
 import com.tajalhowah.myapplication.ui.components.VehicleTypePicker
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun LoginScreen(
     onLoginSuccess: () -> Unit,
@@ -103,14 +106,31 @@ fun LoginScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 AssistChip(
-                    onClick = { viewModel.onPhoneChange("01000000001"); viewModel.onPasswordChange("123456") },
-                    label = { Text(stringResource(R.string.demo_customer)) }
+                    onClick = {
+                        viewModel.onPhoneChange(DemoAccounts.CUSTOMER_PHONE)
+                        viewModel.onPasswordChange(DemoAccounts.PASSWORD)
+                    },
+                    label = { Text(stringResource(R.string.demo_customer)) },
                 )
                 AssistChip(
-                    onClick = { viewModel.onPhoneChange("01000000002"); viewModel.onPasswordChange("123456") },
-                    label = { Text(stringResource(R.string.demo_driver)) }
+                    onClick = {
+                        viewModel.onPhoneChange(DemoAccounts.DRIVER_PHONE)
+                        viewModel.onPasswordChange(DemoAccounts.PASSWORD)
+                    },
+                    label = { Text(stringResource(R.string.demo_driver)) },
+                )
+                AssistChip(
+                    onClick = {
+                        viewModel.onPhoneChange(DemoAccounts.WINCH_DRIVER_PHONE)
+                        viewModel.onPasswordChange(DemoAccounts.PASSWORD)
+                    },
+                    label = { Text(stringResource(R.string.demo_winch_driver)) },
                 )
             }
             Text(

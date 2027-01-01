@@ -6,7 +6,7 @@
     <string name="password_label">كلمة المرور</string>
     <string name="sign_in_button">دخول</string>
     <string name="signing_in">جارٍ الدخول…</string>
-    <string name="demo_credentials">حسابات تجريبية — عميل: 01000000001 • سائق: 01000000002 • كلمة المرور: 123456</string>
+    <string name="demo_credentials">حسابات تجريبية — عميل: 01000000001 • سائق: 01000000002 • ونش: 01000000003 • كلمة المرور: 123456</string>
     <string name="no_account">ليس لديك حساب؟</string>
     <string name="create_new_account">إنشاء حساب جديد</string>
     <string name="register_title">إنشاء حساب</string>
@@ -256,7 +256,8 @@
     <string name="error_dropoff_address_required">عنوان التسليم مطلوب</string>
     <string name="error_load_tracking">تعذر تحميل بيانات التتبع</string>
     <string name="demo_customer">عميل تجريبي</string>
-    <string name="demo_driver">سائق تجريبي</string>
+    <string name="demo_driver">سائق شحن تجريبي</string>
+    <string name="demo_winch_driver">سائق ونش تجريبي</string>
     <string name="reject_offer_confirm">رفض عرض السائق؟</string>
     <string name="bid_rejected_msg">تم رفض العرض</string>
     <string name="reject_bid">رفض العرض</string>

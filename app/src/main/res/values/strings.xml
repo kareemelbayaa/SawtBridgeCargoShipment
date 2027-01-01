@@ -6,7 +6,7 @@
     <string name="password_label">Password</string>
     <string name="sign_in_button">Sign in</string>
     <string name="signing_in">Signing in…</string>
-    <string name="demo_credentials">Demo accounts — Customer: 01000000001 • Driver: 01000000002 • Password: 123456</string>
+    <string name="demo_credentials">Demo accounts — Customer: 01000000001 • Driver: 01000000002 • Winch: 01000000003 • Password: 123456</string>
     <string name="no_account">Don\'t have an account?</string>
     <string name="create_new_account">Create new account</string>
     <string name="register_title">Create Account</string>
@@ -258,7 +258,8 @@
     <string name="error_dropoff_address_required">Dropoff address is required</string>
     <string name="error_load_tracking">Failed to load tracking details</string>
     <string name="demo_customer">Demo Customer</string>
-    <string name="demo_driver">Demo Driver</string>
+    <string name="demo_driver">Demo Cargo Driver</string>
+    <string name="demo_winch_driver">Demo Winch Driver</string>
     <string name="reject_offer_confirm">Reject this driver offer?</string>
     <string name="bid_rejected_msg">Offer rejected</string>
     <string name="reject_bid">Reject offer</string>
