@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.tajalhowah.myapplication.R
 import com.tajalhowah.myapplication.domain.model.DriverBadgeTier
 import com.tajalhowah.myapplication.domain.model.Money
@@ -96,15 +97,25 @@ fun SawtOfferDialogShell(
     errorMessage: String? = null,
     acceptButtonText: String = stringResource(R.string.accept_bid),
     rejectButtonText: String = stringResource(R.string.reject_bid),
+    isMutating: Boolean = false,
+    dismissible: Boolean = true,
     onAccept: () -> Unit,
     onReject: () -> Unit,
     customContent: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    Dialog(onDismissRequest = onDismissRequest) {
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnBackPress = dismissible,
+            dismissOnClickOutside = dismissible,
+        ),
+    ) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .wrapContentHeight(),
+                .wrapContentHeight()
+                .padding(horizontal = 20.dp),
             shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -304,21 +315,31 @@ fun SawtOfferDialogShell(
                 ) {
                     Button(
                         onClick = onAccept,
+                        enabled = !isMutating,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp),
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = accentColor),
                     ) {
-                        Text(
-                            text = acceptButtonText,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                        )
+                        if (isMutating) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                            )
+                        } else {
+                            Text(
+                                text = acceptButtonText,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
                     }
 
                     OutlinedButton(
                         onClick = onReject,
+                        enabled = !isMutating,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp),
@@ -345,7 +366,11 @@ fun WinchOfferDialog(
     pickupLabel: String,
     dropoffLabel: String,
     vehiclePlate: String? = null,
+    driverRating: Float? = null,
+    completedShipments: Int = 0,
     errorMessage: String? = null,
+    isMutating: Boolean = false,
+    dismissible: Boolean = false,
     onAccept: () -> Unit,
     onReject: () -> Unit,
     onDismissRequest: () -> Unit,
@@ -359,23 +384,77 @@ fun WinchOfferDialog(
         containerColor = containerColor,
         iconRes = R.drawable.ic_winch_topbar,
         title = stringResource(R.string.winch_incoming_offer_title),
-        subtitle = driverName,
+        subtitle = "",
         offerAmount = offerAmount,
         pickupLabel = pickupLabel,
         dropoffLabel = dropoffLabel,
         errorMessage = errorMessage,
+        acceptButtonText = stringResource(R.string.winch_accept_bid),
+        rejectButtonText = stringResource(R.string.winch_reject_bid),
+        isMutating = isMutating,
+        dismissible = dismissible,
         onAccept = onAccept,
         onReject = onReject,
-        customContent = if (!vehiclePlate.isNullOrBlank()) {
-            {
+        customContent = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                        modifier = Modifier.size(44.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_winch_topbar),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.tertiary,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        }
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = driverName,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (driverRating != null) {
+                                Text(
+                                    text = String.format(Locale.US, "%.1f ★", driverRating),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                            if (completedShipments > 0) {
+                                Text(
+                                    text = stringResource(R.string.winch_trips_count, completedShipments),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+                if (!vehiclePlate.isNullOrBlank()) {
+                    Spacer(Modifier.height(4.dp))
                     PlatePill(plateNumber = vehiclePlate)
                 }
             }
-        } else null,
+        },
     )
 }
 
@@ -393,6 +472,8 @@ fun CargoOfferDialog(
     unloadingHelp: Boolean = false,
     driverMessage: String? = null,
     errorMessage: String? = null,
+    isMutating: Boolean = false,
+    dismissible: Boolean = false,
     onAccept: () -> Unit,
     onReject: () -> Unit,
     onDismissRequest: () -> Unit,
@@ -411,6 +492,8 @@ fun CargoOfferDialog(
         pickupLabel = pickupLabel,
         dropoffLabel = dropoffLabel,
         errorMessage = errorMessage,
+        isMutating = isMutating,
+        dismissible = dismissible,
         onAccept = onAccept,
         onReject = onReject,
         customContent = {
@@ -484,6 +567,8 @@ private fun WinchOfferDialogPreview() {
             pickupLabel = "شارع الهرم، الجيزة",
             dropoffLabel = "الدائري، المعادي",
             vehiclePlate = "و ن ش 4567",
+            driverRating = 4.9f,
+            completedShipments = 180,
             onAccept = {},
             onReject = {},
             onDismissRequest = {},

@@ -413,4 +413,11 @@
     <string name="tracking_live_badge">تتبع</string>
     <string name="offer_amount_label">قيمة العرض</string>
     <string name="cargo_incoming_offer_title">عرض شحن جديد</string>
+    <string name="winch_request_badge">ونش سريع</string>
+    <string name="winch_decline_confirm_title">رفض طلب الونش؟</string>
+    <string name="winch_decline_confirm_message">سيتم إزالة هذا الطلب من قائمة العروض المتاحة لديك.</string>
+    <string name="winch_decline_confirm_action">تأكيد الرفض</string>
+    <string name="winch_trips_count">%d رحلة</string>
+    <string name="winch_active_section_title">طلب ونش نشط</string>
+    <string name="winch_offers_count">%d عروض</string>
 </resources>

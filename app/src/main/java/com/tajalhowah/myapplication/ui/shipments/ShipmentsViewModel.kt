@@ -4,9 +4,13 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tajalhowah.myapplication.R
+import com.tajalhowah.myapplication.domain.model.BidStatus
 import com.tajalhowah.myapplication.domain.model.Shipment
 import com.tajalhowah.myapplication.domain.model.ShipmentStatus
+import com.tajalhowah.myapplication.domain.model.WinchRequest
+import com.tajalhowah.myapplication.domain.model.WinchStatus
 import com.tajalhowah.myapplication.domain.repository.AuthRepository
+import com.tajalhowah.myapplication.domain.repository.WinchRepository
 import com.tajalhowah.myapplication.domain.usecase.ObserveMyShipmentsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -14,7 +18,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -44,9 +48,31 @@ private val activeStatuses = setOf(
 private val doneStatuses = setOf(ShipmentStatus.DELIVERED, ShipmentStatus.COMPLETED)
 private val cancelledStatuses = setOf(ShipmentStatus.CANCELLED, ShipmentStatus.FAILED, ShipmentStatus.DISPUTED)
 
+sealed interface CustomerActivityItem {
+    val createdAtEpochMs: Long
+    val isActive: Boolean
+    val uniqueKey: String
+
+    data class Cargo(val shipment: Shipment) : CustomerActivityItem {
+        override val createdAtEpochMs: Long = shipment.createdAtEpochMs
+        override val isActive: Boolean = shipment.status in activeStatuses
+        override val uniqueKey: String = "cargo-${shipment.id}"
+    }
+
+    data class Winch(val request: WinchRequest, val pendingBidCount: Int) : CustomerActivityItem {
+        override val createdAtEpochMs: Long = request.createdAtEpochMs
+        override val isActive: Boolean = request.status in setOf(
+            WinchStatus.PENDING_BIDS, WinchStatus.ACCEPTED, WinchStatus.IN_TRANSIT, WinchStatus.RESCUED
+        )
+        override val uniqueKey: String = "winch-${request.id}"
+    }
+}
+
 data class ShipmentsUiState(
     val isLoading: Boolean = true,
     val shipments: List<Shipment> = emptyList(),
+    val winchRequests: List<WinchRequest> = emptyList(),
+    val pendingWinchBidCounts: Map<String, Int> = emptyMap(),
     @StringRes val errorMessage: Int? = null,
     val selectedFilter: ShipmentFilter = ShipmentFilter.ALL,
 ) {
@@ -57,11 +83,34 @@ data class ShipmentsUiState(
             ShipmentFilter.DONE -> shipments.filter { it.status in doneStatuses }
             ShipmentFilter.CANCELLED -> shipments.filter { it.status in cancelledStatuses }
         }
+
+    val unifiedItems: List<CustomerActivityItem>
+        get() {
+            val cargoFiltered = when (selectedFilter) {
+                ShipmentFilter.ALL -> shipments
+                ShipmentFilter.ACTIVE -> shipments.filter { it.status in activeStatuses }
+                ShipmentFilter.DONE -> shipments.filter { it.status in doneStatuses }
+                ShipmentFilter.CANCELLED -> shipments.filter { it.status in cancelledStatuses }
+            }.map { CustomerActivityItem.Cargo(it) }
+
+            val winchFiltered = when (selectedFilter) {
+                ShipmentFilter.ALL -> winchRequests
+                ShipmentFilter.ACTIVE -> winchRequests.filter { it.status in setOf(WinchStatus.PENDING_BIDS, WinchStatus.ACCEPTED, WinchStatus.IN_TRANSIT, WinchStatus.RESCUED) }
+                ShipmentFilter.DONE -> winchRequests.filter { it.status == WinchStatus.COMPLETED }
+                ShipmentFilter.CANCELLED -> winchRequests.filter { it.status == WinchStatus.CANCELLED }
+            }.map { CustomerActivityItem.Winch(it, pendingWinchBidCounts[it.id] ?: 0) }
+
+            return (cargoFiltered + winchFiltered).sortedWith(
+                compareByDescending<CustomerActivityItem> { it.isActive }
+                    .thenByDescending { it.createdAtEpochMs }
+            )
+        }
 }
 
 @HiltViewModel
 class ShipmentsViewModel @Inject constructor(
     private val observeMyShipments: ObserveMyShipmentsUseCase,
+    private val winchRepository: WinchRepository,
     private val authRepository: AuthRepository,
 ) : ViewModel() {
 
@@ -88,32 +137,42 @@ class ShipmentsViewModel @Inject constructor(
                     val customerId = session?.userId
                     if (customerId == null) {
                         _state.update {
-                            it.copy(isLoading = false, shipments = emptyList(), errorMessage = null)
+                            it.copy(isLoading = false, shipments = emptyList(), winchRequests = emptyList(), pendingWinchBidCounts = emptyMap(), errorMessage = null)
                         }
-                        return@flatMapLatest flowOf(Result.success(emptyList<Shipment>()))
+                        return@flatMapLatest flowOf(Triple(emptyList<Shipment>(), emptyList<WinchRequest>(), emptyMap<String, Int>()))
                     }
-                    flow {
-                        try {
-                            emitAll(
-                                observeMyShipments(customerId)
-                                    .map { Result.success(it) }
-                            )
-                        } catch (e: Throwable) {
-                            if (e is CancellationException) throw e
-                            emit(Result.failure(e))
+                    combine(
+                        observeMyShipments(customerId),
+                        winchRepository.observeCustomerRequests(customerId),
+                    ) { shipments, requests ->
+                        Triple(shipments, requests, requests.filter { it.status == WinchStatus.PENDING_BIDS })
+                    }.flatMapLatest { (shipments, requests, pendingReqs) ->
+                        if (pendingReqs.isEmpty()) {
+                            flowOf(Triple(shipments, requests, emptyMap<String, Int>()))
+                        } else {
+                            combine(
+                                pendingReqs.map { req ->
+                                    winchRepository.observeBidsForRequest(req.id).map { bids ->
+                                        req.id to bids.count { it.status == BidStatus.PENDING }
+                                    }
+                                }
+                            ) { countsArray ->
+                                Triple(shipments, requests, countsArray.toMap())
+                            }
                         }
                     }
                 }
-                .collect { result ->
-                val shipments = result.getOrNull() ?: emptyList()
-                _state.update {
-                    it.copy(
-                        isLoading = false,
-                        shipments = shipments.sortedByDescending { s -> s.createdAtEpochMs },
-                        errorMessage = if (result.isFailure) R.string.error_load_shipments else null,
-                    )
+                .collect { (shipments, requests, bidCounts) ->
+                    _state.update {
+                        it.copy(
+                            isLoading = false,
+                            shipments = shipments,
+                            winchRequests = requests,
+                            pendingWinchBidCounts = bidCounts,
+                            errorMessage = null,
+                        )
+                    }
                 }
-            }
         }
     }
 }

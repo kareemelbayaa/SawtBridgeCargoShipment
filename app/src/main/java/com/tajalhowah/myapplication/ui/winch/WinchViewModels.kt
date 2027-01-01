@@ -120,6 +120,8 @@ class WinchAvailableViewModel @Inject constructor(
             val driverId = session?.user?.id ?: return@launch
             if (session.driverProfile?.vehicleType != VehicleType.WINCH) return@launch
             val now = System.currentTimeMillis()
+            val user = session.user
+            val profile = session.driverProfile
             val bid = WinchBid(
                 id = "bid-$requestId-$now",
                 requestId = requestId,
@@ -128,6 +130,10 @@ class WinchAvailableViewModel @Inject constructor(
                 createdAtEpochMs = now,
                 status = BidStatus.PENDING,
                 updatedAtEpochMs = now,
+                driverName = user.name,
+                driverRating = profile?.rating ?: user.rating,
+                driverCompletedShipments = profile?.completedShipments ?: user.completedShipments,
+                driverVehiclePlate = profile?.vehiclePlate,
             )
             val result = try {
                 repository.placeBid(bid)
@@ -371,6 +377,43 @@ class WinchTrackingViewModel @Inject constructor(
             }
             localState.update {
                 it.copy(isMutating = false, actionFailed = result.isFailure)
+            }
+        }
+    }
+}
+
+@HiltViewModel
+class CustomerActiveWinchViewModel @Inject constructor(
+    private val winchRepository: WinchRepository,
+    private val authRepository: AuthRepository,
+) : ViewModel() {
+    private val _state = MutableStateFlow<List<Pair<WinchRequest, Int>>>(emptyList())
+    val state: StateFlow<List<Pair<WinchRequest, Int>>> = _state.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            authRepository.session.flatMapLatest { session ->
+                val customerId = session?.userId
+                if (customerId == null) {
+                    flowOf(emptyList())
+                } else {
+                    winchRepository.observeCustomerRequests(customerId)
+                }
+            }.flatMapLatest { requests ->
+                val active = requests.filter { it.status in setOf(WinchStatus.PENDING_BIDS, WinchStatus.ACCEPTED, WinchStatus.IN_TRANSIT, WinchStatus.RESCUED) }
+                if (active.isEmpty()) {
+                    flowOf(emptyList())
+                } else {
+                    combine(
+                        active.map { req ->
+                            winchRepository.observeBidsForRequest(req.id).map { bids ->
+                                req to bids.count { it.status == BidStatus.PENDING }
+                            }
+                        }
+                    ) { pairs -> pairs.toList() }
+                }
+            }.collect { pairs ->
+                _state.value = pairs
             }
         }
     }

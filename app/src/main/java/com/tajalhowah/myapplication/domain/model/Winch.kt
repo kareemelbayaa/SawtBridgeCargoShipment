@@ -37,6 +37,10 @@ data class WinchBid(
     val createdAtEpochMs: Long,
     val status: BidStatus = BidStatus.PENDING,
     val updatedAtEpochMs: Long = createdAtEpochMs,
+    val driverName: String? = null,
+    val driverRating: Float? = null,
+    val driverCompletedShipments: Int = 0,
+    val driverVehiclePlate: String? = null,
 )
 
 data class IncomingWinchOffer(

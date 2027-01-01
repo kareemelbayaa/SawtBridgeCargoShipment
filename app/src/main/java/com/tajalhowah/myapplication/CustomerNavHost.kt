@@ -32,8 +32,9 @@ import com.tajalhowah.myapplication.ui.shipments.ShipmentsScreen
 import com.tajalhowah.myapplication.ui.tracking.TrackingScreen
 import com.tajalhowah.myapplication.ui.tracking.TripReceiptScreen
 import kotlinx.coroutines.launch
+import com.tajalhowah.myapplication.domain.model.WinchStatus
 import com.tajalhowah.myapplication.ui.winch.CustomerWinchOffersViewModel
-import com.tajalhowah.myapplication.ui.winch.WinchOfferDialog
+import com.tajalhowah.myapplication.ui.components.WinchOfferDialog
 import com.tajalhowah.myapplication.ui.winch.WinchRequestScreen
 import com.tajalhowah.myapplication.ui.winch.WinchRequestViewModel
 import com.tajalhowah.myapplication.ui.winch.WinchTrackingScreen
@@ -195,6 +196,9 @@ fun CustomerNavHost(
                     onCreateShipmentClick = { navController.navigate("shipments/create") },
                     onViewShipmentsClick = { navController.navigate("customer/shipments") },
                     onWinchClick = { navController.navigate("winch/request") },
+                    onWinchRequestClick = { id, status ->
+                        navController.navigate(if (status == WinchStatus.COMPLETED) "winch/$id/receipt" else "winch/$id/tracking")
+                    },
                     onLogout = onLogout,
                 )
             }
@@ -203,6 +207,9 @@ fun CustomerNavHost(
                     onShipmentClick = { id -> navController.navigate("shipments/$id") },
                     onCreateClick = { navController.navigate("shipments/create") },
                     onWinchClick = { navController.navigate("winch/request") },
+                    onWinchRequestClick = { id, status ->
+                        navController.navigate(if (status == WinchStatus.COMPLETED) "winch/$id/receipt" else "winch/$id/tracking")
+                    },
                     onLogout = onLogout,
                 )
             }
@@ -330,11 +337,19 @@ fun CustomerNavHost(
 
     offersState.offer?.let { offer ->
         WinchOfferDialog(
-            offer = offer,
+            driverName = offer.bid.driverName ?: stringResource(R.string.driver),
+            offerAmount = offer.bid.amount,
+            pickupLabel = offer.request.pickupLocation.point.addressLabel ?: stringResource(R.string.pickup),
+            dropoffLabel = offer.request.dropoffLocation?.point?.addressLabel ?: stringResource(R.string.dropoff),
+            vehiclePlate = offer.bid.driverVehiclePlate,
+            driverRating = offer.bid.driverRating,
+            completedShipments = offer.bid.driverCompletedShipments,
+            errorMessage = if (offersState.actionFailed) stringResource(R.string.winch_action_failed) else null,
             isMutating = offersState.isMutating,
-            actionFailed = offersState.actionFailed,
+            dismissible = false,
             onAccept = { offersViewModel.accept(offer.request.id, offer.bid.id) },
             onReject = { offersViewModel.reject(offer.request.id, offer.bid.id) },
+            onDismissRequest = {},
         )
     }
 }

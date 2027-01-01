@@ -415,4 +415,11 @@
 <string name="tracking_live_badge">LIVE</string>
 <string name="offer_amount_label">Offer amount</string>
 <string name="cargo_incoming_offer_title">New cargo offer</string>
+<string name="winch_request_badge">Express Winch</string>
+<string name="winch_decline_confirm_title">Decline Winch Request?</string>
+<string name="winch_decline_confirm_message">This request will be removed from your available feed.</string>
+<string name="winch_decline_confirm_action">Confirm Decline</string>
+<string name="winch_trips_count">%d trips</string>
+<string name="winch_active_section_title">Active Express Winch</string>
+<string name="winch_offers_count">%d offers</string>
 </resources>

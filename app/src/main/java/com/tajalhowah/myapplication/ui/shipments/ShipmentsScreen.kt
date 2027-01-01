@@ -26,7 +26,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tajalhowah.myapplication.R
 import com.tajalhowah.myapplication.domain.model.Shipment
-import com.tajalhowah.myapplication.domain.model.ShipmentStatus
+import com.tajalhowah.myapplication.domain.model.VehicleType
+import com.tajalhowah.myapplication.domain.model.WinchStatus
 import com.tajalhowah.myapplication.ui.components.ErrorState
 import com.tajalhowah.myapplication.ui.components.Formatters
 import com.tajalhowah.myapplication.ui.components.LanguageMenu
@@ -34,6 +35,7 @@ import com.tajalhowah.myapplication.ui.components.LoadingState
 import com.tajalhowah.myapplication.ui.components.RoutePreview
 import com.tajalhowah.myapplication.ui.components.StatusChip
 import com.tajalhowah.myapplication.ui.components.VehicleTypeBadge
+import com.tajalhowah.myapplication.ui.winch.CustomerWinchRequestCard
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,6 +45,7 @@ fun ShipmentsScreen(
     onLogout: () -> Unit = {},
     onBack: (() -> Unit)? = null,
     onWinchClick: (() -> Unit)? = null,
+    onWinchRequestClick: (requestId: String, status: WinchStatus) -> Unit = { _, _ -> },
     viewModel: ShipmentsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -118,7 +121,7 @@ fun ShipmentsScreen(
             when {
                 state.isLoading -> LoadingState()
                 state.errorMessage != null -> ErrorState(message = stringResource(state.errorMessage!!), onRetry = viewModel::retry)
-                state.filtered.isEmpty() -> Column(
+                state.unifiedItems.isEmpty() -> Column(
                     modifier = Modifier.fillMaxWidth().padding(32.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -133,20 +136,23 @@ fun ShipmentsScreen(
                     Text(stringResource(R.string.create_first_shipment), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 else -> {
-                    // Active shipments sorted first
-                    val sortedShipments = state.filtered.sortedWith(
-                        compareByDescending<Shipment> {
-                            it.status == ShipmentStatus.ACCEPTED || it.status == ShipmentStatus.IN_TRANSIT || it.status == ShipmentStatus.PENDING_BIDS
-                        }.thenByDescending { it.createdAtEpochMs }
-                    )
-
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        items(sortedShipments, key = { it.id }) { shipment ->
-                            ShipmentItemCard(shipment = shipment, onClick = { onShipmentClick(shipment.id) })
+                        items(state.unifiedItems, key = { it.uniqueKey }) { item ->
+                            when (item) {
+                                is CustomerActivityItem.Cargo -> ShipmentItemCard(
+                                    shipment = item.shipment,
+                                    onClick = { onShipmentClick(item.shipment.id) },
+                                )
+                                is CustomerActivityItem.Winch -> CustomerWinchRequestCard(
+                                    request = item.request,
+                                    pendingBidCount = item.pendingBidCount,
+                                    onClick = { onWinchRequestClick(item.request.id, item.request.status) },
+                                )
+                            }
                         }
                     }
                 }
@@ -179,11 +185,8 @@ fun ShipmentItemCard(shipment: Shipment, onClick: () -> Unit) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f),
                 ) {
-                    shipment.requiredVehicleTypes.firstOrNull()?.let { type ->
-                        VehicleTypeBadge(type = type, modifier = Modifier.size(32.dp))
-                    }
+                    VehicleTypeBadge(type = shipment.requiredVehicleTypes.firstOrNull() ?: VehicleType.BOX_TRUCK)
                     Text(
                         text = shipment.cargoDescription,
                         style = MaterialTheme.typography.titleMedium,
@@ -203,10 +206,9 @@ fun ShipmentItemCard(shipment: Shipment, onClick: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = shipment.maxBudget?.let { Formatters.money(it) } ?: "—",
-                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
+                    text = Formatters.weightKg(shipment.weightKg),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
                     text = Formatters.timeAgo(shipment.createdAtEpochMs),
