@@ -24,6 +24,8 @@
     <string name="logout">خروج</string>
     <string name="session_restore_failed">تعذر استعادة جلستك. تحقق من الاتصال وحاول مرة أخرى.</string>
     <string name="geocoding_search_failed">تعذر البحث عن المواقع. تحقق من الاتصال وحاول مرة أخرى.</string>
+    <string name="use_current_location">استخدام موقعي الحالي</string>
+    <string name="current_location_unavailable">تعذر تحديد موقعك الحالي. تحقق من إذن الموقع وخدمة GPS وحاول مرة أخرى.</string>
     <string name="action_start_navigation">بدء الملاحة</string>
     <string name="action_start_loading">بدء التحميل</string>
     <string name="action_start_transit">بدء الرحلة</string>

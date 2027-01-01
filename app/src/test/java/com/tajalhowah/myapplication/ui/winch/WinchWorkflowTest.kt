@@ -1,5 +1,6 @@
 package com.tajalhowah.myapplication.ui.winch
 
+import androidx.lifecycle.SavedStateHandle
 import com.tajalhowah.myapplication.data.location.GeoMath
 import com.tajalhowah.myapplication.data.repository.InMemoryWinchRepository
 import com.tajalhowah.myapplication.domain.model.AuthSession
@@ -26,12 +27,16 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -63,7 +68,7 @@ class WinchWorkflowTest {
 
     @Test
     fun `winch feed is only visible to winch drivers`() = runTest {
-        val repository = InMemoryWinchRepository()
+        val repository = InMemoryWinchRepository(backgroundScope)
         repository.createRequest(pendingWinchRequest("winch-1"))
 
         val winchViewModel = WinchAvailableViewModel(repository, FakeAuthRepository(winchDriverSession()))
@@ -75,7 +80,7 @@ class WinchWorkflowTest {
 
     @Test
     fun `decline hides request only for the declining driver`() = runTest {
-        val repository = InMemoryWinchRepository()
+        val repository = InMemoryWinchRepository(backgroundScope)
         repository.createRequest(pendingWinchRequest("winch-1"))
 
         repository.declineRequest("winch-1", "driver-winch-demo")
@@ -89,7 +94,7 @@ class WinchWorkflowTest {
 
     @Test
     fun `placing a bid does not auto accept the request`() = runTest {
-        val repository = InMemoryWinchRepository()
+        val repository = InMemoryWinchRepository(backgroundScope)
         repository.createRequest(pendingWinchRequest("winch-1"))
         val viewModel = WinchAvailableViewModel(repository, FakeAuthRepository(winchDriverSession()))
 
@@ -123,7 +128,7 @@ class WinchWorkflowTest {
 
     @Test
     fun `customer can reject bid accept another and cancel pending request`() = runTest {
-        val repository = InMemoryWinchRepository()
+        val repository = InMemoryWinchRepository(backgroundScope)
         repository.createRequest(pendingWinchRequest("winch-1"))
         val bid1 = WinchBid("bid-1", "winch-1", "driver-a", Money.ofMajor(400.0), 2L)
         val bid2 = WinchBid("bid-2", "winch-1", "driver-b", Money.ofMajor(350.0), 3L)
@@ -162,7 +167,7 @@ class WinchWorkflowTest {
 
     @Test
     fun `duplicate bid is blocked while pending and after rejection`() = runTest {
-        val repository = InMemoryWinchRepository()
+        val repository = InMemoryWinchRepository(backgroundScope)
         repository.createRequest(pendingWinchRequest("winch-1"))
         val bid = WinchBid("bid-1", "winch-1", "driver-a", Money.ofMajor(400.0), 2L)
         assertTrue(repository.placeBid(bid).isSuccess)
@@ -192,7 +197,7 @@ class WinchWorkflowTest {
 
     @Test
     fun `incoming pending bids only include live offers for customer pending requests`() = runTest {
-        val repository = InMemoryWinchRepository()
+        val repository = InMemoryWinchRepository(backgroundScope)
         repository.createRequest(pendingWinchRequest("winch-1"))
         val rejectedBid = WinchBid("bid-1", "winch-1", "driver-a", Money.ofMajor(400.0), 2L)
         val pendingBid = WinchBid("bid-2", "winch-1", "driver-b", Money.ofMajor(350.0), 3L)
@@ -208,7 +213,7 @@ class WinchWorkflowTest {
 
     @Test
     fun `customer can cancel accepted request but not completed one`() = runTest {
-        val repository = InMemoryWinchRepository()
+        val repository = InMemoryWinchRepository(backgroundScope)
         repository.createRequest(pendingWinchRequest("winch-1"))
         val bid = WinchBid("bid-1", "winch-1", "driver-a", Money.ofMajor(400.0), 2L)
         repository.placeBid(bid)
@@ -229,7 +234,7 @@ class WinchWorkflowTest {
 
     @Test
     fun `forward status transitions include rescued and invalid jumps are rejected`() = runTest {
-        val repository = InMemoryWinchRepository()
+        val repository = InMemoryWinchRepository(backgroundScope)
         repository.createRequest(pendingWinchRequest("winch-1"))
         val bid = WinchBid("bid-1", "winch-1", "driver-a", Money.ofMajor(400.0), 2L)
         repository.placeBid(bid)
@@ -253,7 +258,7 @@ class WinchWorkflowTest {
 
     @Test
     fun `rescued request still blocks driver from accepting another winch`() = runTest {
-        val repository = InMemoryWinchRepository()
+        val repository = InMemoryWinchRepository(backgroundScope)
         repository.createRequest(pendingWinchRequest("winch-1"))
         val firstBid = WinchBid("bid-1", "winch-1", "driver-a", Money.ofMajor(400.0), 2L)
         repository.placeBid(firstBid)
@@ -293,6 +298,204 @@ class WinchWorkflowTest {
         assertEquals(dropoff.latitude, dropoffPath.last().latitude, 0.000001)
         assertEquals(dropoff.longitude, dropoffPath.last().longitude, 0.000001)
         assertTrue(GeoMath.distanceKm(pickup, dropoffPath.first()) < GeoMath.distanceKm(pickup, dropoff))
+    }
+
+    @Test
+    fun `repository simulation moves shared driver location to pickup then dropoff`() = runTest {
+        val repository = InMemoryWinchRepository(backgroundScope)
+        repository.createRequest(pendingWinchRequest("winch-1"))
+        val bid = WinchBid("bid-1", "winch-1", "driver-a", Money.ofMajor(400.0), 2L)
+        repository.placeBid(bid)
+        repository.acceptBid("winch-1", bid.id)
+
+        val pickup = GeoPoint(30.0, 31.0, "Cairo")
+        val dropoff = GeoPoint(31.0, 30.0, "Alexandria")
+        val approachStart = WinchSimulation.approachStart(pickup)
+
+        val inTransit = repository.updateStatus("winch-1", WinchStatus.IN_TRANSIT).getOrThrow()
+        runCurrent()
+        val initialLocation = inTransit.driverCurrentLocation?.point
+        assertEquals(approachStart.latitude, initialLocation?.latitude ?: Double.NaN, 1e-6)
+        assertEquals(approachStart.longitude, initialLocation?.longitude ?: Double.NaN, 1e-6)
+
+        advanceTimeBy(WinchSimulation.STEP_DELAY_MS)
+        runCurrent()
+        val afterFirstTick = repository.observeRequest("winch-1").first()!!.driverCurrentLocation!!.point
+        assertTrue(GeoMath.distanceKm(approachStart, afterFirstTick) > 0.0)
+        assertTrue(GeoMath.distanceKm(afterFirstTick, pickup) < GeoMath.distanceKm(approachStart, pickup))
+
+        // Re-observing the request (as a reopened tracking screen would) keeps the live truck position.
+        val observedAgain = repository.observeRequest("winch-1").first()!!.driverCurrentLocation!!.point
+        assertEquals(afterFirstTick.latitude, observedAgain.latitude, 1e-6)
+        assertEquals(afterFirstTick.longitude, observedAgain.longitude, 1e-6)
+
+        advanceTimeBy(WinchSimulation.STEP_DELAY_MS * WinchSimulation.DEFAULT_STEPS.toLong())
+        runCurrent()
+        val atPickup = repository.observeRequest("winch-1").first()!!.driverCurrentLocation!!.point
+        assertEquals(pickup.latitude, atPickup.latitude, 1e-6)
+        assertEquals(pickup.longitude, atPickup.longitude, 1e-6)
+
+        val rescued = repository.updateStatus("winch-1", WinchStatus.RESCUED).getOrThrow()
+        runCurrent()
+        val atPickupSnap = rescued.driverCurrentLocation?.point
+        assertEquals(pickup.latitude, atPickupSnap?.latitude ?: Double.NaN, 1e-6)
+        assertEquals(pickup.longitude, atPickupSnap?.longitude ?: Double.NaN, 1e-6)
+
+        advanceTimeBy(WinchSimulation.STEP_DELAY_MS * WinchSimulation.DEFAULT_STEPS.toLong())
+        runCurrent()
+        val atDropoff = repository.observeRequest("winch-1").first()!!.driverCurrentLocation!!.point
+        assertEquals(dropoff.latitude, atDropoff.latitude, 1e-6)
+        assertEquals(dropoff.longitude, atDropoff.longitude, 1e-6)
+
+        repository.updateStatus("winch-1", WinchStatus.COMPLETED)
+        advanceTimeBy(WinchSimulation.STEP_DELAY_MS * 3)
+        runCurrent()
+        val completed = repository.observeRequest("winch-1").first()!!
+        assertEquals(WinchStatus.COMPLETED, completed.status)
+        assertEquals(dropoff.latitude, completed.driverCurrentLocation!!.point.latitude, 1e-6)
+        assertEquals(dropoff.longitude, completed.driverCurrentLocation!!.point.longitude, 1e-6)
+    }
+
+    @Test
+    fun `rescued cancels an in flight approach and snaps the truck to pickup`() = runTest {
+        val repository = InMemoryWinchRepository(backgroundScope)
+        repository.createRequest(pendingWinchRequest("winch-1"))
+        val bid = WinchBid("bid-1", "winch-1", "driver-a", Money.ofMajor(400.0), 2L)
+        repository.placeBid(bid)
+        repository.acceptBid("winch-1", bid.id)
+        repository.updateStatus("winch-1", WinchStatus.IN_TRANSIT)
+        runCurrent()
+
+        advanceTimeBy(WinchSimulation.STEP_DELAY_MS)
+        runCurrent()
+        val midApproach = repository.observeRequest("winch-1").first()!!.driverCurrentLocation!!.point
+        val pickup = GeoPoint(30.0, 31.0, "Cairo")
+        assertTrue(GeoMath.distanceKm(midApproach, pickup) > 0.01)
+
+        val rescued = repository.updateStatus("winch-1", WinchStatus.RESCUED).getOrThrow()
+        runCurrent()
+        assertEquals(pickup.latitude, rescued.driverCurrentLocation?.point?.latitude ?: Double.NaN, 1e-6)
+        assertEquals(pickup.longitude, rescued.driverCurrentLocation?.point?.longitude ?: Double.NaN, 1e-6)
+
+        advanceTimeBy(WinchSimulation.STEP_DELAY_MS)
+        runCurrent()
+        val towardDropoff = repository.observeRequest("winch-1").first()!!.driverCurrentLocation!!.point
+        val dropoff = GeoPoint(31.0, 30.0, "Alexandria")
+        assertTrue(GeoMath.distanceKm(pickup, towardDropoff) > 0.0)
+        assertTrue(GeoMath.distanceKm(towardDropoff, dropoff) < GeoMath.distanceKm(pickup, dropoff))
+    }
+
+    @Test
+    fun `customer offers view model clears rejected and accepted offers live`() = runTest {
+        val repository = InMemoryWinchRepository(backgroundScope)
+        repository.createRequest(pendingWinchRequest("winch-1"))
+        val bid1 = WinchBid("bid-1", "winch-1", "driver-a", Money.ofMajor(400.0), 2L)
+        val bid2 = WinchBid("bid-2", "winch-1", "driver-b", Money.ofMajor(350.0), 3L)
+        repository.placeBid(bid1)
+        repository.placeBid(bid2)
+        val customerSession = AuthSession(
+            user = User(id = "cust-1", name = "Customer", role = UserRole.CUSTOMER, createdAtEpochMs = 1L),
+            accessToken = "token",
+        )
+        val viewModel = CustomerWinchOffersViewModel(repository, FakeAuthRepository(customerSession))
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.state.collect {}
+        }
+        runCurrent()
+        assertEquals(bid1.id, viewModel.state.value.offer?.bid?.id)
+
+        viewModel.reject("winch-1", bid1.id)
+        runCurrent()
+        assertFalse(viewModel.state.value.actionFailed)
+        assertEquals(bid2.id, viewModel.state.value.offer?.bid?.id)
+
+        viewModel.accept("winch-1", bid2.id)
+        runCurrent()
+        assertFalse(viewModel.state.value.actionFailed)
+        assertNull(viewModel.state.value.offer)
+        assertEquals(WinchStatus.ACCEPTED, repository.observeRequest("winch-1").first()?.status)
+    }
+
+    @Test
+    fun `driver view model reports failed status updates and emits completion on success`() = runTest {
+        val repository = InMemoryWinchRepository(backgroundScope)
+        repository.createRequest(pendingWinchRequest("winch-1"))
+        val bid = WinchBid("bid-1", "winch-1", "driver-winch-demo", Money.ofMajor(400.0), 2L)
+        repository.placeBid(bid)
+        repository.acceptBid("winch-1", bid.id)
+
+        val viewModel = WinchDriverViewModel(repository, FakeAuthRepository(winchDriverSession()))
+        var completedId: String? = null
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.completedRequestId.collect { completedId = it }
+        }
+        runCurrent()
+
+        viewModel.complete("winch-1")
+        runCurrent()
+        assertTrue(viewModel.actionFailed.value)
+        assertFalse(viewModel.isMutating.value)
+        assertEquals(WinchStatus.ACCEPTED, repository.observeRequest("winch-1").first()?.status)
+
+        viewModel.start("winch-1")
+        runCurrent()
+        assertFalse(viewModel.actionFailed.value)
+        assertEquals(WinchStatus.IN_TRANSIT, repository.observeRequest("winch-1").first()?.status)
+
+        viewModel.markRescued("winch-1")
+        runCurrent()
+        assertFalse(viewModel.actionFailed.value)
+        assertEquals(WinchStatus.RESCUED, repository.observeRequest("winch-1").first()?.status)
+
+        viewModel.complete("winch-1")
+        runCurrent()
+        assertFalse(viewModel.actionFailed.value)
+        assertEquals(WinchStatus.COMPLETED, repository.observeRequest("winch-1").first()?.status)
+        assertEquals("winch-1", completedId)
+    }
+
+    @Test
+    fun `tracking view model advances status from latest request and surfaces failures`() = runTest {
+        val repository = InMemoryWinchRepository(backgroundScope)
+        repository.createRequest(pendingWinchRequest("winch-1"))
+        val bid = WinchBid("bid-1", "winch-1", "driver-winch-demo", Money.ofMajor(400.0), 2L)
+        repository.placeBid(bid)
+        repository.acceptBid("winch-1", bid.id)
+
+        val driverTracking = WinchTrackingViewModel(
+            SavedStateHandle(mapOf("requestId" to "winch-1")),
+            repository,
+            FakeAuthRepository(winchDriverSession()),
+        )
+        driverTracking.startTrip()
+        assertEquals(WinchStatus.IN_TRANSIT, repository.observeRequest("winch-1").first()?.status)
+        driverTracking.markRescued()
+        assertEquals(WinchStatus.RESCUED, repository.observeRequest("winch-1").first()?.status)
+        driverTracking.completeTrip()
+        assertEquals(WinchStatus.COMPLETED, repository.observeRequest("winch-1").first()?.status)
+
+        repository.createRequest(pendingWinchRequest("winch-2"))
+        val otherBid = WinchBid("bid-2", "winch-2", "driver-other", Money.ofMajor(300.0), 3L)
+        repository.placeBid(otherBid)
+        repository.acceptBid("winch-2", otherBid.id)
+        val customerSession = AuthSession(
+            user = User(id = "cust-1", name = "Customer", role = UserRole.CUSTOMER, createdAtEpochMs = 1L),
+            accessToken = "token",
+        )
+        val customerTracking = WinchTrackingViewModel(
+            SavedStateHandle(mapOf("requestId" to "winch-2")),
+            repository,
+            FakeAuthRepository(customerSession),
+        )
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            customerTracking.state.collect {}
+        }
+        runCurrent()
+
+        customerTracking.startTrip()
+        runCurrent()
+        assertTrue(customerTracking.state.value.actionFailed)
+        assertEquals(WinchStatus.ACCEPTED, repository.observeRequest("winch-2").first()?.status)
     }
 
     private fun pendingWinchRequest(id: String) = WinchRequest(

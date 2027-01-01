@@ -4,7 +4,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tajalhowah.myapplication.domain.model.BidStatus
-import com.tajalhowah.myapplication.domain.model.DriverLocation
 import com.tajalhowah.myapplication.domain.model.GeoPoint
 import com.tajalhowah.myapplication.domain.model.IncomingWinchOffer
 import com.tajalhowah.myapplication.domain.model.Money
@@ -20,8 +19,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,7 +27,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -160,6 +156,15 @@ class WinchDriverViewModel @Inject constructor(
     private val repository: WinchRepository,
     authRepository: AuthRepository,
 ) : ViewModel() {
+    private val _actionFailed = MutableStateFlow(false)
+    val actionFailed: StateFlow<Boolean> = _actionFailed.asStateFlow()
+
+    private val _isMutating = MutableStateFlow(false)
+    val isMutating: StateFlow<Boolean> = _isMutating.asStateFlow()
+
+    private val _completedRequestId = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    val completedRequestId = _completedRequestId.asSharedFlow()
+
     val requests: StateFlow<List<WinchRequest>> = authRepository.session
         .flatMapLatest { session ->
             val driverId = session?.user?.id
@@ -172,15 +177,39 @@ class WinchDriverViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     fun start(requestId: String) {
-        viewModelScope.launch { repository.updateStatus(requestId, WinchStatus.IN_TRANSIT) }
+        updateStatus(requestId, WinchStatus.IN_TRANSIT)
     }
 
     fun markRescued(requestId: String) {
-        viewModelScope.launch { repository.updateStatus(requestId, WinchStatus.RESCUED) }
+        updateStatus(requestId, WinchStatus.RESCUED)
     }
 
     fun complete(requestId: String) {
-        viewModelScope.launch { repository.updateStatus(requestId, WinchStatus.COMPLETED) }
+        updateStatus(requestId, WinchStatus.COMPLETED, notifyCompleted = true)
+    }
+
+    private fun updateStatus(
+        requestId: String,
+        status: WinchStatus,
+        notifyCompleted: Boolean = false,
+    ) {
+        if (_isMutating.value) return
+        _isMutating.value = true
+        _actionFailed.value = false
+        viewModelScope.launch {
+            val result = try {
+                repository.updateStatus(requestId, status)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Exception) {
+                Result.failure<WinchRequest>(error)
+            }
+            _isMutating.value = false
+            _actionFailed.value = result.isFailure
+            if (result.isSuccess && notifyCompleted) {
+                _completedRequestId.emit(requestId)
+            }
+        }
     }
 }
 
@@ -193,7 +222,6 @@ data class CustomerWinchOffersUiState(
 private data class CustomerOffersLocalState(
     val isMutating: Boolean = false,
     val actionFailed: Boolean = false,
-    val hiddenBidId: String? = null,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -217,7 +245,7 @@ class CustomerWinchOffersViewModel @Inject constructor(
 
     val state: StateFlow<CustomerWinchOffersUiState> = combine(offers, localState) { incoming, local ->
         CustomerWinchOffersUiState(
-            offer = incoming.firstOrNull { it.bid.id != local.hiddenBidId },
+            offer = incoming.firstOrNull(),
             isMutating = local.isMutating,
             actionFailed = local.actionFailed,
         )
@@ -229,7 +257,7 @@ class CustomerWinchOffersViewModel @Inject constructor(
 
     private fun mutate(requestId: String, bidId: String, isAccept: Boolean) {
         if (localState.value.isMutating) return
-        localState.update { it.copy(isMutating = true, actionFailed = false, hiddenBidId = bidId) }
+        localState.update { it.copy(isMutating = true, actionFailed = false) }
         viewModelScope.launch {
             val result: Result<Any?> = try {
                 if (isAccept) {
@@ -242,12 +270,13 @@ class CustomerWinchOffersViewModel @Inject constructor(
             } catch (error: Exception) {
                 Result.failure(error)
             }
-            if (result.isSuccess) {
-                localState.update { it.copy(isMutating = false, actionFailed = false) }
-                if (isAccept) _acceptedRequestId.emit(requestId)
-            } else {
-                localState.update { it.copy(isMutating = false, actionFailed = true, hiddenBidId = null) }
+            localState.update {
+                it.copy(
+                    isMutating = false,
+                    actionFailed = result.isFailure,
+                )
             }
+            if (result.isSuccess && isAccept) _acceptedRequestId.emit(requestId)
         }
     }
 }
@@ -271,11 +300,10 @@ private data class WinchTrackingLocalState(
 class WinchTrackingViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: WinchRepository,
-    authRepository: AuthRepository,
+    private val authRepository: AuthRepository,
 ) : ViewModel() {
     private val requestId = savedStateHandle.get<String>("requestId").orEmpty()
     private val localState = MutableStateFlow(WinchTrackingLocalState())
-    private var simulationJob: Job? = null
 
     val state: StateFlow<WinchTrackingUiState> = combine(
         repository.observeRequest(requestId),
@@ -295,14 +323,6 @@ class WinchTrackingViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WinchTrackingUiState())
 
-    init {
-        viewModelScope.launch {
-            repository.observeRequest(requestId)
-                .distinctUntilChangedBy { it?.status }
-                .collect { request -> updateSimulation(request) }
-        }
-    }
-
     fun acceptBid(bidId: String) = mutate { repository.acceptBid(requestId, bidId) }
     fun rejectBid(bidId: String) = mutate { repository.rejectBid(requestId, bidId) }
     fun cancelRequest() = mutate { repository.cancelRequest(requestId) }
@@ -311,64 +331,37 @@ class WinchTrackingViewModel @Inject constructor(
     fun completeTrip() = advanceDriverStatus(from = WinchStatus.RESCUED, to = WinchStatus.COMPLETED)
 
     private fun advanceDriverStatus(from: WinchStatus, to: WinchStatus) {
-        val snapshot = state.value
-        if (!snapshot.isAssignedDriver || snapshot.isMutating) return
-        if (snapshot.request?.status != from) return
-        mutate { repository.updateStatus(requestId, to) }
-    }
-
-    private fun updateSimulation(request: WinchRequest?) {
-        simulationJob?.cancel()
-        simulationJob = null
-        when (request?.status) {
-            WinchStatus.IN_TRANSIT -> {
-                val pickup = request.pickupLocation.point
-                val start = WinchSimulation.approachStart(pickup)
-                simulationJob = launchSimulation {
-                    updateSimulationLocation(start)
-                    for (point in WinchSimulation.path(start, pickup)) {
-                        delay(WinchSimulation.STEP_DELAY_MS)
-                        updateSimulationLocation(point)
-                    }
+        if (localState.value.isMutating) return
+        localState.update { it.copy(isMutating = true, actionFailed = false) }
+        viewModelScope.launch {
+            val result: Result<Any?> = try {
+                val request = repository.observeRequest(requestId).first()
+                val session = authRepository.session.first()
+                val userId = session?.user?.id
+                when {
+                    request == null ->
+                        Result.failure(IllegalStateException("Winch request not found"))
+                    userId == null || userId != request.assignedDriverId ->
+                        Result.failure(IllegalStateException("User is not the assigned winch driver"))
+                    request.status != from ->
+                        Result.failure(IllegalStateException("Unexpected winch status: ${request.status}"))
+                    else -> repository.updateStatus(requestId, to)
                 }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Exception) {
+                Result.failure(error)
             }
-            WinchStatus.RESCUED -> {
-                val pickup = request.pickupLocation.point
-                val dropoff = request.dropoffLocation?.point
-                simulationJob = launchSimulation {
-                    updateSimulationLocation(pickup)
-                    if (dropoff != null) {
-                        for (point in WinchSimulation.path(pickup, dropoff)) {
-                            delay(WinchSimulation.STEP_DELAY_MS)
-                            updateSimulationLocation(point)
-                        }
-                    }
-                }
+            localState.update {
+                it.copy(isMutating = false, actionFailed = result.isFailure)
             }
-            else -> Unit
         }
-    }
-
-    private fun launchSimulation(block: suspend () -> Unit): Job = viewModelScope.launch {
-        try {
-            block()
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (_: Exception) {
-            // Keep the tracking screen usable if a simulated update fails.
-        }
-    }
-
-    private suspend fun updateSimulationLocation(point: GeoPoint) {
-        repository.updateDriverLocation(
-            requestId,
-            DriverLocation(point = point, updatedAtEpochMs = System.currentTimeMillis()),
-        ).getOrThrow()
     }
 
     private fun mutate(action: suspend () -> Result<*>) {
+        if (localState.value.isMutating) return
+        localState.update { it.copy(isMutating = true, actionFailed = false) }
         viewModelScope.launch {
-            localState.update { it.copy(isMutating = true, actionFailed = false) }
             val result = try {
                 action()
             } catch (e: CancellationException) {

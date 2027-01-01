@@ -44,6 +44,14 @@ fun DriverMyShipmentsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val winchViewModel: WinchDriverViewModel = hiltViewModel()
     val winchRequests by winchViewModel.requests.collectAsStateWithLifecycle()
+    val winchActionFailed by winchViewModel.actionFailed.collectAsStateWithLifecycle()
+    val winchIsMutating by winchViewModel.isMutating.collectAsStateWithLifecycle()
+
+    LaunchedEffect(winchViewModel) {
+        winchViewModel.completedRequestId.collect { requestId ->
+            onOpenWinchReceipt(requestId)
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -106,6 +114,15 @@ fun DriverMyShipmentsScreen(
                 )
             }
 
+            if (winchActionFailed) {
+                Text(
+                    text = stringResource(R.string.winch_action_failed),
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+
             winchRequests
                 .filter {
                     it.status == WinchStatus.ACCEPTED ||
@@ -165,6 +182,7 @@ fun DriverMyShipmentsScreen(
                             when (request.status) {
                                 WinchStatus.ACCEPTED -> Button(
                                     onClick = { winchViewModel.start(request.id) },
+                                    enabled = !winchIsMutating,
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(14.dp),
                                 ) {
@@ -172,16 +190,15 @@ fun DriverMyShipmentsScreen(
                                 }
                                 WinchStatus.IN_TRANSIT -> Button(
                                     onClick = { winchViewModel.markRescued(request.id) },
+                                    enabled = !winchIsMutating,
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(14.dp),
                                 ) {
                                     Text(stringResource(R.string.winch_rescued))
                                 }
                                 WinchStatus.RESCUED -> Button(
-                                    onClick = {
-                                        winchViewModel.complete(request.id)
-                                        onOpenWinchReceipt(request.id)
-                                    },
+                                    onClick = { winchViewModel.complete(request.id) },
+                                    enabled = !winchIsMutating,
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(14.dp),
                                 ) {

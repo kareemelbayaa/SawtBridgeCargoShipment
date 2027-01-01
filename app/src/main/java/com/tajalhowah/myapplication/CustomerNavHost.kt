@@ -1,7 +1,5 @@
 package com.tajalhowah.myapplication
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,9 +31,9 @@ import com.tajalhowah.myapplication.ui.onboarding.OnboardingViewModel
 import com.tajalhowah.myapplication.ui.shipments.ShipmentsScreen
 import com.tajalhowah.myapplication.ui.tracking.TrackingScreen
 import com.tajalhowah.myapplication.ui.tracking.TripReceiptScreen
-import com.tajalhowah.myapplication.ui.tracking.formatReceiptPrice
 import kotlinx.coroutines.launch
 import com.tajalhowah.myapplication.ui.winch.CustomerWinchOffersViewModel
+import com.tajalhowah.myapplication.ui.winch.WinchOfferDialog
 import com.tajalhowah.myapplication.ui.winch.WinchRequestScreen
 import com.tajalhowah.myapplication.ui.winch.WinchRequestViewModel
 import com.tajalhowah.myapplication.ui.winch.WinchTrackingScreen
@@ -331,44 +329,12 @@ fun CustomerNavHost(
     }
 
     offersState.offer?.let { offer ->
-        val pickupAddress = offer.request.pickupLocation.point.addressLabel ?: stringResource(R.string.pickup)
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text(stringResource(R.string.winch_incoming_offer_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = stringResource(
-                            R.string.winch_incoming_offer_message,
-                            formatReceiptPrice(offer.bid.amount),
-                            pickupAddress,
-                        ),
-                    )
-                    if (offersState.actionFailed) {
-                        Text(
-                            text = stringResource(R.string.winch_action_failed),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = { offersViewModel.accept(offer.request.id, offer.bid.id) },
-                    enabled = !offersState.isMutating,
-                ) {
-                    Text(stringResource(R.string.winch_accept_bid))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { offersViewModel.reject(offer.request.id, offer.bid.id) },
-                    enabled = !offersState.isMutating,
-                ) {
-                    Text(stringResource(R.string.winch_reject_bid))
-                }
-            },
+        WinchOfferDialog(
+            offer = offer,
+            isMutating = offersState.isMutating,
+            actionFailed = offersState.actionFailed,
+            onAccept = { offersViewModel.accept(offer.request.id, offer.bid.id) },
+            onReject = { offersViewModel.reject(offer.request.id, offer.bid.id) },
         )
     }
 }

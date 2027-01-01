@@ -2,25 +2,40 @@ package com.tajalhowah.myapplication.data.repository
 
 import com.tajalhowah.myapplication.domain.model.BidStatus
 import com.tajalhowah.myapplication.domain.model.DriverLocation
+import com.tajalhowah.myapplication.domain.model.GeoPoint
 import com.tajalhowah.myapplication.domain.model.IncomingWinchOffer
 import com.tajalhowah.myapplication.domain.model.WinchBid
 import com.tajalhowah.myapplication.domain.model.WinchRequest
 import com.tajalhowah.myapplication.domain.model.WinchStatus
 import com.tajalhowah.myapplication.domain.repository.WinchRepository
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
+import com.tajalhowah.myapplication.ui.winch.WinchSimulation
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class InMemoryWinchRepository @Inject constructor() : WinchRepository {
+class InMemoryWinchRepository(
+    private val simulationScope: CoroutineScope,
+) : WinchRepository {
+    @Inject
+    constructor() : this(CoroutineScope(SupervisorJob() + Dispatchers.Default))
+
     private val requests = MutableStateFlow<List<WinchRequest>>(emptyList())
     private val bids = MutableStateFlow<List<WinchBid>>(emptyList())
     private val declinedRequests = MutableStateFlow<Map<String, Set<String>>>(emptyMap())
+    private val simulationJobs = ConcurrentHashMap<String, Job>()
 
     override fun observeRequest(requestId: String) =
         requests.map { list -> list.firstOrNull { it.id == requestId } }
@@ -123,6 +138,7 @@ class InMemoryWinchRepository @Inject constructor() : WinchRepository {
             updatedAtEpochMs = System.currentTimeMillis(),
         )
         requests.update { list -> list.map { if (it.id == requestId) updated else it } }
+        stopSimulation(requestId)
         return Result.success(updated)
     }
 
@@ -185,8 +201,47 @@ class InMemoryWinchRepository @Inject constructor() : WinchRepository {
                 IllegalStateException("Invalid winch status transition: ${request.status} -> $status"),
             )
         }
-        val updated = request.copy(status = status, updatedAtEpochMs = System.currentTimeMillis())
+        val now = System.currentTimeMillis()
+        val pickup = request.pickupLocation.point
+        val dropoff = request.dropoffLocation?.point
+        val simulationStart = when (status) {
+            WinchStatus.IN_TRANSIT -> WinchSimulation.approachStart(pickup)
+            WinchStatus.RESCUED -> pickup
+            else -> null
+        }
+        val updated = request.copy(
+            status = status,
+            driverCurrentLocation = simulationStart?.let { DriverLocation(point = it, updatedAtEpochMs = now) }
+                ?: request.driverCurrentLocation,
+            updatedAtEpochMs = now,
+        )
         requests.update { list -> list.map { if (it.id == requestId) updated else it } }
+
+        when (status) {
+            WinchStatus.IN_TRANSIT -> {
+                val start = WinchSimulation.approachStart(pickup)
+                startSimulation(requestId) {
+                    for (point in WinchSimulation.path(start, pickup)) {
+                        delay(WinchSimulation.STEP_DELAY_MS)
+                        updateSimulationLocation(requestId, point)
+                    }
+                }
+            }
+            WinchStatus.RESCUED -> {
+                if (dropoff != null) {
+                    startSimulation(requestId) {
+                        for (point in WinchSimulation.path(pickup, dropoff)) {
+                            delay(WinchSimulation.STEP_DELAY_MS)
+                            updateSimulationLocation(requestId, point)
+                        }
+                    }
+                } else {
+                    stopSimulation(requestId)
+                }
+            }
+            WinchStatus.COMPLETED, WinchStatus.CANCELLED -> stopSimulation(requestId)
+            else -> Unit
+        }
         return Result.success(updated)
     }
 
@@ -197,5 +252,31 @@ class InMemoryWinchRepository @Inject constructor() : WinchRepository {
             }
         }
         return Result.success(Unit)
+    }
+
+    private fun startSimulation(requestId: String, block: suspend () -> Unit) {
+        stopSimulation(requestId)
+        val job = simulationScope.launch {
+            try {
+                block()
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                // Keep the shared repository usable if a simulated location update fails.
+            }
+        }
+        simulationJobs[requestId] = job
+        job.invokeOnCompletion { simulationJobs.remove(requestId, job) }
+    }
+
+    private fun stopSimulation(requestId: String) {
+        simulationJobs.remove(requestId)?.cancel()
+    }
+
+    private suspend fun updateSimulationLocation(requestId: String, point: GeoPoint) {
+        updateDriverLocation(
+            requestId,
+            DriverLocation(point = point, updatedAtEpochMs = System.currentTimeMillis()),
+        ).getOrThrow()
     }
 }

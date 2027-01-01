@@ -163,8 +163,8 @@ fun TrackingMap(
         dropoff?.let { add(MapMarker(it, stringResource(R.string.marker_dropoff), MapMarkerKind.DROPOFF)) }
         driverPoint?.let { add(MapMarker(it, stringResource(R.string.marker_driver), MapMarkerKind.DRIVER)) }
     }
-    // مركز الخريطة: موقع السائق إن وُجد، وإلا منتصف المسار أو موقع الاستلام
-    val center = driverPoint ?: if (dropoff != null) {
+    // The camera follows the route, never the simulated driver tick.
+    val center = if (dropoff != null) {
         GeoPoint(
             latitude = (pickup.latitude + dropoff.latitude) / 2.0,
             longitude = (pickup.longitude + dropoff.longitude) / 2.0,
@@ -172,11 +172,7 @@ fun TrackingMap(
     } else {
         pickup
     }
-    val zoom = when {
-        driverPoint != null -> 12.0
-        dropoff != null -> 10.0
-        else -> 13.0
-    }
+    val zoom = if (dropoff != null) 10.0 else 12.0
     val routePoints = buildList {
         add(pickup)
         dropoff?.let { add(it) }
@@ -224,63 +220,73 @@ private class MapOverlayController(private val mapView: MapView) {
     private val dropoffMarker = Marker(mapView).apply { title = ctx.getString(R.string.marker_dropoff) }
     private val driverMarker = Marker(mapView).apply { title = ctx.getString(R.string.marker_driver) }
     private val selectedMarker = Marker(mapView).apply { title = ctx.getString(R.string.marker_selected) }
+    private val markersByKind = mapOf(
+        MapMarkerKind.PICKUP to pickupMarker,
+        MapMarkerKind.DROPOFF to dropoffMarker,
+        MapMarkerKind.DRIVER to driverMarker,
+        MapMarkerKind.SELECTED to selectedMarker,
+    )
     private var routeLine: Polyline? = null
-    private var tapOverlay: MapEventsOverlay? = null
-    private val managedMarkers = listOf(pickupMarker, dropoffMarker, driverMarker, selectedMarker)
+    private var routeSignature: Pair<List<GeoPoint>, Boolean>? = null
+    private var tapCallback: ((GeoPoint) -> Unit)? = null
+    private val tapOverlay = MapEventsOverlay(
+        object : MapEventsReceiver {
+            override fun singleTapConfirmedHelper(p: OsmGeoPoint): Boolean {
+                val callback = tapCallback ?: return false
+                callback(GeoPoint(p.latitude, p.longitude))
+                return true
+            }
+
+            override fun longPressHelper(p: OsmGeoPoint): Boolean {
+                val callback = tapCallback ?: return false
+                callback(GeoPoint(p.latitude, p.longitude))
+                return true
+            }
+        },
+    )
+    private var cameraInitialized = false
+    private var lastCenter: GeoPoint? = null
+    private var lastZoom: Double? = null
+    private var lastRecenterKey: Int? = null
 
     private val primaryColor = Color.parseColor("#0F5E68")
-    private val tertiaryColor = Color.parseColor("#B86A0A")
 
     fun apply(state: MapState) {
         // الخط
-        routeLine?.let { mapView.overlays.remove(it) }
-        routeLine = null
-        if (state.routePoints.size >= 2) {
-            val line = Polyline().apply {
-                outlinePaint.color = primaryColor
-                outlinePaint.strokeWidth = 8f
-                outlinePaint.pathEffect = if (state.routeIsFallback) {
-                    DashPathEffect(floatArrayOf(18f, 12f), 0f)
-                } else {
-                    null
+        val routePoints = if (state.routePoints.size >= 2) state.routePoints else emptyList()
+        val signature = routePoints to state.routeIsFallback
+        if (signature != routeSignature) {
+            routeLine?.let { mapView.overlays.remove(it) }
+            routeLine = null
+            if (routePoints.size >= 2) {
+                val line = Polyline().apply {
+                    outlinePaint.color = primaryColor
+                    outlinePaint.strokeWidth = 8f
+                    outlinePaint.pathEffect = if (state.routeIsFallback) {
+                        DashPathEffect(floatArrayOf(18f, 12f), 0f)
+                    } else {
+                        null
+                    }
+                    setPoints(routePoints.map { OsmGeoPoint(it.latitude, it.longitude) })
                 }
-                setPoints(state.routePoints.map { OsmGeoPoint(it.latitude, it.longitude) })
+                routeLine = line
+                mapView.overlays.add(0, line)
             }
-            routeLine = line
-            mapView.overlays.add(line)
+            routeSignature = signature
         }
 
         // النقر للاختيار
-        tapOverlay?.let { mapView.overlays.remove(it) }
-        tapOverlay = null
-        state.onPointSelected?.let { callback ->
-            val receiver = object : MapEventsReceiver {
-                override fun singleTapConfirmedHelper(p: OsmGeoPoint): Boolean {
-                    callback(GeoPoint(p.latitude, p.longitude))
-                    return true
-                }
-                override fun longPressHelper(p: OsmGeoPoint): Boolean {
-                    callback(GeoPoint(p.latitude, p.longitude))
-                    return true
-                }
-            }
-            MapEventsOverlay(receiver).also {
-                tapOverlay = it
-                mapView.overlays.add(it)
-            }
+        tapCallback = state.onPointSelected
+        if (state.onPointSelected != null) {
+            if (!mapView.overlays.contains(tapOverlay)) mapView.overlays.add(tapOverlay)
+        } else if (mapView.overlays.contains(tapOverlay)) {
+            mapView.overlays.remove(tapOverlay)
         }
 
-        // العلامات
-        managedMarkers.forEach { marker ->
-            if (mapView.overlays.contains(marker)) mapView.overlays.remove(marker)
-        }
+        // العلامات: تُحدَّث في مكانها بدل إزالتها وإعادتها عند كل نبضة
+        val activeKinds = state.markers.map { it.kind }.toSet()
         for (markerState in state.markers) {
-            val marker = when (markerState.kind) {
-                MapMarkerKind.PICKUP -> pickupMarker
-                MapMarkerKind.DROPOFF -> dropoffMarker
-                MapMarkerKind.DRIVER -> driverMarker
-                MapMarkerKind.SELECTED -> selectedMarker
-            }
+            val marker = markersByKind.getValue(markerState.kind)
             marker.position = OsmGeoPoint(markerState.point.latitude, markerState.point.longitude)
             marker.title = markerState.title
             marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
@@ -290,11 +296,26 @@ private class MapOverlayController(private val mapView: MapView) {
                 MapMarkerKind.DRIVER -> ContextCompat.getDrawable(mapView.context, R.drawable.ic_marker_truck)
                 MapMarkerKind.SELECTED -> ContextCompat.getDrawable(mapView.context, R.drawable.ic_pin_pickup)
             }
-            mapView.overlays.add(marker)
+            if (!mapView.overlays.contains(marker)) mapView.overlays.add(marker)
+        }
+        markersByKind.forEach { (kind, marker) ->
+            if (kind !in activeKinds && mapView.overlays.contains(marker)) {
+                mapView.overlays.remove(marker)
+            }
         }
 
-        mapView.controller.setZoom(state.zoom)
-        mapView.controller.setCenter(OsmGeoPoint(state.center.latitude, state.center.longitude))
+        val cameraChanged = !cameraInitialized ||
+            state.recenterKey != lastRecenterKey ||
+            state.center != lastCenter ||
+            state.zoom != lastZoom
+        if (cameraChanged) {
+            mapView.controller.setZoom(state.zoom)
+            mapView.controller.setCenter(OsmGeoPoint(state.center.latitude, state.center.longitude))
+            cameraInitialized = true
+            lastCenter = state.center
+            lastZoom = state.zoom
+            lastRecenterKey = state.recenterKey
+        }
         mapView.invalidate()
     }
 

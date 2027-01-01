@@ -24,6 +24,8 @@
     <string name="logout">Logout</string>
     <string name="session_restore_failed">Could not restore your session. Check your connection and try again.</string>
     <string name="geocoding_search_failed">Could not search locations. Check your connection and retry.</string>
+    <string name="use_current_location">Use current location</string>
+    <string name="current_location_unavailable">Could not get your current location. Check location permission and GPS, then try again.</string>
     <string name="action_start_navigation">Start navigation</string>
     <string name="action_start_loading">Start loading</string>
     <string name="action_start_transit">Start transit</string>
