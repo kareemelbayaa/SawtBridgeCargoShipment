@@ -411,4 +411,6 @@
     <string name="wizard_step_3">3. الميزانية والمراجعة</string>
     <string name="slide_to_confirm">اسحب للتأكيد ←</string>
     <string name="tracking_live_badge">تتبع</string>
+    <string name="offer_amount_label">قيمة العرض</string>
+    <string name="cargo_incoming_offer_title">عرض شحن جديد</string>
 </resources>
