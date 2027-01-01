@@ -54,7 +54,7 @@ object DemoAccounts {
             ),
             driverProfile = DriverProfile(
                 userId = DRIVER_ID,
-                vehicleType = VehicleType.WINCH,
+                vehicleType = VehicleType.BOX_TRUCK,
                 vehiclePlate = "أ ب ج 1234",
                 isAvailable = true,
                 rating = 4.8f,

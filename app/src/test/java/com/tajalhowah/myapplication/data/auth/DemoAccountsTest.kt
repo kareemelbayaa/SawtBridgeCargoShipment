@@ -38,5 +38,6 @@ class DemoAccountsTest {
         assertEquals("driver-demo", driver!!.user.id)
         assertEquals("123456", driver.password)
         assertNotNull(driver.driverProfile)
+        assertEquals(VehicleType.BOX_TRUCK, driver.driverProfile?.vehicleType)
     }
 }
