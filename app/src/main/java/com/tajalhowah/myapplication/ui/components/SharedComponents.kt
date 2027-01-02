@@ -140,7 +140,7 @@ fun RoutePreview(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             RoutePreviewNode(icon = Icons.Filled.Place, containerColor = containerColor, contentColor = contentColor)
-            if (dropoffLabel != null) {
+            if (!dropoffLabel.isNullOrBlank()) {
                 Box(
                     modifier = Modifier
                         .width(2.dp)
@@ -156,10 +156,10 @@ fun RoutePreview(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight(),
-            verticalArrangement = if (dropoffLabel != null) Arrangement.SpaceBetween else Arrangement.Center,
+            verticalArrangement = if (!dropoffLabel.isNullOrBlank()) Arrangement.SpaceBetween else Arrangement.Center,
         ) {
             RoutePreviewText(label = stringResource(R.string.pickup), value = pickupLabel)
-            if (dropoffLabel != null) {
+            if (!dropoffLabel.isNullOrBlank()) {
                 RoutePreviewText(label = stringResource(R.string.dropoff), value = dropoffLabel)
             }
         }

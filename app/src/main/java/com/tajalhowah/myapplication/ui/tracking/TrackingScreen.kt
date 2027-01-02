@@ -3,6 +3,7 @@ package com.tajalhowah.myapplication.ui.tracking
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -262,7 +263,7 @@ fun TrackingScreen(
                                             ) {
                                                 Box(
                                                     modifier = Modifier
-                                                        .width(2.dp)
+                                                        .width(2.5.dp)
                                                         .weight(1f)
                                                         .background(
                                                             when {
@@ -277,36 +278,55 @@ fun TrackingScreen(
                                                 )
                                                 Box(
                                                     modifier = Modifier
-                                                        .size(24.dp)
+                                                        .size(30.dp)
                                                         .background(
-                                                            color = when {
-                                                                currentStatus == ShipmentStatus.CANCELLED ||
-                                                                    currentStatus == ShipmentStatus.FAILED ->
-                                                                    MaterialTheme.colorScheme.surfaceVariant
-                                                                isCurrent -> MaterialTheme.colorScheme.tertiary
-                                                                reached -> MaterialTheme.colorScheme.primary
-                                                                else -> MaterialTheme.colorScheme.surfaceVariant
-                                                            },
-                                                            shape = CircleShape,
+                                                            if (isCurrent) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
                                                         ),
                                                     contentAlignment = Alignment.Center,
                                                 ) {
-                                                    if (reached) {
-                                                        Icon(
-                                                            Icons.Rounded.Check,
-                                                            contentDescription = null,
-                                                            tint = if (isCurrent) {
-                                                                MaterialTheme.colorScheme.onTertiary
-                                                            } else {
-                                                                MaterialTheme.colorScheme.onPrimary
-                                                            },
-                                                            modifier = Modifier.size(14.dp),
-                                                        )
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(24.dp)
+                                                            .background(
+                                                                color = when {
+                                                                    currentStatus == ShipmentStatus.CANCELLED ||
+                                                                        currentStatus == ShipmentStatus.FAILED ->
+                                                                    MaterialTheme.colorScheme.surfaceVariant
+                                                                    isCurrent -> MaterialTheme.colorScheme.primary
+                                                                    reached -> MaterialTheme.colorScheme.primary
+                                                                    else -> MaterialTheme.colorScheme.surfaceVariant
+                                                                },
+                                                                shape = CircleShape,
+                                                            )
+                                                            .then(
+                                                                if (!reached ||
+                                                                    currentStatus == ShipmentStatus.CANCELLED ||
+                                                                    currentStatus == ShipmentStatus.FAILED
+                                                                ) {
+                                                                    Modifier.border(
+                                                                        width = 1.5.dp,
+                                                                        color = MaterialTheme.colorScheme.outlineVariant,
+                                                                        shape = CircleShape,
+                                                                    )
+                                                                } else {
+                                                                    Modifier
+                                                                },
+                                                            ),
+                                                        contentAlignment = Alignment.Center,
+                                                    ) {
+                                                        if (reached) {
+                                                            Icon(
+                                                                Icons.Rounded.Check,
+                                                                contentDescription = null,
+                                                                tint = MaterialTheme.colorScheme.onPrimary,
+                                                                modifier = Modifier.size(14.dp),
+                                                            )
+                                                        }
                                                     }
                                                 }
                                                 Box(
                                                     modifier = Modifier
-                                                        .width(2.dp)
+                                                        .width(2.5.dp)
                                                         .weight(1f)
                                                         .background(
                                                             when {

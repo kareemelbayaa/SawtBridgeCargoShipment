@@ -3,6 +3,7 @@ package com.tajalhowah.myapplication.ui.winch
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -13,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -359,17 +361,17 @@ fun WinchTrackingScreen(
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                             )
-                            if (status != WinchStatus.PENDING_BIDS) {
+                            if (status != WinchStatus.PENDING_BIDS && status != WinchStatus.CANCELLED) {
                                 Surface(
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(12.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                    color = MaterialTheme.colorScheme.tertiaryContainer,
                                 ) {
                                     Text(
                                         text = stringResource(R.string.winch_bids_closed),
                                         style = MaterialTheme.typography.bodySmall,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer,
                                         modifier = Modifier.padding(12.dp),
                                     )
                                 }
@@ -465,13 +467,24 @@ private fun WinchMilestoneStrip(status: WinchStatus) {
                     shape = RoundedCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.errorContainer,
                 ) {
-                    Text(
-                        text = stringResource(R.string.winch_cancelled_banner),
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
+                    Row(
                         modifier = Modifier.padding(12.dp),
-                    )
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Cancel,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.winch_cancelled_banner),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                        )
+                    }
                 }
             }
             Column {
@@ -491,49 +504,69 @@ private fun WinchMilestoneStrip(status: WinchStatus) {
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .width(2.dp)
+                                    .width(2.5.dp)
                                     .weight(1f)
                                     .background(
                                         when {
                                             index == 0 -> Color.Transparent
                                             isCancelled -> MaterialTheme.colorScheme.outlineVariant
-                                            currentIndex >= index - 1 -> MaterialTheme.colorScheme.tertiary
+                                            reached -> MaterialTheme.colorScheme.tertiary
                                             else -> MaterialTheme.colorScheme.outlineVariant
                                         },
                                     ),
                             )
                             Box(
                                 modifier = Modifier
-                                    .size(24.dp)
+                                    .size(30.dp)
                                     .background(
-                                        color = if (reached) {
-                                            MaterialTheme.colorScheme.tertiary
-                                        } else {
-                                            MaterialTheme.colorScheme.surfaceVariant
-                                        },
-                                        shape = CircleShape,
+                                        if (isCurrent) MaterialTheme.colorScheme.tertiaryContainer else Color.Transparent
                                     ),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                if (reached) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Check,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onTertiary,
-                                        modifier = Modifier.size(14.dp),
-                                    )
-                                } else {
-                                    Text(
-                                        text = "${index + 1}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+                                Box(
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .background(
+                                            color = if (reached) {
+                                                MaterialTheme.colorScheme.tertiary
+                                            } else {
+                                                MaterialTheme.colorScheme.surfaceVariant
+                                            },
+                                            shape = CircleShape,
+                                        )
+                                        .then(
+                                            if (!reached) {
+                                                Modifier.border(
+                                                    width = 1.5.dp,
+                                                    color = MaterialTheme.colorScheme.outlineVariant,
+                                                    shape = CircleShape,
+                                                )
+                                            } else {
+                                                Modifier
+                                            },
+                                        ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (reached) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Check,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onTertiary,
+                                            modifier = Modifier.size(14.dp),
+                                        )
+                                    } else {
+                                        Text(
+                                            text = "${index + 1}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
                                 }
                             }
                             Box(
                                 modifier = Modifier
-                                    .width(2.dp)
+                                    .width(2.5.dp)
                                     .weight(1f)
                                     .background(
                                         when {
