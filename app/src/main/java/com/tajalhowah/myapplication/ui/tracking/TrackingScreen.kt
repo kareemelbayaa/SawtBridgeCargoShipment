@@ -46,6 +46,7 @@ import com.tajalhowah.myapplication.ui.components.ErrorState
 import com.tajalhowah.myapplication.ui.components.Formatters
 import com.tajalhowah.myapplication.ui.components.InfoCard
 import com.tajalhowah.myapplication.ui.components.LoadingState
+import com.tajalhowah.myapplication.ui.components.PlatePill
 import com.tajalhowah.myapplication.ui.components.StatusChip
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -184,6 +185,14 @@ fun TrackingScreen(
                             }
 
                             // Driver Card with DriverBadgeChip and Call button
+                            val acceptedBid = state.acceptedBid
+                            val driverName = acceptedBid?.driverName ?: stringResource(R.string.driver)
+                            val driverRating = acceptedBid?.driverRating
+                            val completedShipments = acceptedBid?.driverCompletedShipments ?: 0
+                            val badgeTier = acceptedBid?.driverBadgeTier ?: DriverBadgeTier.NONE
+                            val vehiclePlate = acceptedBid?.driverVehiclePlate
+                            val hasDriver = acceptedBid != null
+
                             Surface(
                                 color = MaterialTheme.colorScheme.surfaceVariant,
                                 shape = RoundedCornerShape(16.dp),
@@ -195,21 +204,31 @@ fun TrackingScreen(
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(text = "Ahmed M. (Driver)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                        Text(text = driverName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                         Spacer(Modifier.height(4.dp))
-                                        DriverBadgeChip(
-                                            tier = DriverBadgeTier.CERTIFIED,
-                                            rating = 4.9f,
-                                            completedShipments = 124,
-                                        )
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            DriverBadgeChip(
+                                                tier = badgeTier,
+                                                rating = driverRating,
+                                                completedShipments = completedShipments,
+                                            )
+                                            if (!vehiclePlate.isNullOrBlank()) {
+                                                PlatePill(plateNumber = vehiclePlate)
+                                            }
+                                        }
                                     }
-                                    IconButton(
-                                        onClick = {
-                                            val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:+201000000000"))
-                                            context.startActivity(intent)
-                                        },
-                                    ) {
-                                        Icon(Icons.Filled.Phone, contentDescription = stringResource(R.string.call_driver), tint = MaterialTheme.colorScheme.primary)
+                                    if (hasDriver) {
+                                        IconButton(
+                                            onClick = {
+                                                val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:01000000000"))
+                                                context.startActivity(intent)
+                                            },
+                                        ) {
+                                            Icon(Icons.Filled.Phone, contentDescription = stringResource(R.string.call_driver), tint = MaterialTheme.colorScheme.primary)
+                                        }
                                     }
                                 }
                             }

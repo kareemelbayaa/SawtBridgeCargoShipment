@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -69,17 +70,40 @@ class TripReceiptViewModel @Inject constructor(
                         )
                     }
             } else if (requestId != null) {
-                winchRepository.observeRequest(requestId!!)
+                combine(
+                    winchRepository.observeRequest(requestId!!),
+                    winchRepository.observeBidsForRequest(requestId!!),
+                ) { request, bids ->
+                    val acceptedBid = request?.acceptedBidId?.let { bidId ->
+                        bids.firstOrNull { it.id == bidId || it.status == com.tajalhowah.myapplication.domain.model.BidStatus.ACCEPTED }
+                    }?.let { winchBid ->
+                        Bid(
+                            id = winchBid.id,
+                            shipmentId = winchBid.requestId,
+                            driverId = winchBid.driverId,
+                            amount = winchBid.amount,
+                            status = winchBid.status,
+                            createdAtEpochMs = winchBid.createdAtEpochMs,
+                            updatedAtEpochMs = winchBid.updatedAtEpochMs,
+                            driverName = winchBid.driverName,
+                            driverRating = winchBid.driverRating,
+                            driverCompletedShipments = winchBid.driverCompletedShipments,
+                            driverVehiclePlate = winchBid.driverVehiclePlate,
+                        )
+                    }
+                    TripReceiptUiState(
+                        winchRequest = request,
+                        acceptedBid = acceptedBid,
+                        price = request?.finalPrice,
+                        isLoading = false,
+                    )
+                }
                     .catch { error ->
                         if (error is CancellationException) throw error
                         _state.value = TripReceiptUiState(isLoading = false)
                     }
-                    .collect { request ->
-                        _state.value = TripReceiptUiState(
-                            winchRequest = request,
-                            price = request?.finalPrice,
-                            isLoading = false,
-                        )
+                    .collect { uiState ->
+                        _state.value = uiState
                     }
             } else {
                 _state.value = TripReceiptUiState(isLoading = false, price = null)

@@ -288,7 +288,7 @@ class ShipmentDetailsViewModel @Inject constructor(
                 amount = Money(minor, "EGP"),
                 driverMessage = message?.trim()?.ifBlank { null },
                 driverName = session.user.name,
-                driverRating = session.driverProfile?.rating ?: 4.8f,
+                driverRating = session.driverProfile?.rating ?: session.user.rating,
                 driverCompletedShipments = session.driverProfile?.completedShipments ?: 0,
                 driverVehiclePlate = session.driverProfile?.vehiclePlate,
                 createdAtEpochMs = System.currentTimeMillis(),

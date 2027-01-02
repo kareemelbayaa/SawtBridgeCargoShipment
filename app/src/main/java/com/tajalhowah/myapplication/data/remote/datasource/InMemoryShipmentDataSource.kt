@@ -158,6 +158,12 @@ class InMemoryShipmentDataSource @Inject constructor() : ShipmentRemoteDataSourc
     override suspend fun updateShipmentStatus(shipmentId: String, status: String): ShipmentDto {
         seedIfNeeded()
         delay(SIMULATED_LATENCY_MS)
+        val shipment = shipments.value.firstOrNull { it.id == shipmentId }
+            ?: throw NoSuchElementException("Shipment not found: $shipmentId")
+        val currentStatus = shipment.status.uppercase()
+        if (currentStatus == "COMPLETED" || currentStatus == "CANCELLED") {
+            throw IllegalStateException("Cannot update shipment from terminal state: $currentStatus")
+        }
         val now = System.currentTimeMillis()
         var updated: ShipmentDto? = null
         shipments.update { list ->
@@ -179,6 +185,12 @@ class InMemoryShipmentDataSource @Inject constructor() : ShipmentRemoteDataSourc
     override suspend fun cancelShipment(shipmentId: String, reason: String?): ShipmentDto {
         seedIfNeeded()
         delay(SIMULATED_LATENCY_MS)
+        val shipment = shipments.value.firstOrNull { it.id == shipmentId }
+            ?: throw NoSuchElementException("Shipment not found: $shipmentId")
+        val statusUpper = shipment.status.uppercase()
+        if (statusUpper == "DELIVERED" || statusUpper == "COMPLETED" || statusUpper == "CANCELLED") {
+            throw IllegalStateException("Cannot cancel shipment in terminal state: $statusUpper")
+        }
         val now = System.currentTimeMillis()
         var updated: ShipmentDto? = null
         shipments.update { list ->
@@ -289,11 +301,12 @@ class InMemoryShipmentDataSource @Inject constructor() : ShipmentRemoteDataSourc
         if (driverHasActive) {
             throw IllegalStateException("Driver already has an active shipment")
         }
-        val existingPendingBid = bids.value.any { b ->
-            b.shipmentId == bid.shipmentId && b.driverId == bid.driverId && b.status == "PENDING"
+        val existingBid = bids.value.any { b ->
+            b.shipmentId == bid.shipmentId && b.driverId == bid.driverId &&
+                (b.status == "PENDING" || b.status == "REJECTED" || b.status == "ACCEPTED")
         }
-        if (existingPendingBid) {
-            throw IllegalStateException("Driver already has a pending bid on this shipment")
+        if (existingBid) {
+            throw IllegalStateException("Driver already has a bid on this shipment")
         }
 
         val toStore = if (bid.id.isBlank()) bid.copy(id = UUID.randomUUID().toString()) else bid

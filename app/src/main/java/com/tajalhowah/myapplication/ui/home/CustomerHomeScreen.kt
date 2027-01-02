@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tajalhowah.myapplication.R
 import com.tajalhowah.myapplication.domain.model.WinchStatus
 import com.tajalhowah.myapplication.ui.components.LanguageMenu
+import com.tajalhowah.myapplication.ui.components.LocaleHelper
 import com.tajalhowah.myapplication.ui.theme.BridgeHeroDeepTeal
 import com.tajalhowah.myapplication.ui.theme.BridgeOnPrimary
 import com.tajalhowah.myapplication.ui.theme.BridgePrimary
@@ -157,14 +158,14 @@ fun CustomerHomeScreen(
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            text = "Cairo ⇄ Alexandria · 3.5 tons",
+                            text = if (LocaleHelper.isArabicLocale()) "إرسال شحنة سريعة" else "Quick dispatch shipment",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 2.dp),
                         )
                     }
                     Text(
-                        text = "1,800 EGP",
+                        text = if (LocaleHelper.isArabicLocale()) "متاحة" else "Ready",
                         style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,

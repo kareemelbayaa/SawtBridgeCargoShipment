@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tajalhowah.myapplication.ui.account.AccountScreen
 import com.tajalhowah.myapplication.ui.create.CreateShipmentScreen
 import com.tajalhowah.myapplication.ui.create.CreateShipmentViewModel
+import com.tajalhowah.myapplication.ui.details.CustomerCargoOffersViewModel
 import com.tajalhowah.myapplication.ui.details.ShipmentDetailsScreen
 import com.tajalhowah.myapplication.ui.home.CustomerHomeScreen
 import com.tajalhowah.myapplication.ui.map.LocationPickerScreen
@@ -35,6 +36,7 @@ import kotlinx.coroutines.launch
 import com.tajalhowah.myapplication.domain.model.WinchStatus
 import com.tajalhowah.myapplication.ui.winch.CustomerWinchOffersViewModel
 import com.tajalhowah.myapplication.ui.components.WinchOfferDialog
+import com.tajalhowah.myapplication.ui.components.CargoOfferDialog
 import com.tajalhowah.myapplication.ui.winch.WinchRequestScreen
 import com.tajalhowah.myapplication.ui.winch.WinchRequestViewModel
 import com.tajalhowah.myapplication.ui.winch.WinchTrackingScreen
@@ -71,9 +73,20 @@ fun CustomerNavHost(
     val offersViewModel: CustomerWinchOffersViewModel = hiltViewModel()
     val offersState by offersViewModel.state.collectAsStateWithLifecycle()
 
+    val cargoOffersViewModel: CustomerCargoOffersViewModel = hiltViewModel()
+    val cargoOffersState by cargoOffersViewModel.state.collectAsStateWithLifecycle()
+
     LaunchedEffect(offersViewModel) {
         offersViewModel.acceptedRequestId.collect { requestId ->
             navController.navigate("winch/$requestId/tracking") {
+                launchSingleTop = true
+            }
+        }
+    }
+
+    LaunchedEffect(cargoOffersViewModel) {
+        cargoOffersViewModel.acceptedShipmentId.collect { shipmentId ->
+            navController.navigate("shipments/$shipmentId/tracking") {
                 launchSingleTop = true
             }
         }
@@ -335,7 +348,8 @@ fun CustomerNavHost(
         }
     }
 
-    offersState.offer?.let { offer ->
+    if (offersState.offer != null) {
+        val offer = offersState.offer!!
         WinchOfferDialog(
             driverName = offer.bid.driverName ?: stringResource(R.string.driver),
             offerAmount = offer.bid.amount,
@@ -351,5 +365,24 @@ fun CustomerNavHost(
             onReject = { offersViewModel.reject(offer.request.id, offer.bid.id) },
             onDismissRequest = {},
         )
+    } else {
+        cargoOffersState.offer?.let { offer ->
+            CargoOfferDialog(
+                driverName = offer.bid.driverName ?: stringResource(R.string.driver),
+                driverRating = offer.bid.driverRating,
+                completedShipments = offer.bid.driverCompletedShipments,
+                badgeTier = offer.bid.driverBadgeTier,
+                offerAmount = offer.bid.amount,
+                pickupLabel = offer.shipment.pickupLocation.point.addressLabel ?: stringResource(R.string.pickup),
+                dropoffLabel = offer.shipment.dropoffLocation.point.addressLabel ?: stringResource(R.string.dropoff),
+                vehiclePlate = offer.bid.driverVehiclePlate,
+                errorMessage = if (cargoOffersState.actionFailed) stringResource(R.string.error_accept_offer) else null,
+                isMutating = cargoOffersState.isMutating,
+                dismissible = false,
+                onAccept = { cargoOffersViewModel.accept(offer.shipment.id, offer.bid.id) },
+                onReject = { cargoOffersViewModel.reject(offer.bid.id) },
+                onDismissRequest = {},
+            )
+        }
     }
 }

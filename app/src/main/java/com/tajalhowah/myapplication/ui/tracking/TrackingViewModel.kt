@@ -5,10 +5,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tajalhowah.myapplication.R
 import com.tajalhowah.myapplication.domain.model.AuthSession
+import com.tajalhowah.myapplication.domain.model.Bid
 import com.tajalhowah.myapplication.domain.model.Shipment
 import com.tajalhowah.myapplication.domain.model.ShipmentStatus
 import com.tajalhowah.myapplication.domain.model.asCurrentTripStatus
 import com.tajalhowah.myapplication.domain.repository.AuthRepository
+import com.tajalhowah.myapplication.domain.repository.BidRepository
 import com.tajalhowah.myapplication.domain.usecase.TrackShipmentUseCase
 import com.tajalhowah.myapplication.domain.usecase.UpdateShipmentStatusUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -26,6 +28,7 @@ import javax.inject.Inject
 data class TrackingUiState(
     val isLoading: Boolean = true,
     val shipment: Shipment? = null,
+    val acceptedBid: Bid? = null,
     val errorMessage: Int? = null,
     val currentSession: AuthSession? = null,
     val isUpdatingStatus: Boolean = false,
@@ -57,6 +60,7 @@ class TrackingViewModel @Inject constructor(
     private val trackShipment: TrackShipmentUseCase,
     private val authRepository: AuthRepository,
     private val updateShipmentStatus: UpdateShipmentStatusUseCase,
+    private val bidRepository: BidRepository,
 ) : ViewModel() {
 
     private val shipmentId: String = checkNotNull(savedStateHandle["shipmentId"])
@@ -75,7 +79,21 @@ class TrackingViewModel @Inject constructor(
         loadJob = viewModelScope.launch {
             _state.update { it.copy(isLoading = true, errorMessage = null) }
             combine(authRepository.session, trackShipment(shipmentId)) { session, shipment ->
-                TrackingUiState(isLoading = false, shipment = shipment, currentSession = session)
+                val acceptedBid = shipment?.acceptedBidId?.let { bidId ->
+                    try {
+                        bidRepository.getBid(bidId).getOrNull()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
+                TrackingUiState(
+                    isLoading = false,
+                    shipment = shipment,
+                    acceptedBid = acceptedBid,
+                    currentSession = session,
+                )
             }
                 .catch { e ->
                     if (e is CancellationException) throw e

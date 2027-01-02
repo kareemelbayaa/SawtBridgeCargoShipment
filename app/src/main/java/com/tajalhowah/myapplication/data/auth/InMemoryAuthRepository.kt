@@ -203,7 +203,10 @@ class InMemoryAuthRepository @Inject constructor(
         val updated = current.copy(driverProfile = profile)
         val phone = current.user.phone
         if (phone != null && accounts.containsKey(phone)) {
-            accounts[phone] = accounts[phone]!!.copy(driverProfile = profile)
+            val existing = accounts[phone]!!
+            val newStored = existing.copy(driverProfile = profile)
+            accounts[phone] = newStored
+            saveAccount(phone, newStored)
         }
         sessionStore.save(updated)
         return Result.success(profile)

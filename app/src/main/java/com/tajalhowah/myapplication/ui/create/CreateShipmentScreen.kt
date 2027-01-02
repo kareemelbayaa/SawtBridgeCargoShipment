@@ -158,7 +158,8 @@ fun CreateShipmentScreen(
                         Spacer(Modifier.height(12.dp))
                         OutlinedTextField(
                             value = state.pickupAddress,
-                            onValueChange = viewModel::onPickupAddressChange,
+                            onValueChange = {},
+                            readOnly = true,
                             label = { Text(stringResource(R.string.pickup_address_label)) },
                             isError = state.fieldErrors.containsKey("pickupAddress"),
                             supportingText = {
@@ -179,7 +180,8 @@ fun CreateShipmentScreen(
                         Spacer(Modifier.height(12.dp))
                         OutlinedTextField(
                             value = state.dropoffAddress,
-                            onValueChange = viewModel::onDropoffAddressChange,
+                            onValueChange = {},
+                            readOnly = true,
                             label = { Text(stringResource(R.string.dropoff_address_label)) },
                             isError = state.fieldErrors.containsKey("dropoffAddress"),
                             supportingText = {

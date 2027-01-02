@@ -31,11 +31,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tajalhowah.myapplication.R
 import com.tajalhowah.myapplication.domain.model.DriverBadgeEvaluator
 import com.tajalhowah.myapplication.domain.model.DriverBadgeTier
+import com.tajalhowah.myapplication.domain.model.VehicleType
 import com.tajalhowah.myapplication.domain.model.label
 import com.tajalhowah.myapplication.ui.auth.AuthViewModel
 import com.tajalhowah.myapplication.ui.components.DriverBadgeChip
 import com.tajalhowah.myapplication.ui.components.LanguageMenu
 import com.tajalhowah.myapplication.ui.components.LocaleHelper
+import com.tajalhowah.myapplication.ui.components.PlatePill
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,15 +55,16 @@ fun AccountScreen(
     val user = session?.user
     val driverProfile = session?.driverProfile
     val isDriver = session?.isDriver == true
+    val isWinchDriver = isDriver && driverProfile?.vehicleType == VehicleType.WINCH
 
-    val name = when {
-        isDriver -> if (isArabic) "أحمد م." else "Ahmed M."
-        isArabic -> "عميل تجريبي"
-        else -> "Demo Customer"
-    }
+    val name = user?.name?.takeIf { it.isNotBlank() } ?: if (isArabic) "عميل تجريبي" else "Demo Customer"
     val phone = user?.phone ?: ""
     val email = user?.email
-    val roleLabel = user?.role?.label ?: "Customer"
+    val roleLabel = when {
+        isWinchDriver -> if (isArabic) "سائق ونش" else "Winch Driver"
+        isDriver -> if (isArabic) "سائق شحن" else "Cargo Driver"
+        else -> user?.role?.label ?: (if (isArabic) "عميل" else "Customer")
+    }
     val completedShipments = user?.completedShipments ?: driverProfile?.completedShipments ?: 0
     val rating = user?.rating ?: driverProfile?.rating
     val isVerified = user?.isVerified == true
@@ -76,6 +79,8 @@ fun AccountScreen(
         DriverBadgeTier.NONE
     }
     val kycStatusLabel = if (isVerified) stringResource(R.string.kyc_approved) else stringResource(R.string.kyc_pending)
+
+    val avatarContainerColor = if (isWinchDriver) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.primaryContainer
 
     Scaffold(
         topBar = {
@@ -99,7 +104,7 @@ fun AccountScreen(
                 modifier = Modifier
                     .size(84.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    .background(avatarContainerColor),
             )
 
             Text(
@@ -130,7 +135,7 @@ fun AccountScreen(
             Text(
                 text = roleLabel,
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
+                color = if (isWinchDriver) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Bold,
             )
 
@@ -143,6 +148,22 @@ fun AccountScreen(
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(text = stringResource(R.string.account_driver_section), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         DriverBadgeChip(tier = badgeTier, rating = rating, completedShipments = completedShipments)
+                        driverProfile?.vehicleType?.let { vType ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "${if (isArabic) "نوع المركبة:" else "Vehicle:"} ${vType.label}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                driverProfile.vehiclePlate?.takeIf { it.isNotBlank() }?.let { plate ->
+                                    PlatePill(plateNumber = plate)
+                                }
+                            }
+                        }
                         if (badgeTier == DriverBadgeTier.VERIFIED) {
                             Column(horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(text = stringResource(R.string.account_trips_to_certified, completedShipments), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)

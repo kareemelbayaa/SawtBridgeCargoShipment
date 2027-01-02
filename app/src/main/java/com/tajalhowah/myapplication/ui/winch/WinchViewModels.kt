@@ -57,12 +57,13 @@ class WinchRequestViewModel @Inject constructor(
     fun submit() {
         val pickup = _state.value.pickupPoint ?: return
         viewModelScope.launch {
-            _state.update { it.copy(isSubmitting = true) }
             val user = authRepository.currentUser()
+            if (user == null) return@launch
+            _state.update { it.copy(isSubmitting = true) }
             val now = System.currentTimeMillis()
             val request = WinchRequest(
                 id = "winch-$now",
-                customerId = user?.id ?: "cust-demo",
+                customerId = user.id,
                 pickupLocation = ShipmentLocation(id = "pickup-$now", point = pickup),
                 dropoffLocation = _state.value.dropoffPoint?.let {
                     ShipmentLocation(id = "dropoff-$now", point = it)

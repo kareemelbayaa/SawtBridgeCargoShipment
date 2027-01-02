@@ -10,18 +10,14 @@ import java.util.Date
 import java.util.Locale
 
 object Formatters {
-    private val arabicEgypt = Locale.forLanguageTag("ar-EG")
+    private val usLocale = Locale.US
 
     private fun isAr(): Boolean = com.tajalhowah.myapplication.ui.components.LocaleHelper.isArabicLocale()
 
     fun money(money: Money?): String {
         if (money == null) return "—"
         val major = money.minorUnits.toDouble() / 100.0
-        val numberFormat = if (isAr()) {
-            NumberFormat.getNumberInstance(arabicEgypt)
-        } else {
-            NumberFormat.getNumberInstance(Locale.US)
-        }
+        val numberFormat = NumberFormat.getNumberInstance(usLocale)
         val formattedNumber = if (major % 1.0 == 0.0) {
             numberFormat.format(major.toLong())
         } else {
@@ -35,21 +31,13 @@ object Formatters {
 
     fun dateTime(epochMs: Long?): String {
         if (epochMs == null) return "—"
-        val format = if (isAr()) {
-            SimpleDateFormat("d MMMM yyyy • hh:mm a", arabicEgypt)
-        } else {
-            SimpleDateFormat("d MMM yyyy • hh:mm a", Locale.US)
-        }
+        val format = SimpleDateFormat("d MMM yyyy • hh:mm a", usLocale)
         return format.format(Date(epochMs))
     }
 
     fun date(epochMs: Long?): String {
         if (epochMs == null) return "—"
-        val format = if (isAr()) {
-            SimpleDateFormat("d MMM yyyy", arabicEgypt)
-        } else {
-            SimpleDateFormat("d MMM yyyy", Locale.US)
-        }
+        val format = SimpleDateFormat("d MMM yyyy", usLocale)
         return format.format(Date(epochMs))
     }
 
@@ -82,14 +70,12 @@ object Formatters {
     }
 
     fun weightKg(kg: Double?, context: android.content.Context? = null): String {
-        val ctx = context ?: try { android.app.Application().applicationContext } catch (_: Throwable) { null }
-        return kg?.let { "${formatDecimal(it)} ${ctx?.getString(R.string.unit_weight_kg) ?: "kg"}" } ?: "—"
+        return kg?.let { "${formatDecimal(it)} ${context?.getString(R.string.unit_weight_kg) ?: "kg"}" } ?: "—"
     }
 
     fun distanceKm(km: Double?, context: android.content.Context? = null): String {
         if (km == null) return "—"
-        val ctx = context ?: try { android.app.Application().applicationContext } catch (_: Throwable) { null }
-        return "${formatDecimal(km)} ${ctx?.getString(R.string.unit_distance_km) ?: "km"}"
+        return "${formatDecimal(km)} ${context?.getString(R.string.unit_distance_km) ?: "km"}"
     }
 
     @Composable
@@ -121,9 +107,9 @@ object Formatters {
         }
     } ?: "—"
 
-    fun rating(value: Float?): String = value?.let { String.format(Locale.US, "%.1f", it) } ?: "—"
+    fun rating(value: Float?): String = value?.let { String.format(usLocale, "%.1f", it) } ?: "—"
 
     private fun formatDecimal(value: Double): String =
         if (value % 1.0 == 0.0) value.toLong().toString()
-        else String.format(Locale.US, "%.1f", value)
+        else String.format(usLocale, "%.1f", value)
 }
