@@ -6,9 +6,9 @@
 - **Package ID:** `com.tajalhowah.myapplication` *(unchanged for now)*.
 - **Working Slogan:** EN: `Ship smarter. Arrive faster.` | AR: `اشحن أذكى. اوصل أسرع.`
 - **Backend Direction:** PostgreSQL + PostGIS (RLS, private storage, Realtime, Edge Functions / server-side RPCs). **Firebase, FCM, `google-services.json`, Crashlytics, and Supabase Auth remain Excluded / TBD — Pending Architecture Decision.**
-- **Latest verified commit:** `014b805` on `fix/sprint-2b-bug-bash-stable`; Gradle `:app:testDebugUnitTest :app:compileDebugKotlin` passing 93/93.
-- **Active Sprint:** `Sprint 2B — Customer & Driver Refinements & Bug Bash (Stable Complete)`
-- **Active Phase:** `Phase 2B — Bug Bash Stable Complete`
+- **Latest verified commit:** `f60c978` on `fix/sprint-2b-bug-bash-stable`; Gradle `:app:testDebugUnitTest :app:compileDebugKotlin` passing 98/98.
+- **Active Sprint:** `Sprint 2B — Customer & Driver Refinements (Wave 1C complete; bug bash complete)`
+- **Active Phase:** `Phase 2B — Wave 1C complete (bug bash complete)`
 
 ---
 
@@ -16,16 +16,16 @@
 
 | Commit | Real Verified Summary |
 | --- | --- |
-| `014b805` | fix: resolve 15 core bugs across profiles, tracking, winch offers, earnings, and trip guards (93/93 tests passing) |
-| `f0cef52` | docs: mark Phase 2B / Wave 1C-2 Express Winch & offer dialogs complete in ROADMAP.md |
-| `56278c4` | fix: align Winch timeline connectors and wire global CargoOfferDialog popup |
-| `41ab716` | feat: amber Express Winch UX overhaul, unified feed cards, rich bids & decline confirmation |
-| `47b71db` | feat: add standalone WinchOfferDialog and CargoOfferDialog components |
-| `50c0a34` | fix: redesign Winch offer dialog, move route simulation to repository, fix tracking map overlap & panning |
-| `1c1087f` | fix: Winch timeline connectors and active trip indicators |
-| `1ce7a06` | fix: handle Winch receipt fallback and cancel states |
-| `0bd9bd7` | feat: implement Winch bidirectional bidding and live dispatch |
-| `b7a4a89` | feat: add initial Express Winch domain models and repositories |
+| `f60c978` | Vertical Winch timeline, matching Cargo timeline rail, unified RoutePreview, cancelled offer and tracking guards, real My Trips/earnings + completed winch trips, Winch receipt driver UI, busy winch placeBid guard, local notif_truck.mp3 event notifications & scoped string cleanup |
+| `4076e65` | (superseded — roadmap restored & corrected) |
+| `014b805` | Bug bash part 1 (InMemoryAuthRepository persistence, real AccountScreen, transparent splash icon, global CargoOfferDialog queue, TrackingScreen real bid info, removed 4.8f/cust-demo/1,800 EGP, TripReceiptViewModel winch bid load, Cargo guards, Western-digit Formatters, read-only CreateShipmentScreen addresses). |
+| `41ab716` | Amber Express Winch UX overhaul, unified feed cards, rich WinchBid details & decline confirmation. |
+| `47b71db` | Standalone WinchOfferDialog (amber) & CargoOfferDialog (petrol teal) components. |
+| `50c0a34` | Repository-scoped Winch simulation, LocationPicker GPS + reverse-geocode, hero image, tracking map overlap/panning fixes. |
+| `1c1087f` | Single Winch bid guard keeping REJECTED history, global offer popup, 4-step RESCUED status & live osmdroid tracking. |
+| `1ce7a06` | Demo winch driver quick-fill chip on login screen. |
+| `0bd9bd7` | Set demo cargo driver (01000000002) to VehicleType.BOX_TRUCK. |
+| `b7a4a89` | Complete Winch workflow, demo winch driver, notif_truck.mp3 (trip_updates_v3), Home/Shipments icons, cleaned onboarding copy & Theme.kt Dark/amber tokens. |
 | `edc5c94` | Complete Wave 1C: keyboard dismissal, shipment wizard validation, busy-driver message, truck notification WAV, theme/tracking polish, EN/AR parity, 64/64 tests passing |
 | `e050c71` | Wave 1C-1: TripReceiptScreen continuous timeline connector (`IntrinsicSize.Min`, D8), load real `driverName`/`driverRating`/`driverVehiclePlate` from accepted `Bid` via `BidRepository` (D6), + unit test (59/59 passing) |
 | `63072be` | docs: add Stage 2B Customer & Driver refinement waves (1C–1F) to `ROADMAP.md` |
@@ -59,11 +59,11 @@
 | **Wave 1A** | P0 Core Stability Fixes | **7/7 ✅ Complete** |
 | **Wave 1B** | P0 Real-Device Bugs & Receipt Ticket | **4/4 ✅ Complete** |
 | **Phase 2B — Wave 1C** | Receipt Line/Driver, Keyboard, Form Validation & Quick UI Fixes | **7/7 ✅ Complete** |
-| **Phase 2B — Bug Bash Stable** | Profiles, Earnings, Winch Offers, Receipts, Splash & Guards (15/15) | **15/15 ✅ Complete (93/93 tests)** |
 | **Phase 2B — Wave 1D** | Maps, GPS, Google Maps Handoff & Strict Winch Routing | **0/4** |
 | **Phase 2B — Wave 1E** | Drawers, Archive, Editable Accounts & Trip Details | **0/7** |
 | **Phase 2B — Wave 1F** | Two-Way Mandatory Ratings & Real Averages | **0/2** |
 | **Phase 2B — Specs** | Backend Readiness & Product Rules (2/11 done in code) | **2/11** |
+| **Phase 2C** | Brand Lock, Midnight Nile Tokens, Assets & Supabase Schema | **1/11** |
 | **Phase 3** | Backend Integration & Internal Ops Dashboard | **0/10** |
 | **Phase 4** | KYC, Subscriptions, AI Shipment Chat & Field UX | **0/15** |
 | **Phase 5** | Release Hardening, QA & Soft Launch Gate | **0/11** |
@@ -116,7 +116,7 @@
 ---
 
 ## Phase 2B — Customer & Driver Refinements (Pre-Backend)
-> Execute on branch **`fix/sprint-2b-bug-bash-stable`**. Item codes map 1:1 to resolved bug bash fixes.
+> Execute on branch **`feature/sprint-2b-customer-driver-refinements`** (cut from `63072be`). Item codes (`C#` = Customer, `D#` = Driver) map 1:1 to your requested Stage 2B edits.
 
 ### Wave 1C — Receipt, Keyboard, Validation & Quick Fixes (7/7 ✅)
 - [x] **Receipt timeline connector (D8):** Replace fixed `height(40.dp)` line in `TripReceiptScreen.kt:292-297` with `IntrinsicSize.Min` + `fillMaxHeight()` so wrapped pickup/dropoff addresses stay connected (e050c71)
@@ -126,16 +126,129 @@
 - [x] **Busy-driver custom Toast & accept error copy (D3):** Show themed Toast/Snackbar `"You currently have an ongoing shipment"` / `"لديك شحنة قيد التنفيذ حاليًا"` when a busy driver tries to bid; soften `error_accept_offer` wording for customers (`strings.xml:282`, `values-ar:280`) (edc5c94)
 - [x] **Truck notification sound (C11):** Add `res/raw/notif_truck` sound asset and bind to the trip notification channel (local) (edc5c94)
 - [x] **Audit polish bundle:** Fix `Theme.kt:37-61` (`LightColorScheme` missing containers causing M3 purple leaks + `LocaleHelper.isArabicLocale()`), `DriverDirectionsScreen.kt:168,313-317` (anchor recenter above sheet instead of `292.dp` + square `Modifier.size(22.dp)` spinner), `TrackingScreen.kt:91,147` (`0.5f`/`0.58f` overlap), inline Arabic strings in `DriverAvailableScreen.kt:51` & `DriverMyShipmentsScreen.kt:73`, and remove/document stale `AndroidManifest.xml:28` FCM meta-data (edc5c94)
+- [x] **Unified RoutePreview:** Replace the crooked vertical dots text glyph with a real pixel-aligned vertical connector line (`IntrinsicSize.Min`, 34.dp start rail, 34.dp `RoundedCornerShape(10.dp)` Place badge, 2.dp connector, 12.dp gap, 14.dp bottom padding) with Cargo petrol-teal defaults; all Winch route blocks reuse the preview with tertiary containers (`SharedComponents.kt`) (f60c978)
+- [x] **Vertical Winch timeline & matching Cargo rail:** Replace the horizontal `WinchMilestoneStrip` with a vertical stacked timeline inside a bordered 20.dp Surface card (30.dp node rail, 24.dp nodes, 2.5.dp connectors, muted nodes + red Cancelled banner when CANCELLED) and align the Cargo timeline to the same 30.dp rail (`WinchScreens.kt`, `TrackingScreen.kt`) (f60c978)
+- [x] **Cancelled offer/tracking guards:** Hide Live Tracking for `CANCELLED`/`COMPLETED`/`FAILED`/`DISPUTED`; `BidCard`/`WinchBidRow` gain `parentCancelled` and show a red Cancelled pill while hiding Accept/Reject; add the closed-bidding info banner and a Call button only when a valid driver phone exists (`ShipmentDetailsScreen.kt`, `TrackingScreen.kt`) (f60c978)
+- [x] **Driver My Trips overhaul:** Read real session profile (name, role, rating, trips, badge, plate), compute Today/This Week earnings from completed trips via `updatedAtEpochMs`, single LazyColumn with active-first ordering and stable `cargo-${id}`/`winch-${id}` keys, completed Winch View Receipt, no Continue trip on terminal trips (`DriverMyShipmentsScreen.kt`, `DriverMyShipmentsViewModel.kt`) (f60c978)
+- [x] **Winch receipt driver details:** `TripReceiptUiState.acceptedWinchBid` renders the Winch driver name, `%.1f` rating, and plate from `acceptedWinchBid` (or Cargo `acceptedBid`); never raw `assignedDriverId` (`TripReceiptViewModel.kt`, `TripReceiptScreen.kt`) (f60c978)
+- [x] **Busy-Winch guard:** `InMemoryWinchRepository.placeBid()` rejects with `IllegalStateException` when the driver already has a Winch request in `ACCEPTED`/`IN_TRANSIT`/`RESCUED` (`InMemoryWinchRepository.kt`) + `DoubleBookingGuardTest` (f60c978)
+- [x] **Local notif_truck.mp3 event notifications & Winch deep-link:** `TripNotificationHelper.postEvent` (channel `trip_updates_v3`, `R.raw.notif_truck`), domain `TripEventNotifier` + fail-safe `LocalTripEventNotifier`, notifications from all 9 VMs, Winch notification taps deep-link to `winch/$requestId/tracking` (`TripNotificationHelper.kt`, `TripEventNotifier.kt`, `DataModule.kt`, `MainActivity.kt`, `CustomerNavHost.kt`, `*ViewModels`) (f60c978)
+- [x] **Scoped inline string cleanup:** Moved the 7 inline pairs (Demo Customer, Winch Driver, Cargo Driver, Customer, Vehicle:, Quick dispatch shipment, Ready) into `values/strings.xml` and `values-ar/strings.xml`; EN/AR parity 421/421, 0 missing, 0 duplicates (`AccountScreen.kt`, `CustomerHomeScreen.kt`, `strings.xml`, `values-ar/strings.xml`) (f60c978)
 
-### Wave 1E — Sprint 2B Bug Bash & Refinements Stable (15/15 ✅)
-- [x] Persist driver profiles & fix `AccountScreen` for Customer / Cargo / Winch (`014b805`)
-- [x] Remove hardcoded ratings, trip counts & earnings + show completed Winch trips in My Trips (`014b805`)
-- [x] Seamless splash screen (`ic_splash_transparent.xml`, themes) (`014b805`)
-- [x] Global `CargoOfferDialog` queue via `CustomerCargoOffersViewModel` (`014b805`)
-- [x] Winch milestone strip alignment & unsafe `!!` removal (`014b805`)
-- [x] Winch receipt bidding & accepted winch bid loading (`014b805`)
-- [x] `TripEventNotifier` interface with unit test fake & local truck notifications (`014b805`)
-- [x] Repository guards (`InMemoryShipmentDataSource.placeBid` checking all statuses, cancel/terminal status guards) (`014b805`)
-- [x] Western digits (`0-9`) enforcement in `Formatters.kt` & removal of broken `Application()` calls (`014b805`)
-- [x] Read-only pickup/dropoff fields in `CreateShipmentScreen` (`014b805`)
-- [x] Unit tests (`CustomerCargoOffersViewModelTest`, `FormattersTest`) & EN/AR string parity (93/93 tests passing) (`014b805`)
+### Wave 1D — Maps, GPS & Strict Winch Routing (0/4)
+- [ ] **Location Picker GPS + Reverse Geocode (C1, C8):** Add GPS current-location icon button (`GeocodingService.currentLocation()`), reverse-geocode map pin tap directly into the search field, broaden Egyptian address recognition, and make `CreateShipmentScreen` pickup/dropoff read-only fields populated from the picker
+- [ ] **Driver live GPS truck pin (D4):** Locate icon on `DriverDirectionsScreen` updates the osmdroid truck marker to the driver's live GPS location
+- [ ] **Google Maps handoff (D10):** `Start navigation` notifies customer AND launches Google Maps turn-by-turn (`google.navigation:q=lat,lng` + browser fallback); `Start transit` adds `"Open directions in Google Maps"` for dropoff
+- [ ] **Strict Winch-only routing (D2, D12):** Remove hardcoded `45000 EGP` auto-accept (`WinchViewModels.kt:83,87`), persist `declineRequest` (`InMemoryWinchRepository.kt:42`), add `includeWinch` to `VehicleTypePicker.kt:163` (`true` on driver signup, `false` on Cargo create), map `VehicleType.WINCH` → `ic_vehicle_winch` (`VehicleIconMapper.kt:9`), add custom EGP bid dialog (`> 0`) + customer cancel in `PENDING_BIDS`/`ACCEPTED`, and isolate feeds (**Winch drivers see ONLY winch requests; Cargo drivers see ONLY cargo shipments**)
+
+### Wave 1E — Drawers, Archive, Editable Accounts & Trip Details (0/7)
+- [ ] **Customer Navigation Drawer & Archive (C9, C10, C12, C16):** Retire `CustomerHomeScreen`, remove bottom bar & top status filter tabs (`All/Active/Done/Closed`); `My Shipments` becomes the start screen with standalone amber `ic_winch_topbar` button in TopAppBar. Drawer contains: **Account**, **Previous Shipments / Archive** (completed shipments move automatically with date, driver name/plate, **Rebook with same driver** pre-filling `CreateShipmentScreen`), **Theme** (`System`/`Light`/`Dark` persisted in DataStore), **Language** (EN/AR)
+- [ ] **Driver Navigation Drawer & Previous Trips (D1, D9):** `My Trips` becomes the single main screen (remove bottom bar). Drawer contains: **Account**, **Previous Trips / Archive** (customer avatar/name + trip date), **Theme**, **Language**
+- [ ] **Editable Account Screen (D7):** Allow both Customer and Driver to edit name, phone, and profile picture (Android Photo Picker)
+- [ ] **Driver visibility of shipment details (C1, C3):** Display **receiver name & phone** plus **`Need help loading` / `Need help unloading`** flags on `ShipmentDetailsScreen`
+- [ ] **Accepted-bid expand animation (C15):** Animate expanding the accepted bid card to display driver photo + Uber-style floating plate pill
+- [ ] **Auto-generated unique UUIDs (D5):** Generate `UUID.randomUUID().toString()` for every newly created customer and driver profile
+- [ ] **Clean start state (C14):** Remove or disable seeded demo shipment (`assigned-shipment-1`) and mock offer received
+
+### Wave 1F — Two-Way Mandatory Ratings (0/2)
+- [ ] **Hide Tracking & trigger rating dialog (C19, C21):** Hide Live Tracking once `status == COMPLETED`; move rating into a dialog box for **both** Customer→Driver and Driver→Customer after trip completion, blocking next app launch until any unrated completed trip is rated
+- [ ] **Real average rating & trip count (D11):** Compute driver/customer average rating and completed trip count dynamically from stored ratings instead of hardcoded values (`4.9f` / `124`)
+
+### Backend Readiness & Product Rules (2/11)
+- [x] Grouped status categories/filters (`ad69521`, `ShipmentsFilterTest`)
+- [x] Single-driver acceptance closing competing bids (`91c05a3`, `DoubleBookingGuardTest`)
+- [ ] Specify driver eligibility UX: pending KYC/subscription drivers browse-only until approved — *You + Claude*
+- [ ] Define delivery confirmation, POD requirements, and who may complete a trip — *You*
+- [ ] Clarify cancellation, no-show, payment, rating & account-deletion policies — *You*
+- [ ] Complete end-to-end Winch tracking contract (`ACCEPTED` → `IN_TRANSIT` → `COMPLETED` + `CANCELLED`)
+- [ ] Label demo tracking as simulated and define the live-location contract
+- [ ] Add pre-post shipment review step in `CreateShipmentScreen`
+- [ ] Define internal-admin roles & KYC/subscription/support/audit actions — *You + Claude*
+- [ ] Document backend acceptance criteria (RLS, atomic bid acceptance, status transitions, realtime, private POD, ratings, account deletion) — *Claude + Gemini*
+- [ ] Smoke-test complete demo journey on device (post → bid → accept → track → complete → rate) — *You*
+
+> **Exit Gate:** Finish Waves 1C–1F + human-owned product rules before starting Phase 3 backend integration. Cross-device push notifications (**C17** bid received with inline Accept/Reject, **C18** offer accepted alert, **C20** push provider decision) stay parked until backend + push architecture is approved.
+
+---
+
+## Phase 2C — Brand Lock, Midnight Nile Tokens, Assets & Database Setup (1/11)
+- [x] Stage static `Plus Jakarta Sans` + `IBM Plex Sans Arabic` `.ttf` files in `app/src/main/res/font/` (`d350329`)
+- [ ] Lock final brand name & buy domain (~$10–$12/yr) — *You*
+- [ ] Update Nominatim `User-Agent` contact email in `Geocoding.kt`
+- [ ] Enforce Western digits (`0-9`) in `Formatters` and migrate `hour_*`/`minute_*`/`since_*` to `<plurals>`
+- [ ] Complete **Option A — Midnight Nile** tokens + `SawtShapes` (`14.dp`), `RateDriverSheet` amber stars, `BrandSplashScreen` insets & non-looping bar *(container leaks & `LocaleHelper` handled in Wave 1C)*
+- [ ] Tune offline osmdroid Dark `ColorMatrix` to `#091114` + theme-aware polylines
+- [ ] Wire staged Light/Dark drawables (15 vehicle icons, `ic_nav_*`, `ic_winch_topbar`, `ic_vehicle_winch`, empty WebPs, `bg_splash_hero` `1080×2400`)
+- [ ] Adaptive/tablet polish: `Modifier.widthIn(max = 600.dp)`, side-by-side `OnboardingScreen` & `TrackingScreen` when `maxWidth >= 600.dp`, multi-form-factor & AR RTL `@Preview`s
+- [ ] Create Supabase dev/beta project & separate environments — *You*
+- [ ] Draft & audit versioned `supabase/migrations/*.sql` (tables, PostGIS RPCs, RLS, private buckets, Realtime) — *Gemini*
+- [ ] Apply & verify migrations via Supabase CLI/local workflow — *You + Claude*
+
+---
+
+## Phase 3 — Backend Integration & Operations Dashboard (0/10)
+- [ ] Add `supabase-kt` + Ktor OkHttp deps & `di/SupabaseModule.kt`
+- [ ] Gate demo vs. live implementations in `DataModule.kt` (remove stale Spring Boot / `.example` endpoints)
+- [ ] Add `@SerialName` mappings on `ShipmentDto`/`BidDto` aligned to versioned Postgres schema
+- [ ] Implement live shipment/bid/winch/ratings repos (`selectAsFlow` + atomic `accept_bid` RPC)
+- [ ] Build account-deletion Edge Function and wire `onDeleteAccount`
+- [ ] Scaffold `dashboard/` (React + TypeScript + Vite) deployed on Cloudflare Pages preview
+- [ ] Minimal authorized shipment/driver lookup + audited admin actions
+- [ ] Create test shipper, pending driver, and approved/subscribed driver accounts — *You*
+- [ ] Live phone end-to-end test (post → bid → accept → track → complete → rate) — *You*
+- [ ] Verify RLS, atomic acceptance, Realtime, role boundaries & serialization — *Gemini + Claude*
+
+*Hard boundary: Firebase, FCM, `google-services.json`, Crashlytics, and Supabase Auth remain Excluded / TBD until approved.*
+
+---
+
+## Phase 4 — KYC, Subscriptions, AI Chat & Field UX (0/15)
+- [ ] Finalize cancellation/no-show rules, flat monthly EGP price, and Instapay / Vodafone Cash number — *You*
+- [ ] Driver KYC upload UI (compressed 200–400 KB WebP/JPEG → `kyc-docs`; browse-only while pending)
+- [ ] Subscription status banner + manual Instapay / Vodafone Cash renewal UI
+- [ ] Saved Addresses CRUD + Postgres geocoding cache for Cairo/New Capital districts
+- [ ] Cancellation/no-show flow + POD photo upload (`pod-photos`)
+- [ ] Active-trip Safety Bar (Call / WhatsApp / SOS) + upload progress/retry states
+- [ ] EN/AR microcopy for KYC, renewal banner, and approved notifications — *Gemini*
+- [ ] `shipment_notifications` table + `find_nearby_drivers_for_shipment` PostGIS RPC (15 km radius)
+- [ ] Architecture-approved nearby-driver push notifications (covers parked **C17, C18, C20**) + battery-friendly location heartbeat
+- [ ] **AI Shipment Chat Assistant (`ui/ai/AiShipmentChatScreen.kt`):** guided EN/AR Q&A → live `ShipmentDraft` review card → explicit **Edit manually** / **Submit** confirmation via **server-side proxy only** (never put LLM keys in APK)
+- [ ] Dashboard: KYC review queue (private signed docs + audited approve/reject)
+- [ ] Dashboard: manual subscription verification/renewal workflow
+- [ ] Dashboard: shipment support, cancellation/no-show & dispute handling
+- [ ] Dashboard: admin action history & basic operational counts
+- [ ] 2-phone field test (KYC/POD, Safety Bar, radius alerts) — *You*
+
+---
+
+## Phase 5 — Hardening, QA & Soft Launch Gate (0/11)
+- [ ] Flip `USE_DEMO_DATA = false` in release build; remove remaining mock strings
+- [ ] Add R8/ProGuard keep rules (`kotlinx.serialization`, Ktor, `supabase-kt`, Hilt, osmdroid)
+- [ ] Add `:app:lintDebug` + release build check to `.github/workflows/android-ci.yml`
+- [ ] Add dashboard typecheck/lint/test/build + Supabase migration/RLS checks to CI
+- [ ] Backup/restore, account-deletion & admin audit-log verification — *You + Claude*
+- [ ] Privacy Policy, Terms of Service, Data Safety answers & EN/AR Play Store listing — *Gemini*
+- [ ] Register Google Play Console ($25 one-time) & submit listing — *You*
+- [ ] Confirm production Supabase plan, quotas, backups & inactivity behavior — *You*
+- [ ] Real-device QA on 2–3 mid/low-end Android phones (EN/AR RTL, rotation, mobile data, reinstall/backup) — *You*
+- [ ] Roll out Internal Testing → Closed Testing in Cairo / New Capital — *You*
+- [ ] Monitor approved diagnostics, fix Closed Testing bugs, final pre-launch audit — *You + Claude + Gemini*
+
+---
+
+## Deferred / Untouched Items
+- `DriverLocationForegroundService.kt` & `DriverLocationPublishPolicy.kt` — untouched for now.
+- `app/src/main/res/fonts/` (~4.5 MB invalid resource dir), `illu_home_bridge.jpg`, `res/animator/*`, duplicate `data/repository/` interfaces, 4 empty stubs, 4 extra vehicle icons.
+- Stale comment at `app/build.gradle.kts:23` ("Stage 4 Spring Boot backend").
+
+---
+
+## Non-Negotiable Rules
+1. **Single app, dual role:** Shipper & Driver stay in one APK sharing `profiles.id` (UUID).
+2. **0% commission, flat monthly subscription:** Never add prepaid wallet tables or commission lines on receipts.
+3. **Single winch type:** `VehicleType.WINCH` only (`"Winch"` / `"ونش"`). Winch drivers see ONLY winch requests; Cargo drivers see ONLY cargo shipments.
+4. **Demo vs. real data:** Wave 1E removes seeded demo shipments/mock offers (C14) and Wave 1F replaces placeholder ratings/trip counts with real computed values (D11).
+5. **Security & privacy:** Never commit `google-services.json`, keystores, or `service_role` keys; keep `sawt_bridge_session` excluded from backups; always rethrow `CancellationException`; never swallow errors as `emptyList()`.
+6. **EN/AR parity:** Every new user-facing string goes into both `values/strings.xml` and `values-ar/strings.xml` with `0.sp` letter-spacing on Arabic and Western digits (`0-9`) for prices/weights/dates.
+7. **Git hygiene:** Never use `git add -A`. Keep commits small and verify `./gradlew :app:testDebugUnitTest :app:compileDebugKotlin --no-daemon` green after every wave.
+8. **Backend boundary:** Firebase, FCM, `google-services.json`, Crashlytics, and Supabase Auth stay excluded until explicitly approved.
