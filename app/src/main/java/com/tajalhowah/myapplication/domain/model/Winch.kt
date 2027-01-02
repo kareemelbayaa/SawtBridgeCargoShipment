@@ -41,6 +41,7 @@ data class WinchBid(
     val driverRating: Float? = null,
     val driverCompletedShipments: Int = 0,
     val driverVehiclePlate: String? = null,
+    val driverPhone: String? = null,
 )
 
 data class IncomingWinchOffer(

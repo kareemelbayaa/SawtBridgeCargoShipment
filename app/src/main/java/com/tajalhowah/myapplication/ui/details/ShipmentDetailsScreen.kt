@@ -268,7 +268,13 @@ fun ShipmentDetailsScreen(
                         }
 
                         // --- Customer Live Tracking Button ---
-                        if (!state.isDriver && (shipment.acceptedBidId != null || shipment.assignedDriverId != null || shipment.status == ShipmentStatus.IN_TRANSIT || shipment.status == ShipmentStatus.OUT_FOR_DELIVERY || shipment.status == ShipmentStatus.DELIVERED)) {
+                        val hideLiveTracking = shipment.status in setOf(
+                            ShipmentStatus.CANCELLED,
+                            ShipmentStatus.COMPLETED,
+                            ShipmentStatus.FAILED,
+                            ShipmentStatus.DISPUTED,
+                        )
+                        if (!state.isDriver && !hideLiveTracking && (shipment.acceptedBidId != null || shipment.assignedDriverId != null || shipment.status == ShipmentStatus.IN_TRANSIT || shipment.status == ShipmentStatus.OUT_FOR_DELIVERY || shipment.status == ShipmentStatus.DELIVERED)) {
                             Button(
                                 onClick = { onOpenTracking(shipment.id) },
                                 modifier = Modifier.fillMaxWidth(),
@@ -421,6 +427,7 @@ fun ShipmentDetailsScreen(
                                                 isMutating = state.isMutating,
                                                 isCustomer = !state.isDriver,
                                                 canRespondToBid = !state.isDriver && shipment.status == ShipmentStatus.PENDING_BIDS && shipment.acceptedBidId == null,
+                                                parentCancelled = shipment.status == ShipmentStatus.CANCELLED,
                                             )
                                         }
                                     }
@@ -453,6 +460,7 @@ fun BidCard(
     isMutating: Boolean,
     isCustomer: Boolean,
     canRespondToBid: Boolean = isCustomer,
+    parentCancelled: Boolean = false,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -466,6 +474,7 @@ fun BidCard(
             isMutating = isMutating,
             isCustomer = isCustomer,
             canRespondToBid = canRespondToBid,
+            parentCancelled = parentCancelled,
         )
     }
 }
@@ -479,8 +488,12 @@ fun CountryColumn(
     isMutating: Boolean,
     isCustomer: Boolean,
     canRespondToBid: Boolean = isCustomer,
+    parentCancelled: Boolean = false,
 ) {
     var showRejectDialog by remember { mutableStateOf(false) }
+    val showParentCancelledPill = parentCancelled &&
+        (bid.status == com.tajalhowah.myapplication.domain.model.BidStatus.PENDING ||
+            bid.status == com.tajalhowah.myapplication.domain.model.BidStatus.ACCEPTED)
 
     if (showRejectDialog) {
         AlertDialog(
@@ -542,9 +555,23 @@ fun CountryColumn(
         bid.driverMessage?.let {
             Text(it, style = MaterialTheme.typography.bodySmall)
         }
-        when (bid.status) {
-            com.tajalhowah.myapplication.domain.model.BidStatus.PENDING -> {
-                if (canRespondToBid) {
+        when {
+            showParentCancelledPill -> {
+                Surface(
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    shape = RoundedCornerShape(50),
+                ) {
+                    Text(
+                        text = stringResource(R.string.status_cancelled),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                    )
+                }
+            }
+            bid.status == com.tajalhowah.myapplication.domain.model.BidStatus.PENDING -> {
+                if (canRespondToBid && !parentCancelled) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -569,7 +596,7 @@ fun CountryColumn(
                     Text(stringResource(R.string.status_prefix, bid.status.label), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 }
             }
-            com.tajalhowah.myapplication.domain.model.BidStatus.REJECTED -> {
+            bid.status == com.tajalhowah.myapplication.domain.model.BidStatus.REJECTED -> {
                 Surface(
                     color = MaterialTheme.colorScheme.errorContainer,
                     shape = RoundedCornerShape(50),

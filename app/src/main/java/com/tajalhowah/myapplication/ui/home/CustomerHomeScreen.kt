@@ -158,14 +158,14 @@ fun CustomerHomeScreen(
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            text = if (LocaleHelper.isArabicLocale()) "إرسال شحنة سريعة" else "Quick dispatch shipment",
+                            text = stringResource(R.string.quick_dispatch_shipment),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 2.dp),
                         )
                     }
                     Text(
-                        text = if (LocaleHelper.isArabicLocale()) "متاحة" else "Ready",
+                        text = stringResource(R.string.ready),
                         style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,

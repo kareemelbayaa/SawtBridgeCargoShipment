@@ -13,6 +13,8 @@ import com.tajalhowah.myapplication.domain.model.ShipmentStatus
 import com.tajalhowah.myapplication.domain.model.Urgency
 import com.tajalhowah.myapplication.domain.model.VehicleType
 import com.tajalhowah.myapplication.domain.repository.AuthRepository
+import com.tajalhowah.myapplication.domain.repository.NoOpTripEventNotifier
+import com.tajalhowah.myapplication.domain.repository.TripEventNotifier
 import com.tajalhowah.myapplication.domain.usecase.CreateShipmentUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
@@ -65,6 +67,7 @@ class CreateShipmentViewModel @Inject constructor(
     private val createShipment: CreateShipmentUseCase,
     private val authRepository: AuthRepository,
     savedStateHandle: SavedStateHandle,
+    private val tripEventNotifier: TripEventNotifier = NoOpTripEventNotifier,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(CreateShipmentUiState())
@@ -163,6 +166,16 @@ class CreateShipmentViewModel @Inject constructor(
             createShipment(shipment)
                 .onSuccess { created ->
                     _state.update { it.copy(isSubmitting = false) }
+                    tripEventNotifier.notifyEvent(
+                        notificationId = "shipment-created-${created.id}",
+                        titleRes = R.string.notif_shipment_created_title,
+                        bodyRes = R.string.notif_shipment_created_body,
+                        bodyArgs = listOf(
+                            created.dropoffLocation.point.addressLabel
+                                ?: current.dropoffAddress.trim(),
+                        ),
+                        shipmentId = created.id,
+                    )
                     _events.send(CreateShipmentEvent.Created(created.id))
                 }
                 .onFailure { e ->

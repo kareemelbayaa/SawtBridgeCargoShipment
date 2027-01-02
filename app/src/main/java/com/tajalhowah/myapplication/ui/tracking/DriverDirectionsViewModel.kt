@@ -3,6 +3,7 @@ package com.tajalhowah.myapplication.ui.tracking
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tajalhowah.myapplication.R
 import com.tajalhowah.myapplication.data.location.GeoMath
 import com.tajalhowah.myapplication.domain.model.AuthSession
 import com.tajalhowah.myapplication.domain.model.DriverLocation
@@ -14,9 +15,11 @@ import com.tajalhowah.myapplication.domain.model.TripNotificationPayload
 import com.tajalhowah.myapplication.domain.model.asCurrentTripStatus
 import com.tajalhowah.myapplication.domain.model.label
 import com.tajalhowah.myapplication.domain.repository.AuthRepository
+import com.tajalhowah.myapplication.domain.repository.NoOpTripEventNotifier
 import com.tajalhowah.myapplication.domain.repository.RouteRepository
 import com.tajalhowah.myapplication.domain.repository.ShipmentAlertNotifier
 import com.tajalhowah.myapplication.domain.repository.ShipmentRepository
+import com.tajalhowah.myapplication.domain.repository.TripEventNotifier
 import com.tajalhowah.myapplication.domain.usecase.TrackShipmentUseCase
 import com.tajalhowah.myapplication.domain.usecase.UpdateShipmentStatusUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -97,6 +100,7 @@ class DriverDirectionsViewModel @Inject constructor(
     private val updateShipmentStatus: UpdateShipmentStatusUseCase,
     private val shipmentRepository: ShipmentRepository,
     private val shipmentAlertNotifier: ShipmentAlertNotifier,
+    private val tripEventNotifier: TripEventNotifier = NoOpTripEventNotifier,
 ) : ViewModel() {
 
     private val shipmentId: String = checkNotNull(savedStateHandle["shipmentId"])
@@ -316,6 +320,15 @@ class DriverDirectionsViewModel @Inject constructor(
                                 shipment = updated,
                                 isUpdatingStatus = false,
                                 statusUpdateError = false,
+                            )
+                        }
+                        if (nextStatus != ShipmentStatus.ARRIVED_AT_PICKUP) {
+                            tripEventNotifier.notifyEvent(
+                                notificationId = "shipment-trip-status-${shipment.id}-${nextStatus.name}",
+                                titleRes = R.string.notif_trip_status_title,
+                                bodyRes = R.string.notif_trip_status_body,
+                                bodyArgs = listOf(nextStatus.label),
+                                shipmentId = shipment.id,
                             )
                         }
                         onSuccess()

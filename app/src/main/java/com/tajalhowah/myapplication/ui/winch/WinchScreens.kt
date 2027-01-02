@@ -35,6 +35,7 @@ import com.tajalhowah.myapplication.domain.model.WinchStatus
 import com.tajalhowah.myapplication.domain.model.label
 import com.tajalhowah.myapplication.ui.components.Formatters
 import com.tajalhowah.myapplication.ui.components.PlatePill
+import com.tajalhowah.myapplication.ui.components.RoutePreview
 import com.tajalhowah.myapplication.ui.map.TrackingMap
 import java.util.Locale
 
@@ -230,96 +231,30 @@ fun WinchTrackingScreen(
                                 }
                             }
 
-                            // Route timeline block
+                            // Route preview block
                             Surface(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(14.dp),
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
                             ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                                ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(IntrinsicSize.Min),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                        verticalAlignment = Alignment.Top,
-                                    ) {
-                                        Column(
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            modifier = Modifier
-                                                .width(14.dp)
-                                                .fillMaxHeight(),
-                                        ) {
-                                            Spacer(Modifier.height(4.dp))
-                                            Surface(
-                                                shape = CircleShape,
-                                                color = MaterialTheme.colorScheme.tertiary,
-                                                modifier = Modifier.size(8.dp),
-                                            ) {}
-                                            Spacer(Modifier.height(4.dp))
-                                            Box(
-                                                modifier = Modifier
-                                                    .width(2.dp)
-                                                    .weight(1f)
-                                                    .background(MaterialTheme.colorScheme.outlineVariant),
-                                            )
-                                        }
-                                        Column(modifier = Modifier.weight(1f).padding(bottom = 12.dp)) {
-                                            Text(
-                                                text = stringResource(R.string.pickup),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                            Text(
-                                                text = request.pickupLocation.point.addressLabel ?: stringResource(R.string.pickup),
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                fontWeight = FontWeight.SemiBold,
-                                            )
-                                        }
-                                    }
-                                    request.dropoffLocation?.let { dropoffLocation ->
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                            verticalAlignment = Alignment.Top,
-                                        ) {
-                                            Column(
-                                                horizontalAlignment = Alignment.CenterHorizontally,
-                                                modifier = Modifier.width(14.dp),
-                                            ) {
-                                                Spacer(Modifier.height(4.dp))
-                                                Surface(
-                                                    shape = RoundedCornerShape(2.dp),
-                                                    border = BorderStroke(2.dp, MaterialTheme.colorScheme.tertiary),
-                                                    color = Color.Transparent,
-                                                    modifier = Modifier.size(8.dp),
-                                                ) {}
-                                            }
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text(
-                                                    text = stringResource(R.string.dropoff),
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                )
-                                                Text(
-                                                    text = dropoffLocation.point.addressLabel ?: stringResource(R.string.dropoff),
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
+                                RoutePreview(
+                                    pickupLabel = request.pickupLocation.point.addressLabel
+                                        ?: stringResource(R.string.pickup),
+                                    dropoffLabel = request.dropoffLocation?.let { dropoffLocation ->
+                                        dropoffLocation.point.addressLabel ?: stringResource(R.string.dropoff)
+                                    },
+                                    modifier = Modifier.padding(12.dp),
+                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    connectorColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.45f),
+                                )
                             }
 
                             // Assigned Driver row if present
-                            request.assignedDriverId?.let { driverId ->
+                            request.assignedDriverId?.let { _ ->
                                 val acceptedBid = state.bids.firstOrNull { it.id == request.acceptedBidId || it.status == BidStatus.ACCEPTED }
+                                val completedShipments = acceptedBid?.driverCompletedShipments ?: 0
+                                val driverPlate = acceptedBid?.driverVehiclePlate
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -356,17 +291,17 @@ fun WinchTrackingScreen(
                                                     fontWeight = FontWeight.SemiBold,
                                                 )
                                             }
-                                            if ((acceptedBid?.driverCompletedShipments ?: 0) > 0) {
+                                            if (completedShipments > 0) {
                                                 Text(
-                                                    text = stringResource(R.string.winch_trips_count, acceptedBid!!.driverCompletedShipments),
+                                                    text = stringResource(R.string.winch_trips_count, completedShipments),
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 )
                                             }
                                         }
                                     }
-                                    if (!acceptedBid?.driverVehiclePlate.isNullOrBlank()) {
-                                        PlatePill(plateNumber = acceptedBid!!.driverVehiclePlate!!)
+                                    if (!driverPlate.isNullOrBlank()) {
+                                        PlatePill(plateNumber = driverPlate)
                                     }
                                 }
                             }
@@ -424,6 +359,21 @@ fun WinchTrackingScreen(
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                             )
+                            if (status != WinchStatus.PENDING_BIDS) {
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.winch_bids_closed),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(12.dp),
+                                    )
+                                }
+                            }
                             if (state.bids.isEmpty()) {
                                 Text(
                                     text = stringResource(R.string.winch_no_bids),
@@ -439,6 +389,7 @@ fun WinchTrackingScreen(
                                         enabled = !state.isMutating,
                                         onAccept = { viewModel.acceptBid(bid.id) },
                                         onReject = { viewModel.rejectBid(bid.id) },
+                                        parentCancelled = status == WinchStatus.CANCELLED,
                                     )
                                 }
                             }
@@ -490,70 +441,145 @@ private fun WinchMilestoneStrip(status: WinchStatus) {
     }
     val isCancelled = status == WinchStatus.CANCELLED
 
-    Row(
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+        tonalElevation = 1.dp,
     ) {
-        labels.forEachIndexed { index, label ->
-            val reached = currentIndex >= index
-            val isCurrent = currentIndex == index
-
-            Column(
-                modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Box(
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.winch_trip_progress),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            if (isCancelled) {
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center,
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.errorContainer,
                 ) {
-                    if (index > 0) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(2.dp)
-                                .background(if (currentIndex >= index) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.outlineVariant)
-                                .align(Alignment.CenterStart),
-                        )
-                    }
-                    Surface(
-                        shape = CircleShape,
-                        color = when {
-                            isCancelled -> MaterialTheme.colorScheme.surfaceVariant
-                            reached -> MaterialTheme.colorScheme.tertiary
-                            else -> MaterialTheme.colorScheme.surfaceContainerHighest
-                        },
-                        border = if (!reached && !isCancelled) BorderStroke(1.5.dp, MaterialTheme.colorScheme.outlineVariant) else null,
-                        modifier = Modifier.size(if (isCurrent) 28.dp else 24.dp),
+                    Text(
+                        text = stringResource(R.string.winch_cancelled_banner),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.padding(12.dp),
+                    )
+                }
+            }
+            Column {
+                labels.forEachIndexed { index, label ->
+                    val reached = !isCancelled && currentIndex >= index
+                    val isCurrent = !isCancelled && currentIndex == index
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min),
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            if (reached && !isCancelled) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Check,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onTertiary,
-                                    modifier = Modifier.size(14.dp),
-                                )
-                            } else {
-                                Text(
-                                    text = "${index + 1}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (isCancelled || !reached) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onTertiary,
-                                )
+                        Column(
+                            modifier = Modifier
+                                .width(30.dp)
+                                .fillMaxHeight(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .width(2.dp)
+                                    .weight(1f)
+                                    .background(
+                                        when {
+                                            index == 0 -> Color.Transparent
+                                            isCancelled -> MaterialTheme.colorScheme.outlineVariant
+                                            currentIndex >= index - 1 -> MaterialTheme.colorScheme.tertiary
+                                            else -> MaterialTheme.colorScheme.outlineVariant
+                                        },
+                                    ),
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .background(
+                                        color = if (reached) {
+                                            MaterialTheme.colorScheme.tertiary
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceVariant
+                                        },
+                                        shape = CircleShape,
+                                    ),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (reached) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onTertiary,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                } else {
+                                    Text(
+                                        text = "${index + 1}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .width(2.dp)
+                                    .weight(1f)
+                                    .background(
+                                        when {
+                                            index == labels.lastIndex -> Color.Transparent
+                                            isCancelled -> MaterialTheme.colorScheme.outlineVariant
+                                            reached -> MaterialTheme.colorScheme.tertiary
+                                            else -> MaterialTheme.colorScheme.outlineVariant
+                                        },
+                                    ),
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+                                color = when {
+                                    isCancelled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                                    reached -> MaterialTheme.colorScheme.onSurface
+                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
+                            if (isCurrent) {
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = MaterialTheme.colorScheme.tertiaryContainer,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.winch_current_status_pill),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                    )
+                                }
                             }
                         }
                     }
                 }
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-                    color = if (reached && !isCancelled) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                )
             }
         }
     }
@@ -601,12 +627,24 @@ private fun WinchBidRow(
     enabled: Boolean,
     onAccept: () -> Unit,
     onReject: () -> Unit,
+    parentCancelled: Boolean = false,
 ) {
-    val (badgeContainer, badgeContent) = when (bid.status) {
-        BidStatus.PENDING -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
-        BidStatus.ACCEPTED -> MaterialTheme.colorScheme.tertiary to MaterialTheme.colorScheme.onTertiary
-        BidStatus.REJECTED -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
-        else -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+    val showCancelledPill = parentCancelled &&
+        (bid.status == BidStatus.PENDING || bid.status == BidStatus.ACCEPTED)
+    val badgeText = if (showCancelledPill) {
+        stringResource(R.string.status_cancelled)
+    } else {
+        bid.status.label
+    }
+    val (badgeContainer, badgeContent) = if (showCancelledPill) {
+        MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+    } else {
+        when (bid.status) {
+            BidStatus.PENDING -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+            BidStatus.ACCEPTED -> MaterialTheme.colorScheme.tertiary to MaterialTheme.colorScheme.onTertiary
+            BidStatus.REJECTED -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+            else -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+        }
     }
 
     Surface(
@@ -615,7 +653,8 @@ private fun WinchBidRow(
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             1.dp,
-            if (bid.status == BidStatus.ACCEPTED) MaterialTheme.colorScheme.tertiary
+            if (showCancelledPill) MaterialTheme.colorScheme.error.copy(alpha = 0.5f)
+            else if (bid.status == BidStatus.ACCEPTED) MaterialTheme.colorScheme.tertiary
             else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
         ),
         tonalElevation = 1.dp,
@@ -681,7 +720,7 @@ private fun WinchBidRow(
                     color = badgeContainer,
                 ) {
                     Text(
-                        text = bid.status.label,
+                        text = badgeText,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
@@ -714,7 +753,7 @@ private fun WinchBidRow(
                 }
             }
 
-            if (showActions) {
+            if (showActions && !showCancelledPill) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -835,85 +874,17 @@ fun CustomerWinchRequestCard(
                 shape = RoundedCornerShape(14.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(IntrinsicSize.Min),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier
-                                .width(14.dp)
-                                .fillMaxHeight(),
-                        ) {
-                            Spacer(Modifier.height(4.dp))
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.tertiary,
-                                modifier = Modifier.size(8.dp),
-                            ) {}
-                            Spacer(Modifier.height(4.dp))
-                            Box(
-                                modifier = Modifier
-                                    .width(2.dp)
-                                    .weight(1f)
-                                    .background(MaterialTheme.colorScheme.outlineVariant),
-                            )
-                        }
-                        Column(modifier = Modifier.weight(1f).padding(bottom = 8.dp)) {
-                            Text(
-                                text = stringResource(R.string.pickup),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(
-                                text = request.pickupLocation.point.addressLabel ?: stringResource(R.string.pickup),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                    }
-                    request.dropoffLocation?.let { dropoff ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalAlignment = Alignment.Top,
-                        ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.width(14.dp),
-                            ) {
-                                Spacer(Modifier.height(4.dp))
-                                Surface(
-                                    shape = RoundedCornerShape(2.dp),
-                                    border = BorderStroke(2.dp, MaterialTheme.colorScheme.tertiary),
-                                    color = Color.Transparent,
-                                    modifier = Modifier.size(8.dp),
-                                ) {}
-                            }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.dropoff),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                Text(
-                                    text = dropoff.point.addressLabel ?: stringResource(R.string.dropoff),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                            }
-                        }
-                    }
-                }
+                RoutePreview(
+                    pickupLabel = request.pickupLocation.point.addressLabel
+                        ?: stringResource(R.string.pickup),
+                    dropoffLabel = request.dropoffLocation?.let { dropoff ->
+                        dropoff.point.addressLabel ?: stringResource(R.string.dropoff)
+                    },
+                    modifier = Modifier.padding(12.dp),
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    connectorColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.45f),
+                )
             }
 
             Row(
@@ -1080,85 +1051,17 @@ fun WinchAvailableCard(
                 shape = RoundedCornerShape(14.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(IntrinsicSize.Min),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier
-                                .width(14.dp)
-                                .fillMaxHeight(),
-                        ) {
-                            Spacer(Modifier.height(4.dp))
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.tertiary,
-                                modifier = Modifier.size(8.dp),
-                            ) {}
-                            Spacer(Modifier.height(4.dp))
-                            Box(
-                                modifier = Modifier
-                                    .width(2.dp)
-                                    .weight(1f)
-                                    .background(MaterialTheme.colorScheme.outlineVariant),
-                            )
-                        }
-                        Column(modifier = Modifier.weight(1f).padding(bottom = 8.dp)) {
-                            Text(
-                                text = stringResource(R.string.pickup),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(
-                                text = request.pickupLocation.point.addressLabel ?: stringResource(R.string.pickup),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                    }
-                    request.dropoffLocation?.let { dropoff ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalAlignment = Alignment.Top,
-                        ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.width(14.dp),
-                            ) {
-                                Spacer(Modifier.height(4.dp))
-                                Surface(
-                                    shape = RoundedCornerShape(2.dp),
-                                    border = BorderStroke(2.dp, MaterialTheme.colorScheme.tertiary),
-                                    color = Color.Transparent,
-                                    modifier = Modifier.size(8.dp),
-                                ) {}
-                            }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.dropoff),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                Text(
-                                    text = dropoff.point.addressLabel ?: stringResource(R.string.dropoff),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                            }
-                        }
-                    }
-                }
+                RoutePreview(
+                    pickupLabel = request.pickupLocation.point.addressLabel
+                        ?: stringResource(R.string.pickup),
+                    dropoffLabel = request.dropoffLocation?.let { dropoff ->
+                        dropoff.point.addressLabel ?: stringResource(R.string.dropoff)
+                    },
+                    modifier = Modifier.padding(12.dp),
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    connectorColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.45f),
+                )
             }
 
             if (myBid == null) {

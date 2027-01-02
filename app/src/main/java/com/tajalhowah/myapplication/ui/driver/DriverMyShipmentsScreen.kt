@@ -11,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -19,10 +20,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tajalhowah.myapplication.R
-import com.tajalhowah.myapplication.domain.model.DriverBadgeTier
 import com.tajalhowah.myapplication.domain.model.Shipment
 import com.tajalhowah.myapplication.domain.model.ShipmentStatus
+import com.tajalhowah.myapplication.domain.model.WinchRequest
 import com.tajalhowah.myapplication.domain.model.WinchStatus
+import com.tajalhowah.myapplication.domain.model.label
 import com.tajalhowah.myapplication.ui.components.DriverBadgeChip
 import com.tajalhowah.myapplication.ui.components.EmptyState
 import com.tajalhowah.myapplication.ui.components.ErrorState
@@ -33,6 +35,27 @@ import com.tajalhowah.myapplication.ui.components.RoutePreview
 import com.tajalhowah.myapplication.ui.components.StatusChip
 import com.tajalhowah.myapplication.ui.components.VehicleTypeBadge
 import com.tajalhowah.myapplication.ui.winch.WinchDriverViewModel
+
+private val activeWinchStatuses = setOf(
+    WinchStatus.ACCEPTED,
+    WinchStatus.IN_TRANSIT,
+    WinchStatus.RESCUED,
+)
+
+private sealed interface MyTripItem {
+    val key: String
+    val updatedAtEpochMs: Long
+
+    data class Cargo(val shipment: Shipment) : MyTripItem {
+        override val key: String get() = "cargo-${shipment.id}"
+        override val updatedAtEpochMs: Long get() = shipment.updatedAtEpochMs
+    }
+
+    data class Winch(val request: WinchRequest) : MyTripItem {
+        override val key: String get() = "winch-${request.id}"
+        override val updatedAtEpochMs: Long get() = request.updatedAtEpochMs
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -46,7 +69,6 @@ fun DriverMyShipmentsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val winchViewModel: WinchDriverViewModel = hiltViewModel()
-    val winchRequests by winchViewModel.requests.collectAsStateWithLifecycle()
     val winchActionFailed by winchViewModel.actionFailed.collectAsStateWithLifecycle()
     val winchIsMutating by winchViewModel.isMutating.collectAsStateWithLifecycle()
 
@@ -54,6 +76,27 @@ fun DriverMyShipmentsScreen(
         winchViewModel.completedRequestId.collect { requestId ->
             onOpenWinchReceipt(requestId)
         }
+    }
+
+    val activeTrips = remember(state.shipments, state.winchRequests) {
+        buildList {
+            state.shipments
+                .filter { it.status.isActive }
+                .forEach { add(MyTripItem.Cargo(it)) }
+            state.winchRequests
+                .filter { it.status in activeWinchStatuses }
+                .forEach { add(MyTripItem.Winch(it)) }
+        }.sortedByDescending { it.updatedAtEpochMs }
+    }
+    val completedTrips = remember(state.shipments, state.winchRequests) {
+        buildList {
+            state.shipments
+                .filter { !it.status.isActive }
+                .forEach { add(MyTripItem.Cargo(it)) }
+            state.winchRequests
+                .filter { it.status !in activeWinchStatuses }
+                .forEach { add(MyTripItem.Winch(it)) }
+        }.sortedByDescending { it.updatedAtEpochMs }
     }
 
     Scaffold(
@@ -82,15 +125,15 @@ fun DriverMyShipmentsScreen(
                 .padding(padding),
         ) {
             Text(
-                text = stringResource(R.string.demo_driver_name),
+                text = state.driverName.ifBlank { stringResource(R.string.driver) },
                 modifier = Modifier.padding(horizontal = 20.dp),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
             DriverBadgeChip(
-                tier = DriverBadgeTier.CERTIFIED,
-                rating = 4.8f,
-                completedShipments = 42,
+                tier = state.badgeTier,
+                rating = state.driverRating,
+                completedShipments = state.completedTrips,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp, vertical = 12.dp),
@@ -105,13 +148,13 @@ fun DriverMyShipmentsScreen(
             ) {
                 EarningCard(
                     title = stringResource(R.string.earnings_today),
-                    amount = "1,450 EGP",
+                    amount = Formatters.money(state.todayEarnings),
                     subtitle = stringResource(R.string.zero_commission),
                     modifier = Modifier.weight(1f),
                 )
                 EarningCard(
                     title = stringResource(R.string.earnings_week),
-                    amount = "9,200 EGP",
+                    amount = Formatters.money(state.weekEarnings),
                     subtitle = stringResource(R.string.zero_commission),
                     modifier = Modifier.weight(1f),
                 )
@@ -126,174 +169,6 @@ fun DriverMyShipmentsScreen(
                 )
             }
 
-            winchRequests
-                .filter {
-                    it.status == WinchStatus.ACCEPTED ||
-                        it.status == WinchStatus.IN_TRANSIT ||
-                        it.status == WinchStatus.RESCUED
-                }
-                .forEach { request ->
-                    Card(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.35f)),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.tertiaryContainer,
-                                        modifier = Modifier.size(36.dp),
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Icon(
-                                                painter = painterResource(R.drawable.ic_winch_topbar),
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.tertiary,
-                                                modifier = Modifier.size(20.dp),
-                                            )
-                                        }
-                                    }
-                                    Text(
-                                        text = stringResource(R.string.express_winch),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                }
-                                Surface(
-                                    shape = RoundedCornerShape(50),
-                                    color = MaterialTheme.colorScheme.tertiaryContainer,
-                                ) {
-                                    Text(
-                                        text = request.status.label,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                    )
-                                }
-                            }
-
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(14.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                            ) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth().padding(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                                ) {
-                                    RoutePreview(
-                                        pickupLabel = request.pickupLocation.point.addressLabel ?: stringResource(R.string.pickup),
-                                        dropoffLabel = request.dropoffLocation?.point?.addressLabel ?: stringResource(R.string.dropoff),
-                                    )
-                                }
-                            }
-
-                            request.finalPrice?.let { price ->
-                                Surface(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f),
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().padding(14.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.winch_final_price),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                            fontWeight = FontWeight.SemiBold,
-                                        )
-                                        Text(
-                                            text = Formatters.money(price),
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.tertiary,
-                                        )
-                                    }
-                                }
-                            }
-
-                            when (request.status) {
-                                WinchStatus.ACCEPTED -> Button(
-                                    onClick = { winchViewModel.start(request.id) },
-                                    enabled = !winchIsMutating,
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                    shape = RoundedCornerShape(14.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = MaterialTheme.colorScheme.tertiary,
-                                        contentColor = MaterialTheme.colorScheme.onTertiary,
-                                    ),
-                                ) {
-                                    if (winchIsMutating) {
-                                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onTertiary)
-                                    } else {
-                                        Text(stringResource(R.string.winch_start_trip), fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                                WinchStatus.IN_TRANSIT -> Button(
-                                    onClick = { winchViewModel.markRescued(request.id) },
-                                    enabled = !winchIsMutating,
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                    shape = RoundedCornerShape(14.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = MaterialTheme.colorScheme.tertiary,
-                                        contentColor = MaterialTheme.colorScheme.onTertiary,
-                                    ),
-                                ) {
-                                    if (winchIsMutating) {
-                                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onTertiary)
-                                    } else {
-                                        Text(stringResource(R.string.winch_rescued), fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                                WinchStatus.RESCUED -> Button(
-                                    onClick = { winchViewModel.complete(request.id) },
-                                    enabled = !winchIsMutating,
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                    shape = RoundedCornerShape(14.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = MaterialTheme.colorScheme.tertiary,
-                                        contentColor = MaterialTheme.colorScheme.onTertiary,
-                                    ),
-                                ) {
-                                    if (winchIsMutating) {
-                                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onTertiary)
-                                    } else {
-                                        Text(stringResource(R.string.winch_reached_destination), fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                                else -> Unit
-                            }
-                            OutlinedButton(
-                                onClick = { onOpenWinchDirections(request.id) },
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                shape = RoundedCornerShape(14.dp),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary),
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.tertiary),
-                            ) {
-                                Text(stringResource(R.string.live_tracking), fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-                }
-
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -301,60 +176,313 @@ fun DriverMyShipmentsScreen(
             ) {
                 when {
                     state.isLoading -> LoadingState()
-                    state.errorMessage != null -> ErrorState(message = stringResource(state.errorMessage!!), onRetry = viewModel::retry)
-                    state.shipments.isEmpty() -> EmptyState(
+                    state.errorMessage != null -> ErrorState(
+                        message = stringResource(state.errorMessage!!),
+                        onRetry = viewModel::retry,
+                    )
+                    activeTrips.isEmpty() && completedTrips.isEmpty() -> EmptyState(
                         title = stringResource(R.string.no_assigned_shipments),
                         message = stringResource(R.string.assigned_shipments_sub),
                     )
                     else -> {
-                        // Urgency / status sorted active cards first, then completed
-                        val sorted = state.shipments.sortedWith(
-                            compareByDescending<Shipment> {
-                                it.status in setOf(
-                                    ShipmentStatus.ACCEPTED,
-                                    ShipmentStatus.ASSIGNED,
-                                    ShipmentStatus.PICKUP_SCHEDULED,
-                                    ShipmentStatus.EN_ROUTE_TO_PICKUP,
-                                    ShipmentStatus.ARRIVED_AT_PICKUP,
-                                    ShipmentStatus.LOADING,
-                                    ShipmentStatus.IN_TRANSIT,
-                                    ShipmentStatus.OUT_FOR_DELIVERY,
-                                    ShipmentStatus.DELIVERED,
-                                )
-                            }.thenByDescending { it.urgency.ordinal }
-                                .thenByDescending { it.createdAtEpochMs }
-                        )
-
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            items(sorted, key = { it.id }) { shipment ->
-                                DriverActiveShipmentCard(
-                                    shipment = shipment,
-                                    onClick = { onOpenDetails(shipment.id) },
-                                    onStartTrip = {
-                                        when (shipment.status) {
-                                            ShipmentStatus.ACCEPTED,
-                                            ShipmentStatus.ASSIGNED,
-                                            ShipmentStatus.PICKUP_SCHEDULED,
-                                            ShipmentStatus.EN_ROUTE_TO_PICKUP,
-                                            ShipmentStatus.ARRIVED_AT_PICKUP,
-                                            ShipmentStatus.LOADING,
-                                            ShipmentStatus.IN_TRANSIT,
-                                            ShipmentStatus.OUT_FOR_DELIVERY,
-                                            ShipmentStatus.DELIVERED,
-                                            -> onOpenDirections(shipment.id)
-                                            else -> onOpenTracking(shipment.id)
-                                        }
-                                    },
+                            items(activeTrips, key = { it.key }) { item ->
+                                MyTripCard(
+                                    item = item,
+                                    winchViewModel = winchViewModel,
+                                    winchIsMutating = winchIsMutating,
+                                    onOpenDetails = onOpenDetails,
+                                    onOpenDirections = onOpenDirections,
+                                    onOpenTracking = onOpenTracking,
+                                    onOpenWinchDirections = onOpenWinchDirections,
+                                    onOpenWinchReceipt = onOpenWinchReceipt,
                                 )
+                            }
+                            if (completedTrips.isNotEmpty()) {
+                                item(key = "completed-header") {
+                                    Text(
+                                        text = stringResource(R.string.driver_trips_completed),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(top = 4.dp, bottom = 2.dp),
+                                    )
+                                }
+                                items(completedTrips, key = { it.key }) { item ->
+                                    MyTripCard(
+                                        item = item,
+                                        winchViewModel = winchViewModel,
+                                        winchIsMutating = winchIsMutating,
+                                        onOpenDetails = onOpenDetails,
+                                        onOpenDirections = onOpenDirections,
+                                        onOpenTracking = onOpenTracking,
+                                        onOpenWinchDirections = onOpenWinchDirections,
+                                        onOpenWinchReceipt = onOpenWinchReceipt,
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun MyTripCard(
+    item: MyTripItem,
+    winchViewModel: WinchDriverViewModel,
+    winchIsMutating: Boolean,
+    onOpenDetails: (String) -> Unit,
+    onOpenDirections: (String) -> Unit,
+    onOpenTracking: (String) -> Unit,
+    onOpenWinchDirections: (String) -> Unit,
+    onOpenWinchReceipt: (String) -> Unit,
+) {
+    when (item) {
+        is MyTripItem.Cargo -> {
+            val shipment = item.shipment
+            DriverActiveShipmentCard(
+                shipment = shipment,
+                onClick = { onOpenDetails(shipment.id) },
+                onStartTrip = {
+                    when (shipment.status) {
+                        ShipmentStatus.ACCEPTED,
+                        ShipmentStatus.ASSIGNED,
+                        ShipmentStatus.PICKUP_SCHEDULED,
+                        ShipmentStatus.EN_ROUTE_TO_PICKUP,
+                        ShipmentStatus.ARRIVED_AT_PICKUP,
+                        ShipmentStatus.LOADING,
+                        ShipmentStatus.IN_TRANSIT,
+                        ShipmentStatus.OUT_FOR_DELIVERY,
+                        -> onOpenDirections(shipment.id)
+                        else -> onOpenTracking(shipment.id)
+                    }
+                },
+            )
+        }
+        is MyTripItem.Winch -> {
+            DriverWinchTripCard(
+                request = item.request,
+                isMutating = winchIsMutating,
+                onStart = { winchViewModel.start(item.request.id) },
+                onRescued = { winchViewModel.markRescued(item.request.id) },
+                onComplete = { winchViewModel.complete(item.request.id) },
+                onOpenTracking = { onOpenWinchDirections(item.request.id) },
+                onOpenReceipt = { onOpenWinchReceipt(item.request.id) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun DriverWinchTripCard(
+    request: WinchRequest,
+    isMutating: Boolean,
+    onStart: () -> Unit,
+    onRescued: () -> Unit,
+    onComplete: () -> Unit,
+    onOpenTracking: () -> Unit,
+    onOpenReceipt: () -> Unit,
+) {
+    val status = request.status
+    val (statusContainer, statusContent) = when (status) {
+        WinchStatus.PENDING_BIDS -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+        WinchStatus.ACCEPTED, WinchStatus.IN_TRANSIT, WinchStatus.RESCUED ->
+            MaterialTheme.colorScheme.tertiary to MaterialTheme.colorScheme.onTertiary
+        WinchStatus.COMPLETED -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+        WinchStatus.CANCELLED -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(
+            1.dp,
+            if (status == WinchStatus.CANCELLED) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+            else MaterialTheme.colorScheme.tertiary.copy(alpha = 0.35f),
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                        modifier = Modifier.size(36.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_winch_topbar),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.tertiary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                    Text(
+                        text = stringResource(R.string.express_winch),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = statusContainer,
+                ) {
+                    Text(
+                        text = status.label,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = statusContent,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
+            }
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+            ) {
+                RoutePreview(
+                    pickupLabel = request.pickupLocation.point.addressLabel
+                        ?: stringResource(R.string.pickup),
+                    dropoffLabel = request.dropoffLocation?.let { dropoff ->
+                        dropoff.point.addressLabel ?: stringResource(R.string.dropoff)
+                    },
+                    modifier = Modifier.padding(12.dp),
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    connectorColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.45f),
+                )
+            }
+
+            request.finalPrice?.let { price ->
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.winch_final_price),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = Formatters.money(price),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.tertiary,
+                        )
+                    }
+                }
+            }
+
+            when (status) {
+                WinchStatus.ACCEPTED -> WinchTripActionButton(
+                    text = stringResource(R.string.winch_start_trip),
+                    enabled = !isMutating,
+                    isLoading = isMutating,
+                    onClick = onStart,
+                )
+                WinchStatus.IN_TRANSIT -> WinchTripActionButton(
+                    text = stringResource(R.string.winch_rescued),
+                    enabled = !isMutating,
+                    isLoading = isMutating,
+                    onClick = onRescued,
+                )
+                WinchStatus.RESCUED -> WinchTripActionButton(
+                    text = stringResource(R.string.winch_reached_destination),
+                    enabled = !isMutating,
+                    isLoading = isMutating,
+                    onClick = onComplete,
+                )
+                WinchStatus.COMPLETED -> Button(
+                    onClick = onOpenReceipt,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.tertiary,
+                        contentColor = MaterialTheme.colorScheme.onTertiary,
+                    ),
+                ) {
+                    Text(stringResource(R.string.winch_view_receipt), fontWeight = FontWeight.Bold)
+                }
+                else -> Unit
+            }
+
+            if (status in activeWinchStatuses) {
+                OutlinedButton(
+                    onClick = onOpenTracking,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.tertiary),
+                ) {
+                    Text(stringResource(R.string.live_tracking), fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WinchTripActionButton(
+    text: String,
+    enabled: Boolean,
+    isLoading: Boolean,
+    onClick: () -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled && !isLoading,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp),
+        shape = RoundedCornerShape(14.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.tertiary,
+            contentColor = MaterialTheme.colorScheme.onTertiary,
+        ),
+    ) {
+        if (isLoading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(20.dp),
+                strokeWidth = 2.dp,
+                color = MaterialTheme.colorScheme.onTertiary,
+            )
+        } else {
+            Text(text, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -402,7 +530,6 @@ fun DriverActiveShipmentCard(
         ShipmentStatus.EN_ROUTE_TO_PICKUP,
         ShipmentStatus.IN_TRANSIT,
         ShipmentStatus.OUT_FOR_DELIVERY,
-        ShipmentStatus.DELIVERED,
         -> stringResource(R.string.driver_action_continue_trip)
         ShipmentStatus.ARRIVED_AT_PICKUP -> stringResource(R.string.action_start_loading)
         ShipmentStatus.LOADING -> stringResource(R.string.action_start_transit)
@@ -445,7 +572,7 @@ fun DriverActiveShipmentCard(
                         modifier = Modifier.weight(1f),
                     )
                 }
-                Spacer(modifier = Modifier.weight(1f))
+                Spacer(modifier = Modifier.width(8.dp))
                 StatusChip(status = shipment.status)
             }
             RoutePreview(
@@ -457,8 +584,9 @@ fun DriverActiveShipmentCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                val amount = shipment.finalPrice ?: shipment.maxBudget
                 Text(
-                    text = shipment.maxBudget?.let { Formatters.money(it) } ?: "—",
+                    text = amount?.let { Formatters.money(it) } ?: "—",
                     style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,

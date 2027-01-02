@@ -24,7 +24,8 @@ data class Bid(
     val driverName: String? = null,
     val driverVehiclePlate: String? = null,
     val driverIsVerified: Boolean = false,
-    val driverRecentCancellationRate: Float = 0f
+    val driverRecentCancellationRate: Float = 0f,
+    val driverPhone: String? = null
 ) {
 
     /** Computed two-tier driver trust badge shared with Stage 4 Smart Wave Dispatch ranking. */

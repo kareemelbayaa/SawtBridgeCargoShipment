@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.tajalhowah.myapplication.domain.model.Bid
 import com.tajalhowah.myapplication.domain.model.Money
 import com.tajalhowah.myapplication.domain.model.Shipment
+import com.tajalhowah.myapplication.domain.model.WinchBid
 import com.tajalhowah.myapplication.domain.model.WinchRequest
 import com.tajalhowah.myapplication.domain.repository.BidRepository
 import com.tajalhowah.myapplication.domain.repository.WinchRepository
@@ -26,6 +27,7 @@ data class TripReceiptUiState(
     val winchRequest: WinchRequest? = null,
     val price: Money? = null,
     val isLoading: Boolean = true,
+    val acceptedWinchBid: WinchBid? = null,
 )
 
 @HiltViewModel
@@ -74,26 +76,12 @@ class TripReceiptViewModel @Inject constructor(
                     winchRepository.observeRequest(requestId!!),
                     winchRepository.observeBidsForRequest(requestId!!),
                 ) { request, bids ->
-                    val acceptedBid = request?.acceptedBidId?.let { bidId ->
+                    val acceptedWinchBid = request?.acceptedBidId?.let { bidId ->
                         bids.firstOrNull { it.id == bidId || it.status == com.tajalhowah.myapplication.domain.model.BidStatus.ACCEPTED }
-                    }?.let { winchBid ->
-                        Bid(
-                            id = winchBid.id,
-                            shipmentId = winchBid.requestId,
-                            driverId = winchBid.driverId,
-                            amount = winchBid.amount,
-                            status = winchBid.status,
-                            createdAtEpochMs = winchBid.createdAtEpochMs,
-                            updatedAtEpochMs = winchBid.updatedAtEpochMs,
-                            driverName = winchBid.driverName,
-                            driverRating = winchBid.driverRating,
-                            driverCompletedShipments = winchBid.driverCompletedShipments,
-                            driverVehiclePlate = winchBid.driverVehiclePlate,
-                        )
                     }
                     TripReceiptUiState(
                         winchRequest = request,
-                        acceptedBid = acceptedBid,
+                        acceptedWinchBid = acceptedWinchBid,
                         price = request?.finalPrice,
                         isLoading = false,
                     )

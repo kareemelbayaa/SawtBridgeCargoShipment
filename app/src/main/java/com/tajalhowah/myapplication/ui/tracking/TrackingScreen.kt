@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -38,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tajalhowah.myapplication.R
 import com.tajalhowah.myapplication.BuildConfig
 import com.tajalhowah.myapplication.domain.model.DriverBadgeTier
+import com.tajalhowah.myapplication.domain.model.PhoneValidator
 import com.tajalhowah.myapplication.domain.model.ShipmentStatus
 import com.tajalhowah.myapplication.domain.model.asCurrentTripStatus
 import com.tajalhowah.myapplication.domain.model.label
@@ -191,7 +193,7 @@ fun TrackingScreen(
                             val completedShipments = acceptedBid?.driverCompletedShipments ?: 0
                             val badgeTier = acceptedBid?.driverBadgeTier ?: DriverBadgeTier.NONE
                             val vehiclePlate = acceptedBid?.driverVehiclePlate
-                            val hasDriver = acceptedBid != null
+                            val validDriverPhone = acceptedBid?.driverPhone?.takeIf { PhoneValidator.isValid(it) }
 
                             Surface(
                                 color = MaterialTheme.colorScheme.surfaceVariant,
@@ -220,10 +222,11 @@ fun TrackingScreen(
                                             }
                                         }
                                     }
-                                    if (hasDriver) {
+                                    if (validDriverPhone != null) {
                                         IconButton(
                                             onClick = {
-                                                val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:01000000000"))
+                                                val dialUri = Uri.fromParts("tel", PhoneValidator.normalize(validDriverPhone), null)
+                                                val intent = Intent(Intent.ACTION_DIAL, dialUri)
                                                 context.startActivity(intent)
                                             },
                                         ) {
@@ -235,7 +238,7 @@ fun TrackingScreen(
 
                             // Connected vertical timeline stepper (amber current dot, teal completed checks)
                             InfoCard(title = stringResource(R.string.shipment_progress)) {
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Column {
                                     TrackingSteps.ordered.forEachIndexed { index, step ->
                                         val reached = TrackingSteps.isReached(
                                             stepIndex = index,
@@ -246,51 +249,86 @@ fun TrackingScreen(
                                             (currentStatus == ShipmentStatus.OUT_FOR_DELIVERY && step == ShipmentStatus.IN_TRANSIT) ||
                                             (currentStatus == ShipmentStatus.DELIVERED && step == ShipmentStatus.COMPLETED)
 
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Box(
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(IntrinsicSize.Min),
+                                        ) {
+                                            Column(
                                                 modifier = Modifier
-                                                    .size(24.dp)
-                                                    .background(
-                                                        color = when {
-                                                            isCurrent -> MaterialTheme.colorScheme.tertiary
-                                                            reached -> MaterialTheme.colorScheme.primary
-                                                            else -> MaterialTheme.colorScheme.surfaceVariant
-                                                        },
-                                                        shape = CircleShape,
-                                                    ),
-                                                contentAlignment = Alignment.Center,
+                                                    .width(30.dp)
+                                                    .fillMaxHeight(),
+                                                horizontalAlignment = Alignment.CenterHorizontally,
                                             ) {
-                                                if (reached) {
-                                                    Icon(
-                                                        Icons.Rounded.Check,
-                                                        contentDescription = null,
-                                                        tint = if (isCurrent) {
-                                                            MaterialTheme.colorScheme.onTertiary
-                                                        } else {
-                                                            MaterialTheme.colorScheme.onPrimary
-                                                        },
-                                                        modifier = Modifier.size(14.dp),
-                                                    )
+                                                Box(
+                                                    modifier = Modifier
+                                                        .width(2.dp)
+                                                        .weight(1f)
+                                                        .background(
+                                                            when {
+                                                                index == 0 -> Color.Transparent
+                                                                currentStatus == ShipmentStatus.CANCELLED ||
+                                                                    currentStatus == ShipmentStatus.FAILED ->
+                                                                    MaterialTheme.colorScheme.surfaceVariant
+                                                                reached -> MaterialTheme.colorScheme.primary
+                                                                else -> MaterialTheme.colorScheme.surfaceVariant
+                                                            },
+                                                        ),
+                                                )
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(24.dp)
+                                                        .background(
+                                                            color = when {
+                                                                currentStatus == ShipmentStatus.CANCELLED ||
+                                                                    currentStatus == ShipmentStatus.FAILED ->
+                                                                    MaterialTheme.colorScheme.surfaceVariant
+                                                                isCurrent -> MaterialTheme.colorScheme.tertiary
+                                                                reached -> MaterialTheme.colorScheme.primary
+                                                                else -> MaterialTheme.colorScheme.surfaceVariant
+                                                            },
+                                                            shape = CircleShape,
+                                                        ),
+                                                    contentAlignment = Alignment.Center,
+                                                ) {
+                                                    if (reached) {
+                                                        Icon(
+                                                            Icons.Rounded.Check,
+                                                            contentDescription = null,
+                                                            tint = if (isCurrent) {
+                                                                MaterialTheme.colorScheme.onTertiary
+                                                            } else {
+                                                                MaterialTheme.colorScheme.onPrimary
+                                                            },
+                                                            modifier = Modifier.size(14.dp),
+                                                        )
+                                                    }
                                                 }
+                                                Box(
+                                                    modifier = Modifier
+                                                        .width(2.dp)
+                                                        .weight(1f)
+                                                        .background(
+                                                            when {
+                                                                index == TrackingSteps.ordered.lastIndex -> Color.Transparent
+                                                                currentStatus == ShipmentStatus.CANCELLED ||
+                                                                    currentStatus == ShipmentStatus.FAILED ->
+                                                                    MaterialTheme.colorScheme.surfaceVariant
+                                                                reached -> MaterialTheme.colorScheme.primary
+                                                                else -> MaterialTheme.colorScheme.surfaceVariant
+                                                            },
+                                                        ),
+                                                )
                                             }
                                             Spacer(Modifier.width(12.dp))
                                             Text(
                                                 text = step.label,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .padding(vertical = 8.dp),
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
                                                 color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                            )
-                                        }
-                                        if (index < TrackingSteps.ordered.lastIndex) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .padding(start = 11.dp)
-                                                    .width(2.dp)
-                                                    .height(18.dp)
-                                                    .background(
-                                                        if (reached) MaterialTheme.colorScheme.primary
-                                                        else MaterialTheme.colorScheme.surfaceVariant,
-                                                    )
                                             )
                                         }
                                     }

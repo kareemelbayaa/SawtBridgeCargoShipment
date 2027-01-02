@@ -52,6 +52,7 @@ class MainActivity : AppCompatActivity() {
     private val authViewModel: AuthViewModel by viewModels()
     private val onboardingViewModel: OnboardingViewModel by viewModels()
     private var notificationTrackingShipmentId by mutableStateOf<String?>(null)
+    private var notificationTrackingWinchRequestId by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
@@ -59,10 +60,13 @@ class MainActivity : AppCompatActivity() {
         splash.setOnExitAnimationListener { provider -> provider.remove() }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        val intentTrackingShipmentId = consumeTrackingIntent(intent)
+        val (intentTrackingShipmentId, intentTrackingWinchRequestId) = consumeTrackingIntent(intent)
         notificationTrackingShipmentId =
             savedInstanceState?.getString(STATE_NOTIFICATION_TRACKING_SHIPMENT_ID)
                 ?: intentTrackingShipmentId
+        notificationTrackingWinchRequestId =
+            savedInstanceState?.getString(STATE_NOTIFICATION_TRACKING_WINCH_REQUEST_ID)
+                ?: intentTrackingWinchRequestId
         setContent {
             CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides this) {
                 MyApplicationTheme {
@@ -99,7 +103,9 @@ class MainActivity : AppCompatActivity() {
                         val startupStateReady = !state.isLoadingSession && onboarding != null
                         val initialDestinationDataReady = when {
                             !startupStateReady || state.sessionError != null -> true
-                            state.destination is AuthDestination.DriverHome && notificationTrackingShipmentId == null -> driverInitialDataReady
+                            state.destination is AuthDestination.DriverHome &&
+                                notificationTrackingShipmentId == null &&
+                                notificationTrackingWinchRequestId == null -> driverInitialDataReady
                             else -> true
                         }
 
@@ -161,7 +167,7 @@ class MainActivity : AppCompatActivity() {
                                         renderCustomerHost()
                                     }
                                     is AuthDestination.DriverHome -> {
-                                        if (notificationTrackingShipmentId != null) {
+                                        if (notificationTrackingShipmentId != null || notificationTrackingWinchRequestId != null) {
                                             renderCustomerHost()
                                         } else {
                                             DriverNavHost(
@@ -213,32 +219,50 @@ class MainActivity : AppCompatActivity() {
             onTrackingDismissed = {
                 notificationTrackingShipmentId = null
             },
+            pendingTrackingWinchRequestId = notificationTrackingWinchRequestId,
+            onWinchTrackingDismissed = {
+                notificationTrackingWinchRequestId = null
+            },
         )
     }
 
-    private fun consumeTrackingIntent(launchIntent: Intent): String? {
-        val shipmentId = launchIntent
-            .takeIf { it.getBooleanExtra(TripNotificationHelper.EXTRA_OPEN_TRACKING, false) }
-            ?.getStringExtra(TripNotificationHelper.EXTRA_SHIPMENT_ID)
-            ?.takeIf(String::isNotBlank)
+    private fun consumeTrackingIntent(launchIntent: Intent): Pair<String?, String?> {
+        val openTracking = launchIntent.getBooleanExtra(TripNotificationHelper.EXTRA_OPEN_TRACKING, false)
+        val shipmentId = if (openTracking) {
+            launchIntent.getStringExtra(TripNotificationHelper.EXTRA_SHIPMENT_ID)
+                ?.takeIf(String::isNotBlank)
+        } else {
+            null
+        }
+        val winchRequestId = if (openTracking) {
+            launchIntent.getStringExtra(TripNotificationHelper.EXTRA_WINCH_REQUEST_ID)
+                ?.takeIf(String::isNotBlank)
+        } else {
+            null
+        }
         launchIntent.removeExtra(TripNotificationHelper.EXTRA_OPEN_TRACKING)
         launchIntent.removeExtra(TripNotificationHelper.EXTRA_SHIPMENT_ID)
+        launchIntent.removeExtra(TripNotificationHelper.EXTRA_WINCH_REQUEST_ID)
         setIntent(launchIntent)
-        return shipmentId
+        return shipmentId to winchRequestId
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        notificationTrackingShipmentId = consumeTrackingIntent(intent)
+        val (shipmentId, winchRequestId) = consumeTrackingIntent(intent)
+        notificationTrackingShipmentId = shipmentId
+        notificationTrackingWinchRequestId = winchRequestId
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString(STATE_NOTIFICATION_TRACKING_SHIPMENT_ID, notificationTrackingShipmentId)
+        outState.putString(STATE_NOTIFICATION_TRACKING_WINCH_REQUEST_ID, notificationTrackingWinchRequestId)
         super.onSaveInstanceState(outState)
     }
 
     private companion object {
         const val STATE_NOTIFICATION_TRACKING_SHIPMENT_ID = "notification_tracking_shipment_id"
+        const val STATE_NOTIFICATION_TRACKING_WINCH_REQUEST_ID = "notification_tracking_winch_request_id"
     }
 }

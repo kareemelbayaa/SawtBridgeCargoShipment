@@ -2,6 +2,7 @@ package com.tajalhowah.myapplication.ui.tracking
 
 import androidx.lifecycle.SavedStateHandle
 import com.tajalhowah.myapplication.domain.model.Bid
+import com.tajalhowah.myapplication.domain.model.BidStatus
 import com.tajalhowah.myapplication.domain.model.DriverLocation
 import com.tajalhowah.myapplication.domain.model.GeoPoint
 import com.tajalhowah.myapplication.domain.model.IncomingWinchOffer
@@ -113,6 +114,41 @@ class TripReceiptViewModelTest {
     }
 
     @Test
+    fun `requestId with acceptedBidId loads acceptedWinchBid without wrapping as cargo bid`() = runTest {
+        val request = winchRequestWithPrice(Money(300_000)).copy(
+            acceptedBidId = "winch-bid-1",
+            assignedDriverId = "driver-winch",
+        )
+        val winchBid = WinchBid(
+            id = "winch-bid-1",
+            requestId = request.id,
+            driverId = "driver-winch",
+            amount = Money(300_000),
+            createdAtEpochMs = 2L,
+            status = BidStatus.ACCEPTED,
+            updatedAtEpochMs = 3L,
+            driverName = "Winch Driver",
+            driverRating = 4.9f,
+            driverCompletedShipments = 7,
+            driverVehiclePlate = "WNCH 123",
+            driverPhone = "01000000003",
+        )
+        val viewModel = TripReceiptViewModel(
+            SavedStateHandle(mapOf("requestId" to request.id)),
+            TrackShipmentUseCase(fakeShipmentRepo(flowOf<Shipment?>(null))),
+            fakeWinchRepo(flowOf<WinchRequest?>(request), bids = listOf(winchBid)),
+            fakeBidRepo(),
+        )
+
+        val state = viewModel.state.first { !it.isLoading }
+        assertNull(state.acceptedBid)
+        assertEquals(winchBid, state.acceptedWinchBid)
+        assertEquals("Winch Driver", state.acceptedWinchBid?.driverName)
+        assertEquals(4.9f, state.acceptedWinchBid?.driverRating)
+        assertEquals("WNCH 123", state.acceptedWinchBid?.driverVehiclePlate)
+    }
+
+    @Test
     fun `no ids sets loading false and price null`() = runTest {
         val viewModel = TripReceiptViewModel(
             SavedStateHandle(),
@@ -182,7 +218,10 @@ class TripReceiptViewModelTest {
                 Result.failure(IllegalStateException("not used"))
         }
 
-    private fun fakeWinchRepo(flow: Flow<WinchRequest?>): WinchRepository =
+    private fun fakeWinchRepo(
+        flow: Flow<WinchRequest?>,
+        bids: List<WinchBid> = emptyList(),
+    ): WinchRepository =
         object : WinchRepository {
             override fun observeRequest(requestId: String): Flow<WinchRequest?> = flow
             override fun observeCustomerRequests(customerId: String): Flow<List<WinchRequest>> =
@@ -194,7 +233,7 @@ class TripReceiptViewModelTest {
             override fun observeDriverRequests(driverId: String): Flow<List<WinchRequest>> =
                 flowOf<List<WinchRequest>>(emptyList())
             override fun observeBidsForRequest(requestId: String): Flow<List<WinchBid>> =
-                flowOf<List<WinchBid>>(emptyList())
+                flowOf(bids)
             override fun observeDriverBidForRequest(
                 requestId: String,
                 driverId: String,

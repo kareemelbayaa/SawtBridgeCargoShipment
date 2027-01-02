@@ -86,20 +86,22 @@ fun TripReceiptScreen(
     }
 
     val cargoDesc = state.shipment?.cargoDescription ?: stringResource(R.string.trip_receipt_winch_service)
-    val driverDisplay = state.acceptedBid?.let { bid ->
-        bid.driverName?.takeIf { it.isNotBlank() }?.let { name ->
-            bid.driverRating?.let { rating ->
-                "$name · ★ ${"%.1f".format(Locale.US, rating)}"
-            } ?: name
+    val driverName = state.acceptedBid?.driverName?.takeIf { it.isNotBlank() }
+        ?: state.acceptedWinchBid?.driverName?.takeIf { it.isNotBlank() }
+    val driverRating = state.acceptedBid?.driverRating ?: state.acceptedWinchBid?.driverRating
+    val driverDisplay = if (driverName != null) {
+        if (driverRating != null) {
+            "$driverName · ★ ${"%.1f".format(Locale.US, driverRating)}"
+        } else {
+            driverName
         }
-    } ?: state.shipment?.assignedDriverId ?: state.winchRequest?.assignedDriverId ?: "—"
-    val driverVehiclePlate = state.acceptedBid?.driverVehiclePlate?.takeIf { it.isNotBlank() }
-    val driverVehicleLabel = if (driverVehiclePlate != null) {
-        stringResource(R.string.trip_receipt_vehicle_plate)
     } else {
-        stringResource(R.string.trip_receipt_vehicle_id_label)
+        stringResource(R.string.driver)
     }
-    val driverVehicleDisplay = driverVehiclePlate ?: state.shipment?.assignedVehicleId ?: "—"
+    val driverVehiclePlate = (state.acceptedBid?.driverVehiclePlate
+        ?: state.acceptedWinchBid?.driverVehiclePlate)?.takeIf { it.isNotBlank() }
+    val driverVehicleLabel = stringResource(R.string.trip_receipt_vehicle_plate)
+    val driverVehicleDisplay = driverVehiclePlate ?: "—"
 
     val pickupAddress = state.shipment?.pickupLocation?.point?.addressLabel ?: state.winchRequest?.pickupLocation?.point?.addressLabel ?: "—"
     val dropoffAddress = state.shipment?.dropoffLocation?.point?.addressLabel ?: state.winchRequest?.dropoffLocation?.point?.addressLabel ?: "—"

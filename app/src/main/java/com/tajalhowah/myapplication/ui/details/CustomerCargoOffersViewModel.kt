@@ -2,6 +2,7 @@ package com.tajalhowah.myapplication.ui.details
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tajalhowah.myapplication.R
 import com.tajalhowah.myapplication.domain.model.Bid
 import com.tajalhowah.myapplication.domain.model.BidStatus
 import com.tajalhowah.myapplication.domain.model.Shipment
@@ -9,7 +10,9 @@ import com.tajalhowah.myapplication.domain.model.ShipmentStatus
 import com.tajalhowah.myapplication.domain.model.UserRole
 import com.tajalhowah.myapplication.domain.repository.AuthRepository
 import com.tajalhowah.myapplication.domain.repository.BidRepository
+import com.tajalhowah.myapplication.domain.repository.NoOpTripEventNotifier
 import com.tajalhowah.myapplication.domain.repository.ShipmentRepository
+import com.tajalhowah.myapplication.domain.repository.TripEventNotifier
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -34,6 +37,7 @@ class CustomerCargoOffersViewModel @Inject constructor(
     private val shipmentRepository: ShipmentRepository,
     private val bidRepository: BidRepository,
     authRepository: AuthRepository,
+    private val tripEventNotifier: TripEventNotifier = NoOpTripEventNotifier,
 ) : ViewModel() {
     private val localState = MutableStateFlow(CustomerCargoOffersUiState())
     private val _acceptedShipmentId = MutableSharedFlow<String>(extraBufferCapacity = 1)
@@ -98,6 +102,12 @@ class CustomerCargoOffersViewModel @Inject constructor(
                 )
             }
             if (result.isSuccess && isAccept && shipmentId != null) {
+                tripEventNotifier.notifyEvent(
+                    notificationId = "cargo-offer-accepted-$shipmentId-$bidId",
+                    titleRes = R.string.notif_offer_accepted_title,
+                    bodyRes = R.string.notif_offer_accepted_body,
+                    shipmentId = shipmentId,
+                )
                 _acceptedShipmentId.emit(shipmentId)
             }
         }

@@ -9,6 +9,7 @@ import com.tajalhowah.myapplication.data.location.AndroidGeocodingService
 import com.tajalhowah.myapplication.data.location.GeocodingService
 import com.tajalhowah.myapplication.data.location.OsrmRouteRepository
 import com.tajalhowah.myapplication.data.notification.LocalShipmentAlertNotifier
+import com.tajalhowah.myapplication.data.notification.LocalTripEventNotifier
 import com.tajalhowah.myapplication.data.remote.datasource.BidRemoteDataSource
 import com.tajalhowah.myapplication.data.remote.datasource.InMemoryBidDataSource
 import com.tajalhowah.myapplication.data.remote.datasource.InMemoryShipmentDataSource
@@ -28,6 +29,7 @@ import com.tajalhowah.myapplication.domain.repository.RouteRepository
 import com.tajalhowah.myapplication.domain.repository.ShipmentAlertNotifier
 import com.tajalhowah.myapplication.domain.repository.SessionStore
 import com.tajalhowah.myapplication.domain.repository.ShipmentRepository
+import com.tajalhowah.myapplication.domain.repository.TripEventNotifier
 import com.tajalhowah.myapplication.domain.repository.WinchRepository
 import dagger.Lazy
 import dagger.Module
@@ -94,6 +96,10 @@ object DataModule {
     @Provides
     @Singleton
     fun provideShipmentAlertNotifier(impl: LocalShipmentAlertNotifier): ShipmentAlertNotifier = impl
+
+    @Provides
+    @Singleton
+    fun provideTripEventNotifier(impl: LocalTripEventNotifier): TripEventNotifier = impl
 
     @Provides
     @Singleton

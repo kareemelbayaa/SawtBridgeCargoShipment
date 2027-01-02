@@ -48,6 +48,8 @@ fun CustomerNavHost(
     navController: NavHostController = rememberNavController(),
     pendingTrackingShipmentId: String? = null,
     onTrackingDismissed: () -> Unit = {},
+    pendingTrackingWinchRequestId: String? = null,
+    onWinchTrackingDismissed: () -> Unit = {},
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
@@ -60,9 +62,22 @@ fun CustomerNavHost(
     ) {
         onTrackingDismissed()
     }
+    BackHandler(
+        enabled = pendingTrackingWinchRequestId != null &&
+            currentRoute == "winch/{requestId}/tracking",
+    ) {
+        onWinchTrackingDismissed()
+    }
     LaunchedEffect(pendingTrackingShipmentId) {
         pendingTrackingShipmentId?.let { shipmentId ->
             navController.navigate("shipments/$shipmentId/tracking") {
+                launchSingleTop = true
+            }
+        }
+    }
+    LaunchedEffect(pendingTrackingWinchRequestId) {
+        pendingTrackingWinchRequestId?.let { requestId ->
+            navController.navigate("winch/$requestId/tracking") {
                 launchSingleTop = true
             }
         }
@@ -338,7 +353,10 @@ fun CustomerNavHost(
             composable("winch/{requestId}/tracking") { backStackEntry ->
                 val requestId = checkNotNull(backStackEntry.arguments?.getString("requestId"))
                 WinchTrackingScreen(
-                    onBack = { navController.popBackStack() },
+                    onBack = {
+                        navController.popBackStack()
+                        if (pendingTrackingWinchRequestId != null) onWinchTrackingDismissed()
+                    },
                     onOpenReceipt = { navController.navigate("winch/$requestId/receipt") },
                 )
             }

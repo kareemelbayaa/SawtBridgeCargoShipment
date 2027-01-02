@@ -19,6 +19,7 @@ import com.tajalhowah.myapplication.domain.model.TripNotificationPayload
 
 object TripNotificationHelper {
     const val EXTRA_SHIPMENT_ID = "extra_shipment_id"
+    const val EXTRA_WINCH_REQUEST_ID = "extra_winch_request_id"
     const val EXTRA_OPEN_TRACKING = "extra_open_tracking"
     private const val CHANNEL_ID = "trip_updates_v3"
 
@@ -74,6 +75,36 @@ object TripNotificationHelper {
         return notify(context, shipmentId.hashCode() + 1, notification)
     }
 
+    fun postEvent(
+        context: Context,
+        notificationId: Int,
+        title: String,
+        body: String,
+        shipmentId: String? = null,
+        winchRequestId: String? = null,
+    ): Boolean {
+        if (!hasPermission(context)) return false
+        createChannelIfNeeded(context)
+        val contentIntent = when {
+            !winchRequestId.isNullOrBlank() ->
+                winchTrackingPendingIntent(context, winchRequestId, notificationId)
+            !shipmentId.isNullOrBlank() ->
+                trackingPendingIntent(context, shipmentId, notificationId)
+            else -> launchPendingIntent(context, notificationId)
+        }
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_sawt_truck)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentIntent(contentIntent)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setSound(soundUri(context))
+            .build()
+        return notify(context, notificationId, notification)
+    }
+
     private fun soundUri(context: Context): Uri =
         Uri.parse("android.resource://${context.packageName}/${R.raw.notif_truck}")
 
@@ -86,6 +117,36 @@ object TripNotificationHelper {
         return PendingIntent.getActivity(
             context,
             shipmentId.hashCode() + requestOffset,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
+    private fun winchTrackingPendingIntent(
+        context: Context,
+        winchRequestId: String,
+        requestOffset: Int,
+    ): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(EXTRA_WINCH_REQUEST_ID, winchRequestId)
+            putExtra(EXTRA_OPEN_TRACKING, true)
+        }
+        return PendingIntent.getActivity(
+            context,
+            winchRequestId.hashCode() + requestOffset,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
+    private fun launchPendingIntent(context: Context, requestOffset: Int): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
+        return PendingIntent.getActivity(
+            context,
+            requestOffset,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
@@ -126,4 +187,31 @@ class LocalShipmentAlertNotifier @javax.inject.Inject constructor(
 
     override fun notifyPickupArrival(shipmentId: String): Boolean =
         TripNotificationHelper.postPickupArrival(context, shipmentId)
+}
+
+class LocalTripEventNotifier @javax.inject.Inject constructor(
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: Context,
+) : com.tajalhowah.myapplication.domain.repository.TripEventNotifier {
+    override fun notifyEvent(
+        notificationId: String,
+        titleRes: Int,
+        bodyRes: Int,
+        titleArgs: List<Any>,
+        bodyArgs: List<Any>,
+        shipmentId: String?,
+        winchRequestId: String?,
+    ): Boolean = try {
+        val title = context.getString(titleRes, *titleArgs.toTypedArray())
+        val body = context.getString(bodyRes, *bodyArgs.toTypedArray())
+        TripNotificationHelper.postEvent(
+            context = context,
+            notificationId = notificationId.hashCode(),
+            title = title,
+            body = body,
+            shipmentId = shipmentId,
+            winchRequestId = winchRequestId,
+        )
+    } catch (_: Exception) {
+        false
+    }
 }

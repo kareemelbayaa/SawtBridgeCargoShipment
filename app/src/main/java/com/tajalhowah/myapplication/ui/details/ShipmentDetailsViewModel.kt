@@ -10,7 +10,10 @@ import com.tajalhowah.myapplication.domain.model.DriverRatingTag
 import com.tajalhowah.myapplication.domain.model.Money
 import com.tajalhowah.myapplication.domain.model.Shipment
 import com.tajalhowah.myapplication.domain.model.ShipmentStatus
+import com.tajalhowah.myapplication.domain.model.label
 import com.tajalhowah.myapplication.domain.repository.AuthRepository
+import com.tajalhowah.myapplication.domain.repository.NoOpTripEventNotifier
+import com.tajalhowah.myapplication.domain.repository.TripEventNotifier
 import com.tajalhowah.myapplication.domain.usecase.AcceptBidUseCase
 import com.tajalhowah.myapplication.domain.usecase.CancelShipmentUseCase
 import com.tajalhowah.myapplication.domain.usecase.ObserveBidsUseCase
@@ -20,6 +23,7 @@ import com.tajalhowah.myapplication.domain.usecase.PlaceBidUseCase
 import com.tajalhowah.myapplication.domain.usecase.RejectBidUseCase
 import com.tajalhowah.myapplication.domain.usecase.SubmitDriverRatingUseCase
 import com.tajalhowah.myapplication.domain.usecase.UpdateShipmentStatusUseCase
+import com.tajalhowah.myapplication.ui.components.Formatters
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.CancellationException
@@ -99,6 +103,7 @@ class ShipmentDetailsViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val observeDriverRating: ObserveDriverRatingUseCase,
     private val submitDriverRating: SubmitDriverRatingUseCase,
+    private val tripEventNotifier: TripEventNotifier = NoOpTripEventNotifier,
 ) : ViewModel() {
 
     private val shipmentId: String = checkNotNull(savedStateHandle["shipmentId"])
@@ -240,6 +245,12 @@ class ShipmentDetailsViewModel @Inject constructor(
             acceptBid(shipmentId, bidId)
                 .onSuccess {
                     _state.update { state -> state.copy(isMutating = false) }
+                    tripEventNotifier.notifyEvent(
+                        notificationId = "cargo-offer-accepted-$shipmentId-$bidId",
+                        titleRes = R.string.notif_offer_accepted_title,
+                        bodyRes = R.string.notif_offer_accepted_body,
+                        shipmentId = shipmentId,
+                    )
                     _events.send(ShipmentDetailsEvent.NavigateToTracking)
                 }
                 .onFailure { e ->
@@ -291,12 +302,20 @@ class ShipmentDetailsViewModel @Inject constructor(
                 driverRating = session.driverProfile?.rating ?: session.user.rating,
                 driverCompletedShipments = session.driverProfile?.completedShipments ?: 0,
                 driverVehiclePlate = session.driverProfile?.vehiclePlate,
+                driverPhone = session.user.phone,
                 createdAtEpochMs = System.currentTimeMillis(),
                 updatedAtEpochMs = System.currentTimeMillis(),
             )
             placeBidUseCase(bid)
                 .onSuccess {
                     _state.update { it.copy(isMutating = false) }
+                    tripEventNotifier.notifyEvent(
+                        notificationId = "cargo-offer-sent-${bid.id}",
+                        titleRes = R.string.notif_offer_sent_title,
+                        bodyRes = R.string.notif_offer_sent_body,
+                        bodyArgs = listOf(Formatters.money(bid.amount)),
+                        shipmentId = shipment.id,
+                    )
                     _events.send(ShipmentDetailsEvent.ShowMessage(R.string.bid_placed_msg))
                 }
                 .onFailure { e ->
@@ -315,6 +334,13 @@ class ShipmentDetailsViewModel @Inject constructor(
             updateShipmentStatusUseCase(shipment.id, newStatus)
                 .onSuccess {
                     _state.update { it.copy(isMutating = false) }
+                    tripEventNotifier.notifyEvent(
+                        notificationId = "shipment-status-${shipment.id}-${newStatus.name}",
+                        titleRes = R.string.notif_shipment_status_title,
+                        bodyRes = R.string.notif_shipment_status_body,
+                        bodyArgs = listOf(newStatus.label),
+                        shipmentId = shipment.id,
+                    )
                     _events.send(ShipmentDetailsEvent.ShowMessage(R.string.status_updated_msg))
                 }
                 .onFailure { e ->
@@ -332,6 +358,12 @@ class ShipmentDetailsViewModel @Inject constructor(
             cancelShipment(shipmentId, reason)
                 .onSuccess {
                     _state.update { it.copy(isMutating = false) }
+                    tripEventNotifier.notifyEvent(
+                        notificationId = "shipment-cancelled-$shipmentId",
+                        titleRes = R.string.notif_shipment_cancelled_title,
+                        bodyRes = R.string.notif_shipment_cancelled_body,
+                        shipmentId = shipmentId,
+                    )
                     _events.send(ShipmentDetailsEvent.ShowMessage(R.string.shipment_cancelled_msg))
                 }
                 .onFailure { e ->

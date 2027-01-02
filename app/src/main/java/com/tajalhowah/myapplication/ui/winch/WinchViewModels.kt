@@ -3,6 +3,7 @@ package com.tajalhowah.myapplication.ui.winch
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tajalhowah.myapplication.R
 import com.tajalhowah.myapplication.domain.model.BidStatus
 import com.tajalhowah.myapplication.domain.model.GeoPoint
 import com.tajalhowah.myapplication.domain.model.IncomingWinchOffer
@@ -14,7 +15,10 @@ import com.tajalhowah.myapplication.domain.model.WinchBid
 import com.tajalhowah.myapplication.domain.model.WinchRequest
 import com.tajalhowah.myapplication.domain.model.WinchStatus
 import com.tajalhowah.myapplication.domain.repository.AuthRepository
+import com.tajalhowah.myapplication.domain.repository.NoOpTripEventNotifier
+import com.tajalhowah.myapplication.domain.repository.TripEventNotifier
 import com.tajalhowah.myapplication.domain.repository.WinchRepository
+import com.tajalhowah.myapplication.ui.components.Formatters
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -45,6 +49,7 @@ data class WinchRequestUiState(
 class WinchRequestViewModel @Inject constructor(
     private val winchRepository: WinchRepository,
     private val authRepository: AuthRepository,
+    private val tripEventNotifier: TripEventNotifier = NoOpTripEventNotifier,
 ) : ViewModel() {
     private val _state = MutableStateFlow(WinchRequestUiState())
     val state: StateFlow<WinchRequestUiState> = _state.asStateFlow()
@@ -73,7 +78,16 @@ class WinchRequestViewModel @Inject constructor(
             )
             val result = winchRepository.createRequest(request)
             _state.update { it.copy(isSubmitting = false) }
-            result.onSuccess { _events.emit(it.id) }
+            result.onSuccess { created ->
+                tripEventNotifier.notifyEvent(
+                    notificationId = "winch-request-created-${created.id}",
+                    titleRes = R.string.notif_winch_request_created_title,
+                    bodyRes = R.string.notif_winch_request_created_body,
+                    bodyArgs = listOf(pickup.addressLabel ?: ""),
+                    winchRequestId = created.id,
+                )
+                _events.emit(created.id)
+            }
         }
     }
 }
@@ -88,6 +102,7 @@ data class WinchAvailableItem(
 class WinchAvailableViewModel @Inject constructor(
     private val repository: WinchRepository,
     private val authRepository: AuthRepository,
+    private val tripEventNotifier: TripEventNotifier = NoOpTripEventNotifier,
 ) : ViewModel() {
     private val _bidFailed = MutableStateFlow(false)
     val bidFailed: StateFlow<Boolean> = _bidFailed.asStateFlow()
@@ -135,6 +150,7 @@ class WinchAvailableViewModel @Inject constructor(
                 driverRating = profile?.rating ?: user.rating,
                 driverCompletedShipments = profile?.completedShipments ?: user.completedShipments,
                 driverVehiclePlate = profile?.vehiclePlate,
+                driverPhone = user.phone,
             )
             val result = try {
                 repository.placeBid(bid)
@@ -144,6 +160,15 @@ class WinchAvailableViewModel @Inject constructor(
                 Result.failure<WinchBid>(error)
             }
             _bidFailed.value = result.isFailure
+            if (result.isSuccess) {
+                tripEventNotifier.notifyEvent(
+                    notificationId = "winch-offer-sent-${bid.id}",
+                    titleRes = R.string.notif_winch_offer_sent_title,
+                    bodyRes = R.string.notif_winch_offer_sent_body,
+                    bodyArgs = listOf(Formatters.money(bid.amount)),
+                    winchRequestId = requestId,
+                )
+            }
         }
     }
 
@@ -162,6 +187,7 @@ class WinchAvailableViewModel @Inject constructor(
 class WinchDriverViewModel @Inject constructor(
     private val repository: WinchRepository,
     authRepository: AuthRepository,
+    private val tripEventNotifier: TripEventNotifier = NoOpTripEventNotifier,
 ) : ViewModel() {
     private val _actionFailed = MutableStateFlow(false)
     val actionFailed: StateFlow<Boolean> = _actionFailed.asStateFlow()
@@ -213,6 +239,15 @@ class WinchDriverViewModel @Inject constructor(
             }
             _isMutating.value = false
             _actionFailed.value = result.isFailure
+            if (result.isSuccess) {
+                tripEventNotifier.notifyEvent(
+                    notificationId = "winch-driver-status-$requestId-${status.name}",
+                    titleRes = R.string.notif_trip_status_title,
+                    bodyRes = R.string.notif_trip_status_body,
+                    bodyArgs = listOf(status.label),
+                    winchRequestId = requestId,
+                )
+            }
             if (result.isSuccess && notifyCompleted) {
                 _completedRequestId.emit(requestId)
             }
@@ -236,6 +271,7 @@ private data class CustomerOffersLocalState(
 class CustomerWinchOffersViewModel @Inject constructor(
     private val repository: WinchRepository,
     authRepository: AuthRepository,
+    private val tripEventNotifier: TripEventNotifier = NoOpTripEventNotifier,
 ) : ViewModel() {
     private val localState = MutableStateFlow(CustomerOffersLocalState())
     private val _acceptedRequestId = MutableSharedFlow<String>(extraBufferCapacity = 1)
@@ -283,7 +319,15 @@ class CustomerWinchOffersViewModel @Inject constructor(
                     actionFailed = result.isFailure,
                 )
             }
-            if (result.isSuccess && isAccept) _acceptedRequestId.emit(requestId)
+            if (result.isSuccess && isAccept) {
+                tripEventNotifier.notifyEvent(
+                    notificationId = "winch-offer-accepted-$requestId-$bidId",
+                    titleRes = R.string.notif_winch_offer_accepted_title,
+                    bodyRes = R.string.notif_winch_offer_accepted_body,
+                    winchRequestId = requestId,
+                )
+                _acceptedRequestId.emit(requestId)
+            }
         }
     }
 }
@@ -308,6 +352,7 @@ class WinchTrackingViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: WinchRepository,
     private val authRepository: AuthRepository,
+    private val tripEventNotifier: TripEventNotifier = NoOpTripEventNotifier,
 ) : ViewModel() {
     private val requestId = savedStateHandle.get<String>("requestId").orEmpty()
     private val localState = MutableStateFlow(WinchTrackingLocalState())
@@ -330,12 +375,33 @@ class WinchTrackingViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WinchTrackingUiState())
 
-    fun acceptBid(bidId: String) = mutate { repository.acceptBid(requestId, bidId) }
+    fun acceptBid(bidId: String) = mutate(
+        onSuccess = {
+            tripEventNotifier.notifyEvent(
+                notificationId = "winch-offer-accepted-$requestId-$bidId",
+                titleRes = R.string.notif_winch_offer_accepted_title,
+                bodyRes = R.string.notif_winch_offer_accepted_body,
+                winchRequestId = requestId,
+            )
+        },
+    ) { repository.acceptBid(requestId, bidId) }
     fun rejectBid(bidId: String) = mutate { repository.rejectBid(requestId, bidId) }
-    fun cancelRequest() = mutate { repository.cancelRequest(requestId) }
+    fun cancelRequest() = mutate(
+        onSuccess = { notifyWinchStatus(WinchStatus.CANCELLED) },
+    ) { repository.cancelRequest(requestId) }
     fun startTrip() = advanceDriverStatus(from = WinchStatus.ACCEPTED, to = WinchStatus.IN_TRANSIT)
     fun markRescued() = advanceDriverStatus(from = WinchStatus.IN_TRANSIT, to = WinchStatus.RESCUED)
     fun completeTrip() = advanceDriverStatus(from = WinchStatus.RESCUED, to = WinchStatus.COMPLETED)
+
+    private fun notifyWinchStatus(status: WinchStatus) {
+        tripEventNotifier.notifyEvent(
+            notificationId = "winch-status-$requestId-${status.name}",
+            titleRes = R.string.notif_winch_status_title,
+            bodyRes = R.string.notif_winch_status_body,
+            bodyArgs = listOf(status.label),
+            winchRequestId = requestId,
+        )
+    }
 
     private fun advanceDriverStatus(from: WinchStatus, to: WinchStatus) {
         if (localState.value.isMutating) return
@@ -362,10 +428,16 @@ class WinchTrackingViewModel @Inject constructor(
             localState.update {
                 it.copy(isMutating = false, actionFailed = result.isFailure)
             }
+            if (result.isSuccess) {
+                notifyWinchStatus(to)
+            }
         }
     }
 
-    private fun mutate(action: suspend () -> Result<*>) {
+    private fun mutate(
+        onSuccess: (() -> Unit)? = null,
+        action: suspend () -> Result<*>,
+    ) {
         if (localState.value.isMutating) return
         localState.update { it.copy(isMutating = true, actionFailed = false) }
         viewModelScope.launch {
@@ -378,6 +450,9 @@ class WinchTrackingViewModel @Inject constructor(
             }
             localState.update {
                 it.copy(isMutating = false, actionFailed = result.isFailure)
+            }
+            if (result.isSuccess) {
+                onSuccess?.invoke()
             }
         }
     }

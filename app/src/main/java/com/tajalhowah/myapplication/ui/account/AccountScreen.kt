@@ -57,13 +57,13 @@ fun AccountScreen(
     val isDriver = session?.isDriver == true
     val isWinchDriver = isDriver && driverProfile?.vehicleType == VehicleType.WINCH
 
-    val name = user?.name?.takeIf { it.isNotBlank() } ?: if (isArabic) "عميل تجريبي" else "Demo Customer"
+    val name = user?.name?.takeIf { it.isNotBlank() } ?: stringResource(R.string.demo_customer)
     val phone = user?.phone ?: ""
     val email = user?.email
     val roleLabel = when {
-        isWinchDriver -> if (isArabic) "سائق ونش" else "Winch Driver"
-        isDriver -> if (isArabic) "سائق شحن" else "Cargo Driver"
-        else -> user?.role?.label ?: (if (isArabic) "عميل" else "Customer")
+        isWinchDriver -> stringResource(R.string.winch_driver)
+        isDriver -> stringResource(R.string.cargo_driver)
+        else -> user?.role?.label ?: stringResource(R.string.customer)
     }
     val completedShipments = user?.completedShipments ?: driverProfile?.completedShipments ?: 0
     val rating = user?.rating ?: driverProfile?.rating
@@ -155,7 +155,7 @@ fun AccountScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = "${if (isArabic) "نوع المركبة:" else "Vehicle:"} ${vType.label}",
+                                    text = stringResource(R.string.account_vehicle_type, vType.label),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )

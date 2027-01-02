@@ -260,18 +260,67 @@ class WinchWorkflowTest {
     fun `rescued request still blocks driver from accepting another winch`() = runTest {
         val repository = InMemoryWinchRepository(backgroundScope)
         repository.createRequest(pendingWinchRequest("winch-1"))
-        val firstBid = WinchBid("bid-1", "winch-1", "driver-a", Money.ofMajor(400.0), 2L)
-        repository.placeBid(firstBid)
-        repository.acceptBid("winch-1", firstBid.id)
-        repository.updateStatus("winch-1", WinchStatus.IN_TRANSIT)
-        repository.updateStatus("winch-1", WinchStatus.RESCUED)
-
         repository.createRequest(pendingWinchRequest("winch-2"))
+        val firstBid = WinchBid("bid-1", "winch-1", "driver-a", Money.ofMajor(400.0), 2L)
         val secondBid = WinchBid("bid-2", "winch-2", "driver-a", Money.ofMajor(350.0), 3L)
+        assertTrue(repository.placeBid(firstBid).isSuccess)
         assertTrue(repository.placeBid(secondBid).isSuccess)
+        assertTrue(repository.acceptBid("winch-1", firstBid.id).isSuccess)
+        assertTrue(repository.updateStatus("winch-1", WinchStatus.IN_TRANSIT).isSuccess)
+        assertTrue(repository.updateStatus("winch-1", WinchStatus.RESCUED).isSuccess)
+
         val secondAccept = repository.acceptBid("winch-2", secondBid.id)
         assertTrue(secondAccept.isFailure)
         assertTrue(secondAccept.exceptionOrNull() is IllegalStateException)
+
+        val thirdBidResult = repository.placeBid(
+            WinchBid("bid-3", "winch-2", "driver-a", Money.ofMajor(340.0), 4L),
+        )
+        assertTrue(thirdBidResult.isFailure)
+        assertTrue(thirdBidResult.exceptionOrNull() is IllegalStateException)
+    }
+
+    @Test
+    fun `busy winch driver cannot place a new bid while accepted in transit or rescued`() = runTest {
+        val repository = InMemoryWinchRepository(backgroundScope)
+        repository.createRequest(pendingWinchRequest("winch-1"))
+        val firstBid = WinchBid("bid-1", "winch-1", "driver-a", Money.ofMajor(400.0), 2L)
+        assertTrue(repository.placeBid(firstBid).isSuccess)
+        assertTrue(repository.acceptBid("winch-1", firstBid.id).isSuccess)
+        repository.createRequest(pendingWinchRequest("winch-2"))
+
+        val acceptedBlocked = repository.placeBid(
+            WinchBid("bid-2", "winch-2", "driver-a", Money.ofMajor(390.0), 3L),
+        )
+        assertTrue(acceptedBlocked.isFailure)
+        assertTrue(acceptedBlocked.exceptionOrNull() is IllegalStateException)
+
+        assertTrue(repository.updateStatus("winch-1", WinchStatus.IN_TRANSIT).isSuccess)
+        val inTransitBlocked = repository.placeBid(
+            WinchBid("bid-3", "winch-2", "driver-a", Money.ofMajor(380.0), 4L),
+        )
+        assertTrue(inTransitBlocked.isFailure)
+        assertTrue(inTransitBlocked.exceptionOrNull() is IllegalStateException)
+
+        assertTrue(repository.updateStatus("winch-1", WinchStatus.RESCUED).isSuccess)
+        val rescuedBlocked = repository.placeBid(
+            WinchBid("bid-4", "winch-2", "driver-a", Money.ofMajor(370.0), 5L),
+        )
+        assertTrue(rescuedBlocked.isFailure)
+        assertTrue(rescuedBlocked.exceptionOrNull() is IllegalStateException)
+
+        assertTrue(
+            repository.placeBid(
+                WinchBid("bid-other", "winch-2", "driver-b", Money.ofMajor(360.0), 6L),
+            ).isSuccess,
+        )
+
+        assertTrue(repository.updateStatus("winch-1", WinchStatus.COMPLETED).isSuccess)
+        assertTrue(
+            repository.placeBid(
+                WinchBid("bid-5", "winch-2", "driver-a", Money.ofMajor(350.0), 7L),
+            ).isSuccess,
+        )
     }
 
     @Test

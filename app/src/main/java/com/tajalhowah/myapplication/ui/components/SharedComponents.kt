@@ -2,11 +2,14 @@ package com.tajalhowah.myapplication.ui.components
 
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -39,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -118,38 +122,71 @@ fun StatusChip(status: ShipmentStatus) {
 @Composable
 fun RoutePreview(
     pickupLabel: String,
-    dropoffLabel: String,
+    dropoffLabel: String?,
+    modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
+    contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    connectorColor: Color = MaterialTheme.colorScheme.outlineVariant,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        RouteRow(icon = Icons.Filled.Place, label = stringResource(R.string.pickup), value = pickupLabel)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Spacer(Modifier.width(30.dp))
-            Text("⋮", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min),
+    ) {
+        Column(
+            modifier = Modifier
+                .width(34.dp)
+                .fillMaxHeight(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            RoutePreviewNode(icon = Icons.Filled.Place, containerColor = containerColor, contentColor = contentColor)
+            if (dropoffLabel != null) {
+                Box(
+                    modifier = Modifier
+                        .width(2.dp)
+                        .weight(1f)
+                        .padding(vertical = 4.dp)
+                        .background(connectorColor, RoundedCornerShape(1.dp)),
+                )
+                RoutePreviewNode(icon = Icons.Filled.Home, containerColor = containerColor, contentColor = contentColor)
+            }
         }
-        RouteRow(icon = Icons.Filled.Home, label = stringResource(R.string.dropoff), value = dropoffLabel)
+        Spacer(Modifier.width(12.dp))
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            verticalArrangement = if (dropoffLabel != null) Arrangement.SpaceBetween else Arrangement.Center,
+        ) {
+            RoutePreviewText(label = stringResource(R.string.pickup), value = pickupLabel)
+            if (dropoffLabel != null) {
+                RoutePreviewText(label = stringResource(R.string.dropoff), value = dropoffLabel)
+            }
+        }
     }
 }
 
 @Composable
-private fun RouteRow(icon: ImageVector, label: String, value: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Surface(
-            color = MaterialTheme.colorScheme.primaryContainer,
-            shape = RoundedCornerShape(10.dp),
-            modifier = Modifier.size(34.dp),
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.padding(7.dp),
-            )
-        }
-        Spacer(Modifier.width(12.dp))
-        Column {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-        }
+private fun RoutePreviewNode(icon: ImageVector, containerColor: Color, contentColor: Color) {
+    Surface(
+        color = containerColor,
+        shape = RoundedCornerShape(10.dp),
+        modifier = Modifier.size(34.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = contentColor,
+            modifier = Modifier.padding(7.dp),
+        )
+    }
+}
+
+@Composable
+private fun RoutePreviewText(label: String, value: String) {
+    Column {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
     }
 }
 

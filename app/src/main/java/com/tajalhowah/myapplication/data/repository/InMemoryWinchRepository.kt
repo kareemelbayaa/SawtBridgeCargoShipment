@@ -81,6 +81,15 @@ class InMemoryWinchRepository(
     }
 
     override suspend fun placeBid(bid: WinchBid): Result<WinchBid> {
+        val driverHasActiveWinch = requests.value.any { request ->
+            request.assignedDriverId == bid.driverId &&
+                request.status in setOf(WinchStatus.ACCEPTED, WinchStatus.IN_TRANSIT, WinchStatus.RESCUED)
+        }
+        if (driverHasActiveWinch) {
+            return Result.failure(
+                IllegalStateException("Driver ${bid.driverId} already has an active winch request"),
+            )
+        }
         val alreadyBid = bids.value.any {
             it.requestId == bid.requestId && it.driverId == bid.driverId
         }
